@@ -1,13 +1,14 @@
 // B14: the Waiting Room is a tavern. A drawn room with a real door and window into a back room, things to tap
 // (fire, bell, mugs), "I'm ready" for players and a count for the DM. The DM is on another scene most of the time.
-// B14_ONLY=RMTYVH runs only those sections: R the room, M moves and doors, T things to tap, Y I'm ready,
-// V an older page on either side (B14_OLD, default old14-app-cf.html), H a Herobinder hero.
+// B14_ONLY=RMTYVHDSKF runs only those sections: R the room, M moves and doors, T things to tap, Y I'm ready,
+// V an older page on either side (B14_OLD, default old14-app-cf.html), H a Herobinder hero,
+// D shut doors and windows as players see them (any map), S the tavern's signs, K where the ready tick goes, F the first view.
 const L = require('./lib.js');
 const HOST = 'http://127.0.0.1:8765/';
 const BASE = HOST + (process.env.CF_APP || 'app-cf.html');
 const OLD = HOST + (process.env.B14_OLD || 'old14-app-cf.html');
 const CF = 'http://127.0.0.1:8766';
-const ONLY = process.env.B14_ONLY || 'RMTYVHD';
+const ONLY = process.env.B14_ONLY || 'RMTYVHDSKF';
 const ctl = async (name, body = {}) => (await fetch(`${CF}/__ctl/${name}`, { method: 'POST', body: JSON.stringify(body) })).json();
 const wait = (p, ms = 900) => p.waitForTimeout(ms);
 const chk = (id, desc, ok, detail) => L.check(id, 'Tavern', desc, Boolean(ok), 'as described', typeof detail === 'string' ? detail : JSON.stringify(detail));
@@ -482,11 +483,72 @@ async function sectionD(b) {
   await tv.close(); await close(A, late, dm);
 }
 
+// ---------- B14b: signs, the ready tick, the first view of the tavern ----------
+const TABLET = { viewport: { width: 1024, height: 768 } };
+const signPx = (p) => p.evaluate(() => { const T = window.__T, c = document.getElementById('vtt-canvas'), g = c.getContext('2d'); T.Renderer.draw(); const k = c.width / T.Viewport.width; return [[175, 722], [372, 875]].map(([x, y]) => { const a = T.Coords.worldToScreen(x - 40, y - 14), b = T.Coords.worldToScreen(x + 40, y + 14); const d = g.getImageData(Math.round(a.x * k), Math.round(a.y * k), Math.round((b.x - a.x) * k), Math.round((b.y - a.y) * k)).data; let n = 0; for (let i = 0; i < d.length; i += 4) if (d[i] > 215 && d[i + 1] > 200 && d[i + 2] > 165 && d[i] - d[i + 2] < 70) n++; return n > 25; }); });
+async function sectionS(b) {
+  const code = 'TAVS-4821-K7QM'; const dm = await dmPage(b, code); const A = await join(b, code, W, PHONE); const tv = await openPage(dm.__ctx, '#player', 'TV'); await wait(tv, 1200);
+  await put(dm, W, 385, 595); await wait(A, 400); const r = {}; r.shut = [await signPx(A), await signPx(tv)];
+  const geo = await A.evaluate(() => { const T = window.__T, W = T.WaitingRoom; if (!W.signBoxes) return null; const t = W.TAVERN.table2 || [490, 840]; const stools = [[-62, 0], [62, 0], [0, -62], [0, 62]].map(([a, b]) => [t[0] + a, t[1] + b, 25]); const mugs = W.TAVERN.things.filter(x => Math.hypot(x.x + x.w / 2 - t[0], x.y + x.h / 2 - t[1]) < 40).length; const boxes = W.signBoxes(document.getElementById('vtt-canvas').getContext('2d')); const gap = Math.min(...boxes.flatMap(q => stools.map(([x, y, rr]) => Math.hypot(Math.max(q.x - x, 0, x - q.x - q.w), Math.max(q.y - y, 0, y - q.y - q.h)) - rr))); return { boxes, gap, mugs, px: 24 * T.State.camera.zoom, inside: boxes.every(q => q.x >= 0 && q.x + q.w <= 700) }; });
+  await setObs(dm, 'door', { open: true }); await wait(A, 500); r.doorOpen = [await signPx(A), await signPx(tv)]; await setObs(dm, 'window', { open: true }); await wait(A, 500); r.bothOpen = [await signPx(A), await signPx(tv)];
+  await setObs(dm, 'door', { open: false }); await setObs(dm, 'window', { open: false }); await dm.evaluate(() => window.__T.WaitingRoom.setExtras(false)); await wait(A, 500); r.extrasOff = [await signPx(A), await signPx(tv)];
+  const want = { shut: [true, true], doorOpen: [false, true], bothOpen: [false, false], extrasOff: [true, true] };
+  chk('B14-S1', 'Each sign shows only while its own door or window is shut, comes back when it shuts, and stays with extras off (player and TV)', Object.entries(want).every(([k, v]) => r[k].every(x => JSON.stringify(x) === JSON.stringify(v))), r);
+  chk('B14-S2', 'The signs are clear of the stools and on the map; about 11 px lettering at 390; the table took its mugs along', geo && geo.gap > 3 && geo.inside && geo.px > 10 && geo.px < 13 && geo.mugs === 2, geo);
+  // Not a tap target, not an obstacle, under the tokens
+  const o0 = (await room(dm)).obs.length; await put(dm, W, 315, 875); await wait(A, 400); await drag(A, { x: 315, y: 875 }, { x: 385, y: 875 }); const walked = near(await tokOf(dm, W), 385, 875); const covered = await A.evaluate(() => { const T = window.__T, W = T.WaitingRoom, c = document.getElementById('vtt-canvas'), k = c.width / T.Viewport.width; const a = T.Coords.worldToScreen(367, 857), z = T.State.camera.zoom; const grab = () => { T.Renderer.draw(); return [...c.getContext('2d').getImageData(Math.round(a.x * k), Math.round(a.y * k), Math.round(36 * z * k), Math.round(36 * z * k)).data].join(); }; const on = grab(), was = W.drawSigns; W.drawSigns = () => {}; const off = grab(); W.drawSigns = was; return on === off; });
+  await put(dm, W, 385, 595); await wait(A, 400); const n0 = await count(dm, 'player-action'); await tapAt(A, 130, 722); await tapAt(A, 400, 875); const quietTap = (await count(dm, 'player-action')) === n0;
+  await switchTo(dm, 'Waiting Room'); const onRoom = await signPx(dm); await switchTo(dm, SECRET); const elsewhere = await signPx(dm);
+  chk('B14-S3', "Heroes walk over a sign and stand on top of it, tapping one does nothing; the DM sees them in the room only", walked && covered && quietTap && o0 === 6 && onRoom.every(Boolean) && !elsewhere.some(Boolean), { walked, covered, quietTap, onRoom, elsewhere });
+  await tv.close(); await close(A, dm);
+}
+
+async function sectionK(b) {
+  const out = {};
+  for (const [vp, opts] of [[390, PHONE], [1024, TABLET], [1440, DESK]]) {
+    const code = `TAVK-${vp}-K7QM`; const dm = await dmPage(b, code, { ctxOpts: DESK }); const A = await join(b, code, W, opts); await pressReady(A);
+    const at = async (label, spots, conds) => {
+      const r = await A.evaluate(([spots, conds]) => {
+        const T = window.__T, R = T.Renderer; const me = T.State.tokens[0]; const names = ['Wren', 'Lux', 'Brom', 'Ash', 'Mo', 'Cara', 'Finn', 'Isolde', 'Bartholomew'];
+        T.State.tokens = spots.map(([x, y], i) => ({ ...me, id: i ? 'zz' + i : me.id, name: 'ZZ Test ' + names[i], label: ['WM', 'LU', 'MW', 'AS', 'MO', 'CA', 'FI', 'IS', 'BA'][i], x, y, wrReady: true, statuses: conds.slice(0, (i % (conds.length + 1))) }));
+        T.Viewport.fitToMap(); R.draw(); const invZ = 1 / T.State.camera.zoom; const ticks = R._ticks || []; const bad = []; const hit = (c, x, y, w, h) => Math.hypot(Math.max(x - c.x, 0, c.x - x - w), Math.max(y - c.y, 0, c.y - y - h)) < c.r - 0.6;
+        for (const c of ticks) {
+          const tok = T.State.tokens.find(t => t.id === c.id); if (!tok) continue; if (Math.abs(c.x - tok.x) + c.r > 35.6 || Math.abs(c.y - tok.y) + c.r > 35.6) bad.push([tok.name, 'outside its square']);
+          const g = document.getElementById('vtt-canvas').getContext('2d'); g.save(); g.setTransform(1, 0, 0, 1, 0, 0); g.font = `700 ${Math.max(10, 30.8 * 0.72)}px -apple-system, BlinkMacSystemFont, Segoe UI, sans-serif`; const w = g.measureText(tok.label).width; g.restore(); if (hit(c, tok.x - w / 2, tok.y - 8, w, 17)) bad.push([tok.name, 'initials']);
+          for (const t of T.State.tokens) { const bw = Math.max(54.6, 36 * invZ), bh = Math.max(5 * invZ, Math.min(8 * invZ, 7.7)); if (hit(c, t.x - bw / 2, t.y - 30.8 - bh - 5 * invZ, bw, bh)) bad.push([tok.name, 'health bar of ' + t.name]); for (const q of R.statusSpots(t, t.x, t.y)) if (Math.hypot(q.x - c.x, q.y - c.y) < c.r + q.r - 0.6) bad.push([tok.name, 'condition of ' + t.name]); }
+        }
+        return { n: ticks.length, bad, px: ticks[0] ? Math.round(ticks[0].r * 2 * T.State.camera.zoom * 10) / 10 : 0 };
+      }, [spots, conds]); await L.shot(A, `b14b-ready-${label}-${vp}`); out[`${label}@${vp}`] = r; return r.n === spots.length && !r.bad.length;
+    };
+    const grid = []; for (let r = 0; r < 3; r++) for (let c = 0; c < 3; c++) grid.push([315 + c * 70, 455 + r * 70]);
+    const ok = [await at('two', [[385, 595], [455, 595]], []), await at('seven', [0, 1, 2, 3, 4, 5, 6].map(i => [105 + i * 70, 595]), []), await at('nine', grid, []), await at('conditions', grid, ['Prone', 'Poisoned'])];
+    out[`ok@${vp}`] = ok; await close(A, dm);
+  }
+  chk('B14-K1', "The ready tick stays in its own hero's square, off every hero's initials, health bar and conditions: two and seven side by side, a full 3 x 3, and with conditions, at 390, 1024 and 1440", [390, 1024, 1440].every(v => out[`ok@${v}`].every(Boolean)), out);
+}
+
+const roomFit = (p) => p.evaluate(() => { const T = window.__T, r = document.querySelector('.viewport').getBoundingClientRect(); const a = T.Coords.worldToScreen(0, 0), b = T.Coords.worldToScreen(700, 980); const q = { l: r.left + a.x, t: r.top + a.y, r: r.left + b.x, b: r.top + b.y }; const over = (id) => { const e = document.getElementById(id); if (!e || !e.offsetParent) return false; const o = e.getBoundingClientRect(); return o.left < q.r && o.right > q.l && o.top < q.b && o.bottom > q.t; }; return { in: q.l >= r.left && q.t >= r.top && q.r <= r.right && q.b <= r.bottom, dock: innerWidth > 768 && over('map-dock'), bar: over('tavern-bar'), h: Math.round(q.b - q.t), shown: Boolean(document.getElementById('tavern-bar').offsetParent) }; });
+async function sectionF(b) {
+  const res = {}; const cam = (p) => p.evaluate(() => { const c = window.__T.State.camera; return [c.x, c.y, c.zoom]; });
+  for (const [vp, opts] of [[390, PHONE], [1024, TABLET], [1440, DESK]]) {
+    const code = `TAVF-${vp}-K7QM`; const dm = await dmPage(b, code, { ctxOpts: DESK }); const A = await join(b, code, W, opts); await wait(A, 600); const f = await roomFit(A); await L.shot(A, `b14b-shut-${vp}`);
+    await setObs(dm, 'door', { open: true }); await setObs(dm, 'window', { open: true }); await wait(A, 500); await L.shot(A, `b14b-open-${vp}`);
+    // The player moves the view: a tick, a full resend of the same room and a door leave it alone
+    await drag(A, { x: 560, y: 720 }, { x: 500, y: 680 }); const c0 = await cam(A); await pressReady(A); await dm.evaluate(() => window.__T.SyncManager.broadcastNow({ includeMap: true, includeFog: true })); await wait(A, 900); await setObs(dm, 'door', { open: false }); await wait(A, 400); const c1 = await cam(A);
+    // Another map: the usual fit
+    await dm.evaluate(() => { const T = window.__T; T.State.lighting.enabled = false; T.SceneManager.setLiveScene(T.SceneManager.activeSceneId); }); await wait(A, 1200);
+    const other = await A.evaluate(() => { const T = window.__T, V = T.Viewport, S = T.State; const z = Math.min((V.width - 72) / S.map.width, (V.height - 72) / S.map.height); return [S.map.width, Math.abs(S.camera.zoom - z) < 1e-6, Math.abs(S.camera.x - (V.width - S.map.width * z) / 2) < 0.01, Math.abs(S.camera.y - (V.height - S.map.height * z) / 2) < 0.01]; });
+    res[vp] = { f, kept: JSON.stringify(c0) === JSON.stringify(c1), other }; await close(A, dm);
+  }
+  chk('B14-F1', "A player's first view shows the whole tavern above the toolbar and the ready buttons, at 390, 1024 and 1440", Object.values(res).every(x => x.f.in && x.f.shown && !x.f.dock && !x.f.bar && x.f.h > 300), res);
+  chk('B14-F2', "A view the player moved is never moved back (a tick, a door, the room sent again); other maps fit as before", Object.values(res).every(x => x.kept && x.other.slice(1).every(Boolean) && x.other[0] === 1400), res);
+}
+
 (async () => {
   L.setPass('b14');
   await ctl('reset');
   const b = await L.chromium.launch();
-  const sections = { R: sectionR, M: sectionM, T: sectionT, Y: sectionY, V: sectionV, H: sectionH, D: sectionD };
+  const sections = { R: sectionR, M: sectionM, T: sectionT, Y: sectionY, V: sectionV, H: sectionH, D: sectionD, S: sectionS, K: sectionK, F: sectionF };
   for (const k of Object.keys(sections)) {
     if (!ONLY.includes(k)) continue;
     try { await sections[k](b); } catch (e) { chk(`B14-${k}-section`, 'The section ran to its end', false, String(e.stack || e).split('\n').slice(0, 3).join(' | ').slice(0, 400)); }

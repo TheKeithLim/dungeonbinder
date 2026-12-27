@@ -14087,11 +14087,17 @@
           cols: 10, rows: 14, cell: 70,
           arrive: { x: 385, y: 595 },               // the middle of the rug
           back: { x: 0, y: 770, w: 280, h: 210 },   // the back room
+          table2: [530, 840],                       // far enough right for the window's sign
+          // Drawn live, each only while the door or window with this middle is shut
+          signs: [
+            { type: "door", x: 175, y: 770, lines: ["Tap the door"], point: "down" },
+            { type: "window", x: 280, y: 875, lines: ["Open the", "window"], point: "left" }
+          ],
           things: [
             { id: "fire", x: 244, y: 38, w: 212, h: 166 },
             { id: "bell", x: 612, y: 408, w: 76, h: 76 },
             // Two on the bar, two on each table (x, y is the box around the mug)
-            ...[[650, 330], [650, 560], [154, 338], [123, 363], [504, 828], [473, 853]].map(([x, y], i) => ({ id: `mug${i + 1}`, x: x - 33, y: y - 33, w: 66, h: 66 }))
+            ...[[650, 330], [650, 560], [154, 338], [123, 363], [544, 828], [513, 853]].map(([x, y], i) => ({ id: `mug${i + 1}`, x: x - 33, y: y - 33, w: 66, h: 66 }))
           ]
         },
         isTavern(sc) { return this.isMarked(sc) && sc.tavern === 1; },
@@ -14110,6 +14116,39 @@
           g.fillStyle = gr;
           g.beginPath(); g.arc(0, 0, 1, 0, Math.PI * 2); g.fill();
           g.restore();
+        },
+        // The scene drawn on this page is the tavern: what the DM told a player's page or the TV, or the DM's own scene
+        tavernShown() { return Boolean(this.me || (CharForge.dmRoute && this.isTavern(SceneManager.getActiveScene()))); },
+        SIGN_FONT: "600 24px -apple-system, BlinkMacSystemFont, Segoe UI, sans-serif",   // about 11 px on a phone 390 wide
+        // The boards of the signs to show now (world px), with the tip that points at the door or window
+        signBoxes(g) {
+          g.save();
+          g.font = this.SIGN_FONT;
+          const out = [];
+          for (const sg of this.TAVERN.signs) {
+            const obs = State.obstacles.find(o => o.type === sg.type && Math.hypot((o.x1 + o.x2) / 2 - sg.x, (o.y1 + o.y2) / 2 - sg.y) < 6);
+            if (!obs || obs.open || ObstacleManager.isHiddenFromPlayers(obs)) continue;
+            const w = Math.max(...sg.lines.map(t => g.measureText(t).width)) + 18, h = sg.lines.length * 26 + 10;
+            out.push(sg.point === "down"
+              ? { ...sg, w, h, x: sg.x - w / 2, y: sg.y - 30 - h, tip: [sg.x, sg.y - 20], base: [[sg.x - 9, sg.y - 31], [sg.x + 9, sg.y - 31]] }
+              : { ...sg, w, h, x: sg.x + 30, y: sg.y - h / 2, tip: [sg.x + 20, sg.y], base: [[sg.x + 31, sg.y - 9], [sg.x + 31, sg.y + 9]] });
+          }
+          g.restore();
+          return out;
+        },
+        // Under the tokens; only a drawing, so nothing to tap or bump into
+        drawSigns(g) {
+          for (const b of this.signBoxes(g)) {
+            g.save();
+            g.beginPath(); g.roundRect(b.x + 2, b.y + 4, b.w, b.h, 5); g.fillStyle = "rgba(0, 0, 0, 0.3)"; g.fill();
+            g.fillStyle = "#3a2213"; g.strokeStyle = "#8a5a33"; g.lineWidth = 2;
+            g.beginPath(); g.roundRect(b.x, b.y, b.w, b.h, 5); g.fill(); g.stroke();
+            g.beginPath(); g.moveTo(...b.base[0]); g.lineTo(...b.tip); g.lineTo(...b.base[1]); g.fill();
+            g.beginPath(); g.moveTo(...b.base[0]); g.lineTo(...b.tip); g.lineTo(...b.base[1]); g.stroke();
+            g.fillStyle = "#fbefd6"; g.font = this.SIGN_FONT; g.textAlign = "center"; g.textBaseline = "middle";
+            b.lines.forEach((t, i) => g.fillText(t, b.x + b.w / 2, b.y + 5 + 26 * (i + 0.5) + 1));
+            g.restore();
+          }
         },
         // Everything that never changes. The door and the window are real ones, drawn by the app like on any map.
         drawTavern(g) {
@@ -14161,7 +14200,7 @@
           // Bar with the bell
           rect(588, 292, 112, 358, "rgba(0,0,0,0.27)"); rect(596, 284, 104, 352, "#4d2e19"); rect(604, 292, 96, 336, "#7b4b2b");
           disc(654, 452, 27, "rgba(0,0,0,0.27)"); disc(650, 446, 27, "#b98a22"); disc(647, 443, 20, "#e9bd4c"); disc(650, 446, 6, "#7a5a12");
-          table(140, 350); table(490, 840);
+          table(140, 350); table(...this.TAVERN.table2);
           for (const t of this.TAVERN.things) if (t.id.startsWith("mug")) mug(t.x + t.w / 2, t.y + t.h / 2);
           // Back room with a sleeping cat
           rect(0, 770, 280, 210, "#3e5f58");
@@ -21370,6 +21409,7 @@
           }
 
           // Phase 3 & 5: Tokens Layer (hides monsters outside active LoS/Darkvision/Reveal in Player POV)
+          if (WaitingRoom.tavernShown()) WaitingRoom.drawSigns(ctx);
           if (WaitingRoom._fx.length) WaitingRoom.drawFx(ctx, false);
           this.drawTokens(isPlayerPOV);
           if (WaitingRoom._fx.length) WaitingRoom.drawFx(ctx, true);
