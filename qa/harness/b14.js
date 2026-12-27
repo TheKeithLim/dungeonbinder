@@ -7,7 +7,7 @@ const HOST = 'http://127.0.0.1:8765/';
 const BASE = HOST + (process.env.CF_APP || 'app-cf.html');
 const OLD = HOST + (process.env.B14_OLD || 'old14-app-cf.html');
 const CF = 'http://127.0.0.1:8766';
-const ONLY = process.env.B14_ONLY || 'RMTYVH';
+const ONLY = process.env.B14_ONLY || 'RMTYVHD';
 const ctl = async (name, body = {}) => (await fetch(`${CF}/__ctl/${name}`, { method: 'POST', body: JSON.stringify(body) })).json();
 const wait = (p, ms = 900) => p.waitForTimeout(ms);
 const chk = (id, desc, ok, detail) => L.check(id, 'Tavern', desc, Boolean(ok), 'as described', typeof detail === 'string' ? detail : JSON.stringify(detail));
@@ -420,11 +420,73 @@ async function sectionH(b) {
   await close(P, dm); await ctl('reset');
 }
 
+// ---------- B14b: shut doors and windows as players see them, on an ordinary map ----------
+// One of each kind at four angles; lighting on, so seen, faded and unexplored ones all count
+const PORTALS = []; ['door', 'window', 'shutter'].forEach((k, r) => [0, 90, 35, 145].forEach((deg, c) => { const x = 210 + c * 210, y = 140 + r * 210, a = deg * Math.PI / 180; PORTALS.push({ id: `${k}_${deg}`, type: k === 'door' ? 'door' : 'window', opaque: k === 'shutter', x1: x - 35 * Math.cos(a), y1: y - 35 * Math.sin(a), x2: x + 35 * Math.cos(a), y2: y + 35 * Math.sin(a), open: false, locked: false, secret: false, seen: true }); }));
+const setPortals = (p) => p.evaluate((list) => {
+  const T = window.__T; const S = T.State; S.obstacles = list.map(o => ({ thickness: null, ...o })); S.lighting.enabled = true; S.lighting.globalMode = 'bright'; S.tokens = [T.TokenManager.makeTokenObject({ type: 'player', name: 'ZZ Test Wren', x: 1155, y: 385 })];
+  T.Viewport.fitToMap(); T.FogEngine.markDirty(true); T.FogEngine.recompute(); T.Renderer.requestRender();
+}, PORTALS);
+// Draws the page's map twice, changing `set` in between, and says how many pixels differ
+const differ = (p, set, ids = null) => p.evaluate(([set, ids]) => {
+  const T = window.__T, c = document.getElementById('vtt-canvas'), g = c.getContext('2d'); const shot = () => { T.Renderer.draw(); return g.getImageData(0, 0, c.width, c.height).data.slice(); };
+  const list = T.State.obstacles.filter(o => (o.type === 'door' || o.type === 'window') && (!ids || ids.includes(o.id))); const was = list.map(o => ({ ...o }));
+  T.Renderer.draw(); const a = shot(); list.forEach(o => Object.assign(o, set)); const b = shot(); list.forEach((o, i) => Object.assign(o, was[i])); T.Renderer.draw();
+  let n = 0; for (let i = 0; i < a.length; i += 4) if (a[i] !== b[i] || a[i + 1] !== b[i + 1] || a[i + 2] !== b[i + 2]) n++; return n;
+}, [set, ids]);
+const px = (p, x, y, r) => p.evaluate(([x, y, r]) => { const T = window.__T, c = document.getElementById('vtt-canvas'); T.Renderer.draw(); const s = T.Coords.worldToScreen(x, y), k = c.width / T.Viewport.width; const d = c.getContext('2d').getImageData(Math.round((s.x - r) * k), Math.round((s.y - r) * k), Math.round(2 * r * k), Math.round(2 * r * k)).data; let brass = 0, silver = 0; for (let i = 0; i < d.length; i += 4) { const [R, G, B] = [d[i], d[i + 1], d[i + 2]]; if (R > 200 && G > 150 && B < 140 && R - B > 90) brass++; if (R > 195 && G > 205 && B > 215) silver++; } return { brass, silver }; }, [x, y, r]);
+const canvasUrl = (p) => p.evaluate(() => { window.__T.Renderer.draw(); return document.getElementById('vtt-canvas').toDataURL(); });
+
+async function sectionD(b) {
+  const cx = await L.newContext(b, { plainStart: true, viewport: { width: 1440, height: 900 } }); const dm = await openPage(cx, '', 'DM'); dm.__ctx = cx;
+  await setPortals(dm); await dm.evaluate(() => { const T = window.__T; T.SceneManager.captureCurrentIntoActive(); T.OnlineRoom.hostRoom('DOOR-4821-K7QM'); }); await wait(dm, 1000);
+  const A = await join(b, 'DOOR-4821-K7QM', 'ZZ Test Lux', PHONE); const tv = await openPage(cx, '#player', 'TV'); await wait(tv, 1500);
+  const same = {}, looks = {};
+  for (const [name, p] of [['room 390', A], ['pop-out', tv]]) {
+    await p.evaluate(() => window.__T.Viewport.fitToMap()); same[name] = await differ(p, { locked: true });
+    looks[name] = [await px(p, 210, 140, 9), await px(p, 210, 350, 9), await px(p, 210, 560, 9)];
+  }
+  await tv.evaluate(() => document.getElementById('app-shell').classList.add('tv-clean-mode')); same['TV Mode'] = await differ(tv, { locked: true });
+  await dm.evaluate(async () => { const T = window.__T; await T.CoDm.grant(T.OnlineRoom.connections[0]); }); await wait(A, 600); same['Co-DM'] = await A.evaluate(() => window.__T.CoDm.isCoDmClient()) ? await differ(A, { locked: true }) : 'not a Co-DM';
+  same['opened by the DM'] = await differ(tv, { locked: true }, []) + await (async () => { await tv.evaluate(() => window.__T.State.obstacles.forEach(o => { o.open = true; })); const n = await differ(tv, { locked: true }); await tv.evaluate(() => window.__T.State.obstacles.forEach(o => { o.open = false; })); return n; })();
+  const dmBefore = await canvasUrl(dm); const dmLock = await differ(dm, { locked: true });
+  await dm.click('#btn-view-player'); await wait(dm, 500); same['Player View'] = await differ(dm, { locked: true }); looks['Player View'] = [await px(dm, 210, 140, 9), await px(dm, 210, 350, 9), await px(dm, 210, 560, 9)];
+  await L.shot(dm, 'b14b-map-player-1440'); await dm.click('#btn-view-dm'); await wait(dm, 500);
+  chk('B14-D1', 'A locked door, clear window or shutter looks exactly like an unlocked one, at four angles: joined player, Co-DM, pop-out, TV Mode, Player View, also when the DM opened it', Object.values(same).every(n => n === 0), same);
+  chk('B14-D2', 'Shut doors carry a brass ring and shut windows silver pulls, in every player view', Object.values(looks).every(([d, w, s]) => d.brass > 15 && w.silver > 8 && s.silver > 8), looks);
+  // The DM's drawing against the build before the change
+  const ocx = await L.newContext(b, { plainStart: true, viewport: { width: 1440, height: 900 } }); const old = await openPage(ocx, '', 'old DM', { base: OLD }); await setPortals(old); await setPortals(dm); await wait(dm, 400);
+  const views = {}; for (const [k, set] of [['warm-up', { open: true }], ['shut', {}], ['locked', { locked: true }], ['open', { open: true }], ['secret', { secret: true }]]) { const u = []; for (const p of [old, dm]) { await p.evaluate((set) => { const T = window.__T; T.State.obstacles.forEach(o => Object.assign(o, { open: false, locked: false, secret: false }, set)); T.State.tokens[0].color = '#3fb97c'; T.FogEngine.markDirty(true); T.FogEngine.recompute(); }, set); u.push(await canvasUrl(p)); } views[k] = u[0] === u[1]; } delete views['warm-up'];   // all open once, so both pages remember the same parts of the map
+  chk('B14-D3', "The DM's drawing is pixel for pixel what it was: shut, locked, open and secret; a locked one is still marked there", Object.values(views).every(Boolean) && dmLock > 200 && dmBefore.length > 1000, { views, dmLock });
+  await ocx.close(); await setPortals(dm); await dm.evaluate(() => window.__T.SyncManager.broadcastNow({ includeMap: true })); await wait(tv, 900);
+  // Hidden ones stay hidden, remembered ones stay faded with their mark, open ones keep the round marker
+  const vis = await tv.evaluate(() => {
+    const T = window.__T, c = document.getElementById('vtt-canvas'), g = c.getContext('2d'); T.Viewport.fitToMap(); const o = T.State.obstacles.find(x => x.id === 'door_0'); const real = T.FogEngine.getPortalVisibility; const s = T.Coords.worldToScreen(210, 140), k = c.width / T.Viewport.width;
+    const grab = () => { T.Renderer.draw(); return [...g.getImageData(Math.round((s.x - 9) * k), Math.round((s.y - 9) * k), Math.round(18 * k), Math.round(18 * k)).data]; }; const d = (a, b) => a.reduce((n, v, i) => n + Math.abs(v - b[i]), 0);
+    const all = T.State.obstacles; T.State.obstacles = all.filter(x => x !== o); const none = grab(); T.State.obstacles = all; T.FogEngine.getPortalVisibility = () => 'color'; const full = grab(); const out = { full: d(full, none) };
+    T.FogEngine.getPortalVisibility = () => 'unexplored'; out.unexplored = d(grab(), none); T.FogEngine.getPortalVisibility = () => 'explored'; out.explored = d(grab(), none); T.FogEngine.getPortalVisibility = () => 'color';
+    o.secret = true; out.secret = d(grab(), none); o.secret = false; const wall = { id: 'w', type: 'wall', x1: 100, y1: 140, x2: 320, y2: 140 }; all.push(wall); out.covered = d(grab(), none); all.pop(); T.FogEngine.getPortalVisibility = real; return out;
+  });
+  chk('B14-D4', 'Unexplored, secret and wall-covered ones are not drawn; a remembered one is faded, its mark too', vis.unexplored === 0 && vis.secret === 0 && vis.covered === 0 && vis.explored > 0 && vis.explored < vis.full * 0.62, vis);
+  // Trying one: the message, and nothing said before
+  await A.evaluate(() => { window.__rx = []; }); await dm.evaluate(() => { const T = window.__T; const get = (id) => T.State.obstacles.find(o => o.id === id); T.State.lighting.enabled = false; for (const id of ['door_0', 'window_0', 'shutter_0']) T.ObstacleManager.toggleDoorLocked(get(id)); T.SyncManager.broadcastNow({ includeMap: false }); }); await wait(A, 900);
+  const chatRx = await A.evaluate(() => (window.__rx || []).filter(m => /chat-entry|chat-history/.test(JSON.stringify(m)) && /lock/i.test(JSON.stringify(m))).length); const dmLog = await dm.evaluate(() => window.__T.TableChat.entries.filter(e => /locked/.test(e.text || '')).length);
+  const late = await join(b, 'DOOR-4821-K7QM', 'ZZ Test Ash'); const lateChat = await late.evaluate(() => /lock/i.test(document.getElementById('chat-panel').textContent + JSON.stringify(window.__T.TableChat.entries)));
+  const s0 = await screenOf(late, 210, 140); await late.mouse.move(s0.x, s0.y); await wait(late, 300); const hover = await late.evaluate(() => [document.getElementById('viewport').className, getComputedStyle(document.getElementById('viewport')).cursor, document.getElementById('viewport').title || '']); const s1 = await screenOf(late, 420, 140); await late.mouse.move(s1.x, s1.y); await wait(late, 300); const hover2 = await late.evaluate(() => [document.getElementById('viewport').className, getComputedStyle(document.getElementById('viewport')).cursor, document.getElementById('viewport').title || '']);
+  chk('B14-D5', "Locking isn't announced to players (chat, a late joiner's history, cursor or hover text); the DM still has it in their log", chatRx === 0 && !lateChat && dmLog === 3 && JSON.stringify(hover) === JSON.stringify(hover2), { chatRx, lateChat, dmLog, hover, hover2 });
+  const says = async (p, x, y) => { await p.evaluate(() => { document.getElementById('toast').textContent = ''; }); await tapAt(p, x, y); return toastOf(p); };
+  const m = { here: [await says(A, 210, 140), await says(A, 210, 350), await says(A, 210, 560)] };
+  await dm.click('#btn-new-scene'); await wait(dm, 1200); m.away = [await says(late, 210, 140), await says(late, 210, 350), await says(late, 210, 560)];
+  const still = await dm.evaluate(() => window.__T.SceneManager.getLiveScene().snapshot.obstacles.filter(o => o.open).length);
+  chk('B14-D6', 'Trying a locked one says exactly "The door is locked" or "The window is locked", also while the DM is on another scene, and it stays shut', [m.here, m.away].every(l => JSON.stringify(l) === JSON.stringify(['The door is locked', 'The window is locked', 'The window is locked'])) && still === 0, { m, still });
+  await tv.close(); await close(A, late, dm);
+}
+
 (async () => {
   L.setPass('b14');
   await ctl('reset');
   const b = await L.chromium.launch();
-  const sections = { R: sectionR, M: sectionM, T: sectionT, Y: sectionY, V: sectionV, H: sectionH };
+  const sections = { R: sectionR, M: sectionM, T: sectionT, Y: sectionY, V: sectionV, H: sectionH, D: sectionD };
   for (const k of Object.keys(sections)) {
     if (!ONLY.includes(k)) continue;
     try { await sections[k](b); } catch (e) { chk(`B14-${k}-section`, 'The section ran to its end', false, String(e.stack || e).split('\n').slice(0, 3).join(' | ').slice(0, 400)); }

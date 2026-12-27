@@ -5885,7 +5885,7 @@
           if (!isDM && this.isHiddenFromPlayers(obs)) return false;
           const kindLabel = obs.type === "window" ? (obs.opaque ? "opaque window" : "window") : "door";
           if (obs.locked && !isDM) {
-            UI.showToast(`This ${kindLabel} is locked! Only the DM can unlock or open it.`);
+            UI.showToast(`The ${obs.type} is locked`);
             return false;
           }
           let revealedSecret = false;
@@ -5923,7 +5923,8 @@
           FogEngine.markDirty();
           UI.showToast(obs.locked ? `${cap} locked (and closed)` : `${cap} unlocked`);
           if (typeof TableChat !== "undefined") {
-            TableChat.logEvent(`${cap} ${obs.locked ? "locked" : "unlocked"}`, { category: "world", secret: Boolean(obs.secret) });
+            // The DM's log only: players find out by trying it
+            TableChat.logEvent(`${cap} ${obs.locked ? "locked" : "unlocked"}`, { category: "world", secret: true });
           }
           UI.renderInspector();
           Renderer.requestRender();
@@ -22586,15 +22587,50 @@
               }
               ctx.save();
               if (portalAlpha < 1) ctx.globalAlpha = portalAlpha;
+              // Players can't see that one is locked: they find out by trying it
+              const shown = isPlayerPOV && obs.locked ? { ...obs, locked: false } : obs;
               if (obs.type === "window") {
-                this.drawTexturedWindow(obs, isSel, onWallsLayer, invZ, isPlayerPOV);
+                this.drawTexturedWindow(shown, isSel, onWallsLayer, invZ, isPlayerPOV);
               } else {
-                this.drawTexturedDoor(obs, isSel, onWallsLayer, invZ, isPlayerPOV);
+                this.drawTexturedDoor(shown, isSel, onWallsLayer, invZ, isPlayerPOV);
               }
               ctx.restore();
             }
           }
 
+          ctx.restore();
+        },
+
+        // What tells players a shut door or window opens: a brass ring on a door, two silver pulls on a window
+        drawPortalHandle(mx, my, angle, L, jambW, obs, invZ) {
+          const win = obs.type === "window";
+          const t = Math.max(5, Math.min(40, ObstacleManager.getThickness(obs)));
+          const h = win && !obs.opaque ? t * 0.68 : t, hl = L / 2 - jambW;
+          const metal = win ? "#e3f1fa" : "#f2c55c", dark = win ? "#12303f" : "#2a1505";
+          const two = (path, wd, wm) => {
+            for (const [c, w] of [[dark, wd], [metal, wm]]) { ctx.strokeStyle = c; ctx.lineWidth = w; ctx.beginPath(); path(); ctx.stroke(); }
+          };
+          ctx.save();
+          ctx.translate(mx, my);
+          ctx.rotate(angle);
+          if (hl > 0) {
+            if (!win) { ctx.fillStyle = "rgba(214, 140, 66, 0.42)"; ctx.fillRect(-hl, -h / 2, hl * 2, h); }
+            const alpha = ctx.globalAlpha;   // below 1 for a remembered one: the handle fades with it
+            ctx.globalAlpha = alpha * 0.85;
+            ctx.strokeStyle = metal;
+            ctx.lineWidth = Math.max(1.3, 0.9 * invZ);
+            ctx.strokeRect(-hl, -h / 2, hl * 2, h);
+            ctx.globalAlpha = alpha;
+          }
+          const r = Math.max(t * 0.42, 4.6 * invZ);
+          if (win) {
+            const q = r * 1.06;   // set 1.6 q from the middle, their dark edges (1.525 q) never meet
+            for (const sx of [-1, 1]) two(() => ctx.arc(sx * q * 1.6, 0, q, 0, Math.PI * 2), q * 1.05, q * 0.5);
+          } else {
+            ctx.rotate(-angle);   // the ring hangs upright whichever way the door runs
+            two(() => ctx.arc(0, r * 0.15, r, 0, Math.PI * 2), r * 0.95, r * 0.45);
+            for (const [c, w] of [[dark, 0.62], [metal, 0.38]]) { ctx.fillStyle = c; ctx.beginPath(); ctx.arc(0, -r * 0.85, r * w, 0, Math.PI * 2); ctx.fill(); }
+          }
           ctx.restore();
         },
 
@@ -22861,9 +22897,12 @@
 
           ctx.restore();
 
-          // Interactive center medallion: always shown in DM View; on Player TV only shown when open (to close it)
+          // Center: the round marker in the DM's view, and for everyone when open (to close it);
+          // players see a handle on a shut one instead
           if (!isPlayerPOV || obs.open) {
             this.drawPortalMedallion(mx, my, obs, isSel, invZ);
+          } else {
+            this.drawPortalHandle(mx, my, angle, L, jambW, obs, invZ);
           }
 
           // Endpoint edit handles on Walls Layer
@@ -23028,9 +23067,12 @@
 
           ctx.restore();
 
-          // Interactive center medallion: always shown in DM View; on Player TV only shown when open (to close it)
+          // Center: the round marker in the DM's view, and for everyone when open (to close it);
+          // players see a handle on a shut one instead
           if (!isPlayerPOV || obs.open) {
             this.drawPortalMedallion(mx, my, obs, isSel, invZ);
+          } else {
+            this.drawPortalHandle(mx, my, angle, L, jambW, obs, invZ);
           }
 
           // Endpoint edit handles on Walls Layer
