@@ -95,6 +95,9 @@ Everything lives inside one IIFE in `index.html`. Nearly every module is a `cons
 - **Scene names (B11):** the active tab has a pencil button (`.scene-tab-rename`, "Rename scene <name>") that opens the same Rename Scene window as a double-click. A renamed scene carries `nameChosen: true` (scene object, autosave, campaign file; older files have none and older builds ignore it). Loaders name a scene through `SceneManager.autoName()`, which never replaces a chosen name: image, video and URL loads only replace automatic names ("Scene n", the sample's), the UVTT and Foundry imports and undo replace any unchosen name. A rename sets `hasUnsavedChanges` and counts as work for autosave. On phones (≤768 px) the scene bar is 40 px tall, the pencil comes first on the tab (36×32), the scroll arrows and the Prepping pill are hidden, and the buttons read "Send", "+" and "Import" (with full aria-labels). The prompt window ignores a backdrop click within 400 ms of opening, so a double-click on the pencil doesn't close it again.
 - No hash: the **DM view**, which can toggle into a Player View preview.
 - `#player`: the **Player TV**. It pairs with one DM tab (`boundDmId`, `dm-alive`/`dm-bye`).
+- **Anything from another page or a file is untrusted.** Rolls and chat entries go through `cleanRoll()`/`TableChat.cleanEntry()`, ids through `safeId()`, colours through `sanitizeColor()`, and every value is still escaped where it goes into HTML. A new message type or saved field needs the same.
+- **Order of DM updates:** a player's page applies them through `SyncManager.inOrder()`, so a slow map picture can't put older tokens back over newer ones. A full copy (picture and fog) makes the updates still waiting before it unnecessary, so those are skipped.
+- **The DM's page keeps its room code:** when PeerJS loses the connection server, `hostRoom()` calls `peer.reconnect()` with growing gaps; players already connected stay.
 - `#room=<code>`: an **Online Room** player client. It reconnects by itself: it keeps trying the same code (gaps up to 15 s, at once when visible or back online) until Leave Room. Both sides send `room-ping` every 4 s; a link silent for 12 s counts as lost (on the player's side also before its first ping arrives). New room codes look like `DRAGON-4821-K7QM`; older typed codes still work.
 
 ### CharForge link
@@ -251,6 +254,7 @@ cd qa/harness && ./run-all.sh
   - `cffix` CF-F1–F7: event-level errors, accepted events, one stuck event, table ids, daily cap.
   - `cfhp` CF-H1–H10: HP box, buttons, Full, overkill, waiting mark, chat, phone tap.
   - `give` GV-1–15: temporary HP (token panel, Co-DM) and the Give XP window (split, each, note, milestone heroes), Undo, Herobinder unreachable, a database that can't do it yet; the window at 1440/1024/390.
+  - `review1` RV1-1–7: marked-up rolls, chat and file ids; DM updates applied in order; the DM's page taking its room code back; the quick bar only on the Tokens layer; dragging a terrain effect.
   - `cfroom` CF-R1–R14: room code, invite panel, placing joined heroes, deleted tokens, escaping, portraits.
   - `cffix2` CF-N1–N9: HP not known yet (null), darkvision note, dead table replaced, Replace key mid-read, skipped-invite reasons.
   - `cfdead` CF-D1–D3: after CharForge deletes the table, linked tokens are ordinary straight away.

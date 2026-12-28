@@ -4228,6 +4228,26 @@
         return /^#[0-9a-f]{3,8}$/i.test(s) ? s : fallback;
       };
 
+      // Ids read from a file or another page end up in the page: letters, digits and _ . : - only ("" = make a new one)
+      const safeId = (v) => {
+        const s = typeof v === "string" || typeof v === "number" ? String(v) : "";
+        return /^[A-Za-z0-9_.:-]{1,80}$/.test(s) ? s : "";
+      };
+
+      // A dice roll as another page or a file sent it: only the known fields, each of its own kind
+      const cleanRoll = (r) => {
+        const o = r && typeof r === "object" ? r : {};
+        const txt = (v, max) => (typeof v === "string" || typeof v === "number" ? String(v).slice(0, max) : "");
+        return {
+          formula: txt(o.formula, 120) || "1d20",
+          rawFormula: txt(o.rawFormula, 120) || txt(o.formula, 120) || "1d20",
+          total: Number.isFinite(Number(o.total)) ? Number(o.total) : 0,
+          detail: txt(o.detail, 600),
+          isCrit: Boolean(o.isCrit),
+          isFumble: Boolean(o.isFumble)
+        };
+      };
+
       const sanitizeCssUrl = (val) => {
         if (typeof val !== "string") return "";
         const s = val.trim();
@@ -7082,7 +7102,7 @@
                 this.sets = parsed
                   .filter(s => s && typeof s.name === "string" && Array.isArray(s.monsters))
                   .map(s => ({
-                    id: s.id || this.makeId(),
+                    id: safeId(s.id) || this.makeId(),
                     name: String(s.name).slice(0, 40) || "Monster Set",
                     createdAt: s.createdAt || new Date().toISOString(),
                     monsters: s.monsters.map(m => this.normalizeMonsterEntry(m))
@@ -11536,7 +11556,7 @@
           if (data.grid) {
             State.grid.visible = data.grid.visible !== false;
             State.grid.opacity = Number(data.grid.opacity ?? 0.35);
-            State.grid.color = data.grid.color || "#ffffff";
+            State.grid.color = sanitizeColor(data.grid.color, "#ffffff");
             State.grid.snapToGrid = data.grid.snapToGrid !== false;
             Coords.setGridCalibration({
               cellSize: data.grid.cellSize ?? 70,
@@ -11563,7 +11583,7 @@
 
           if (Array.isArray(data.obstacles)) {
             State.obstacles = data.obstacles.map(o => ({
-              id: o.id || ObstacleManager.makeId(),
+              id: safeId(o.id) || ObstacleManager.makeId(),
               type: o.type || "wall",
               x1: Number(o.x1), y1: Number(o.y1),
               x2: Number(o.x2), y2: Number(o.y2),
@@ -11600,12 +11620,12 @@
                 }
               }
               return {
-                id: t.id || TokenManager.makeId(),
+                id: safeId(t.id) || TokenManager.makeId(),
                 name: t.name || "Token",
                 type: t.type === "monster" ? "monster" : "player",
                 x: Number(t.x), y: Number(t.y),
                 size: Math.max(1, Math.min(4, Number(t.size) || 1)),
-                color: t.color || "#3fb97c",
+                color: sanitizeColor(t.color, "#3fb97c"),
                 label: t.label || TokenManager.initialsFromName(t.name),
                 avatarDataUrl: resolvedUrl,
                 avatarHash: avHash,
@@ -11647,13 +11667,13 @@
 
           if (Array.isArray(data.lights)) {
             State.lights = data.lights.map(l => ({
-              id: l.id || LightManager.makeId(),
+              id: safeId(l.id) || LightManager.makeId(),
               name: l.name || "Light",
               preset: l.preset || "sconce",
               x: Number(l.x), y: Number(l.y),
               brightFt: Number(l.brightFt ?? 20),
               dimFt: Number(l.dimFt ?? 40),
-              color: l.color || "#ffae42",
+              color: sanitizeColor(l.color, "#ffae42"),
               enabled: l.enabled !== false
             }));
           } else if (data.map) {
@@ -11662,7 +11682,7 @@
 
           if (Array.isArray(data.groundEffects)) {
             State.groundEffects = data.groundEffects.map(fx => ({
-              id: fx.id || EffectsManager.makeEffectId(),
+              id: safeId(fx.id) || EffectsManager.makeEffectId(),
               type: fx.type || "fire",
               shape: fx.shape === "square" ? "square" : "circle",
               x: Number(fx.x), y: Number(fx.y),
@@ -11684,7 +11704,7 @@
 
           if (Array.isArray(data.mapProps)) {
             State.mapProps = data.mapProps.map(p => ({
-              id: p.id || PropManager.makeId(),
+              id: safeId(p.id) || PropManager.makeId(),
               name: String(p.name || "Terrain Prop").slice(0, 48),
               imageUrl: String(p.imageUrl || ""),
               x: Number(p.x), y: Number(p.y),
@@ -11709,7 +11729,7 @@
               const target = isPl ? "" : EffectsManager.sanitizeLinkTarget(lt, n.linkTarget);
               const effType = target ? lt : "none";
               return {
-                id: n.id || EffectsManager.makeNoteId(),
+                id: safeId(n.id) || EffectsManager.makeNoteId(),
                 x: Number(n.x), y: Number(n.y),
                 text: String(n.text ?? "Note").slice(0, 260),
                 style: ["banner", "label", "parchment"].includes(n.style) ? n.style : "banner",
@@ -12830,7 +12850,7 @@
             return;
           }
           this.scenes = validScenes.map(s => ({
-            id: s.id || this.makeId(),
+            id: safeId(s.id) || this.makeId(),
             name: String(s.name || s.snapshot?.map?.name || "Scene").slice(0, 36),
             snapshot: s.snapshot && typeof s.snapshot === "object" && !Array.isArray(s.snapshot) ? s.snapshot : this.makeBlankSnapshot(String(s.name || "Scene").slice(0, 36)),
             camera: s.camera && [s.camera.x, s.camera.y, s.camera.zoom].every(Number.isFinite) ? s.camera : null,
@@ -15268,7 +15288,28 @@
             const peer = new window.Peer(this.PEER_PREFIX + code, { debug: 0 });
             this.peer = peer;
 
+            // The connection server only brings new players in: players already here stay connected without it.
+            // PeerJS lets go of the code when it loses the server, so take the same code again, with growing gaps.
+            let opened = false, tries = 0, waiting = null;
+            const lostServer = () => {
+              if (waiting || !opened || this.peer !== peer || this.role !== "host") return;
+              const gap = [1000, 2000, 5000, 10000][tries] || 20000;
+              if (++tries === 4) UI.showToast("Your room lost the internet connection. Players can't join until it's back. Still trying…");
+              waiting = setTimeout(() => {
+                waiting = null;
+                if (this.peer !== peer || this.role !== "host") return;
+                try { peer.reconnect(); } catch (_) { lostServer(); }
+              }, gap);
+            };
+            peer.on("disconnected", lostServer);
+
             peer.on("open", () => {
+              if (opened) {
+                if (tries >= 4) UI.showToast("Your room is back online.");
+                tries = 0;
+                return;
+              }
+              opened = true;
               this.status = "hosting";
               this.startPings();
               this.renderModal();
@@ -15320,6 +15361,12 @@
             });
 
             peer.on("error", (err) => {
+              if (opened && (tries || err?.type !== "unavailable-id")) {
+                // Lost the server, or it still holds the old line of this code: try again. One player's failed
+                // connection doesn't end the room either.
+                if (/^(network|socket-error|socket-closed|server-error|unavailable-id)$/.test(err?.type || "")) lostServer();
+                return;
+              }
               // The table's remembered code is still held after a reload: open a new one, invites follow it
               if (err?.type === "unavailable-id" && !_retried && CharForge.hasKey() && CharForge.room && CharForge.room.code === code) {
                 const fresh = this.generateCode();
@@ -15649,6 +15696,7 @@
         connectedPeerCount: 0,
         lastHeartbeatAt: 0,
         localPlayerSeen: new Map(), // DM: Player TV tabId -> last heartbeat (TVs this tab has no window handle for)
+        localPlayerLeft: new Map(), // DM: Player TV tabId -> when it said goodbye
         LOCAL_PLAYER_TIMEOUT_MS: 10000,
         broadcastTimer: null,
         pendingMapSync: false,
@@ -15987,6 +16035,18 @@
           this.postEnvelope({ type: "chat-history", entries }, targetWin, targetPeerConn);
         },
 
+        // Players' pages: a large map picture takes a while to load, and what came after it must not be put
+        // back by it. So later updates wait for the one being applied (at most 15 s, if a picture never loads).
+        inOrder(fn) {
+          const run = () => {
+            const p = Promise.resolve(fn()).catch(err => console.error("Update from the DM failed:", err));
+            return Promise.race([p, new Promise(ok => setTimeout(ok, 15000))]);
+          };
+          this._applying = (this._applying || 0) + 1;
+          const p = this._applying > 1 ? this._applyChain.then(run) : run();
+          this._applyChain = p.finally(() => { this._applying--; });
+        },
+
         handleIncoming(msg, sourceWin, sourcePeerConn = null) {
           if (!msg || msg.senderId === this.tabId) return;
           if (!this.acceptPairing(msg, sourceWin, sourcePeerConn)) return;
@@ -15995,9 +16055,11 @@
           if ((msg.type === "player-alive" || msg.type === "player-bye") && State.viewMode === "dm") {
             if (!sourcePeerConn) {
               if (msg.type === "player-bye") {
+                this.localPlayerLeft.set(msg.senderId, Date.now());
                 this.localPlayerSeen.delete(msg.senderId);
                 if (sourceWin) this.playerWindows = this.playerWindows.filter(w => w !== sourceWin);
-              } else {
+              } else if (Date.now() - (this.localPlayerLeft.get(msg.senderId) || 0) > 1500) {
+                // (a heartbeat sent just before the screen closed can arrive after its goodbye)
                 this.localPlayerSeen.set(msg.senderId, Date.now());
               }
               this.updateSyncUI();
@@ -16115,7 +16177,10 @@
             this.lastHeartbeatAt = Date.now();
             this.connectedPeerCount = 1;
             this.updateSyncUI();
-            SessionManager.importFromObject(msg.payload, { fromSync: true });
+            // A full copy (map picture and fog) replaces every update still waiting before it
+            if (msg.payload && msg.payload.map && msg.payload.map.dataUrl !== undefined && msg.payload.fog) this._fullSeq = (this._stateSeq || 0) + 1;
+            const seq = this._stateSeq = (this._stateSeq || 0) + 1;
+            this.inOrder(() => (seq < (this._fullSeq || 0) ? null : SessionManager.importFromObject(msg.payload, { fromSync: true })));
             return;
           }
 
@@ -16163,7 +16228,7 @@
               }
               this.broadcastAoE(msg.templates);
             } else {
-              AoEManager.applyRemote(msg.templates);
+              this.inOrder(() => AoEManager.applyRemote(msg.templates));
             }
             return;
           }
@@ -16171,7 +16236,7 @@
           if (msg.type === "dice-roll" && msg.entry) {
             if (State.viewMode === "dm" && sourcePeerConn) {
               if (typeof msg.entry !== "object") return;
-              msg = { ...msg, entry: { ...msg.entry, roller: RoomPlayers.nameFor(sourcePeerConn) } };
+              msg = { ...msg, entry: { ...msg.entry, ...cleanRoll(msg.entry), roller: RoomPlayers.nameFor(sourcePeerConn) } };
             }
             DiceRoller.receiveRoll(msg.entry);
             if (State.viewMode === "dm") {
@@ -16186,7 +16251,7 @@
           }
 
           if (msg.type === "init-sync" && msg.data && State.viewMode === "player") {
-            InitiativeTracker.applyRemote(msg.data);
+            this.inOrder(() => InitiativeTracker.applyRemote(msg.data));
             return;
           }
 
@@ -16194,6 +16259,8 @@
             if (State.viewMode === "dm" && sourcePeerConn) {
               if (typeof msg.entry !== "object") return;
               msg = { ...msg, entry: { ...msg.entry, sender: RoomPlayers.nameFor(sourcePeerConn), role: "player", text: String(msg.entry.text ?? "").slice(0, 400) } };
+              msg.entry = TableChat.cleanEntry(msg.entry);
+              if (!msg.entry) return;
             }
             if (typeof TableChat !== "undefined") {
               TableChat.receiveRemoteEntry(msg.entry);
@@ -18960,8 +19027,9 @@
         },
 
         receiveRoll(entry, { local = false } = {}) {
-          if (!entry || !entry.id) return;
+          if (!entry || !safeId(entry.id)) return;
           if (this.seenIds.has(entry.id)) return;
+          if (!local) entry = { ...entry, ...cleanRoll(entry), roller: String(entry.roller ?? "Player").slice(0, 60), secret: Boolean(entry.secret) };
           this.seenIds.add(entry.id);
           if (this.seenIds.size > 80) {
             this.seenIds.delete(this.seenIds.values().next().value);
@@ -19000,7 +19068,7 @@
                   ${escapeHtml(e.detail)}${e.isCrit ? " ★" : e.isFumble ? " ✕" : ""}
                 </div>
               </div>
-              <div class="dice-total ${e.isCrit ? "crit" : e.isFumble ? "fumble" : ""}">${e.total}</div>
+              <div class="dice-total ${e.isCrit ? "crit" : e.isFumble ? "fumble" : ""}">${escapeHtml(e.total)}</div>
             </div>
           `).join("");
         }
@@ -19956,8 +20024,17 @@
           this.sendChatMessage(text, { emote: false, secret: secretChk });
         },
 
-        receiveRemoteEntry(entry) {
-          if (!entry || !entry.id) return;
+        // An entry as another page or a file sent it
+        cleanEntry(e) {
+          if (!e || typeof e !== "object" || !safeId(e.id)) return null;
+          const out = { ...e, id: String(e.id), sender: String(e.sender ?? "Player").slice(0, 60), text: String(e.text ?? "").slice(0, 2000), ts: Number.isFinite(Number(e.ts)) ? Number(e.ts) : Date.now() };
+          if (e.roll) out.roll = cleanRoll(e.roll); else delete out.roll;
+          return out;
+        },
+
+        receiveRemoteEntry(raw) {
+          const entry = this.cleanEntry(raw);
+          if (!entry) return;
           if (entry.secret && State.viewMode !== "dm") return;
           const added = this.pushEntry(entry, { local: false });
           if (added && entry.kind === "chat" && !this.isOpen) {
@@ -19981,8 +20058,9 @@
         applyRemoteHistory(list) {
           if (!Array.isArray(list) || list.length === 0) return;
           let addedAny = false;
-          for (const item of list) {
-            if (!item || !item.id || (item.secret && State.viewMode !== "dm")) continue;
+          for (const raw of list) {
+            const item = this.cleanEntry(raw);
+            if (!item || (item.secret && State.viewMode !== "dm")) continue;
             if (this.seenIds.has(item.id)) continue;
             this.seenIds.add(item.id);
             this.entries.push(item);
@@ -20067,7 +20145,7 @@
                     </div>
                     <div class="tchat-roll-right">
                       <button type="button" class="tchat-reroll-btn" data-tchat-reroll="${rerollFormula}" title="Roll ${rerollFormula} again" aria-label="Re-roll ${rerollFormula}">↻</button>
-                      <div class="dice-total ${totCls}">${r.total}</div>
+                      <div class="dice-total ${totCls}">${escapeHtml(r.total)}</div>
                     </div>
                   </div>
                 </div>
@@ -27020,6 +27098,7 @@
           document.getElementById("layer-dot").style.background = meta.color;
           document.getElementById("inspector-title").textContent = `${meta.label} Inspector`;
           this.renderInspector();
+          this.updateTokenQuickBar();
           Renderer.requestRender();
         },
 
@@ -28110,6 +28189,7 @@
           const isPlayer = State.viewMode === "player";
           const canShow = !this.tvCleanMode
             && State.activeTool === "select"
+            && (isPlayer || State.activeLayer === "tokens")   // on other layers it would lie over what the DM works on
             && !State.tokenDrag.active
             && !State.multiSelect.groupDrag.active
             && !State.multiSelect.marquee.active
