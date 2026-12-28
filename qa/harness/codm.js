@@ -134,6 +134,13 @@ async function removeByClick(dm, num) {
   const aGob = await tok(A, 'Gob'); const bGob = await tok(B, 'Gob');
   const leak4 = [aC4, bC4].some(t => /13\/21|13 HP|\(13/.test(t)) || [aGob, bGob].some(t => !t || t.maxHp !== 100 || t.hp === 13);
   L.check('CD-4', 'Monster HP', 'Co-DM picks a visible monster by click, types 8, Damage: DM has 13/21; chat says who; players get no exact HP', pickA && barA.dmg && barA.heal && barA.del && barA.amt && !barA.dmOnly && barA.hp === 'Healthy' && g4.hp === 13 && dmC4.some(t => t === `[S]Co-DM (Player ${a1.num}): 8 damage to Gob`) && dmC4.some(t => /^Gob took 8 damage \(13\/21 HP\)/.test(t)) && /Gob took 8 damage \(Healthy\)/.test(bC4) && !leak4, '13/21, attributed, no leak', `pick=${pickA} bar=${JSON.stringify(barA)} hp=${g4.hp} dmChat=${dmC4.slice(-3).join('|')} B=${bC4.slice(-80)} gobA=${JSON.stringify(aGob)} leak=${leak4}`, { severity: 'Critical' });
+  // Online player, Co-DM and Player TV: only a state arrives (30 = bloodied at 30% or less) and no bar is drawn
+  const gobHp = (hp) => dm.evaluate(hp => { const T = window.__T; const g = T.State.tokens.find(t => t.name === 'Gob'); const was = g.hp; g.hp = hp; T.SyncManager.broadcastNow(); return was; }, hp);
+  const gobSeen = (p) => p.evaluate(() => { const T = window.__T, t = T.State.tokens.find(t => t.name === 'Gob'); return t ? `${t.hp}/${t.maxHp}${T.Renderer.showsHpBar(t) ? ' BAR' : ''}` : 'none'; });
+  const was = await gobHp(7), low = []; await wait(dm, 1500); for (const p of [A, B, tv]) low.push(await gobSeen(p));
+  await gobHp(6); await wait(dm, 1500); for (const p of [A, B, tv]) low.push(await gobSeen(p));
+  const dmBar = await gobSeen(dm); await gobHp(was); await wait(dm, 1500);
+  L.check('CD-4b', 'Leak', 'Online player, Co-DM and TV get a monster state only and no health bar; the DM keeps it', low.join() === '100/100,100/100,100/100,30/100,30/100,30/100' && dmBar === '6/21 BAR', '7/21 healthy, 6/21 bloodied', `${low.join()} dm=${dmBar}`, { severity: 'High' });
 
   // CD-5 heal and a condition on the monster, by the real quick bar and popover
   await A.click('#qbar-codm-amt'); await A.keyboard.type('3'); await A.click('#qbar-codm-heal'); await wait(dm, 900);

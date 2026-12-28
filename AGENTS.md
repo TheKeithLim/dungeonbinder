@@ -210,7 +210,7 @@ The keys below are the base names (DM-side, per browser):
 
 ## 5. Product rules (don't break these)
 
-1. **Players never get DM-only data.** That covers the CharForge hero link, temp HP, ward, AC, speed, concentration spell and exhaustion (stripped in `sanitizePayloadForPlayers`), hidden tokens, exact monster HP (players get a health bar or Healthy/Bloodied/Down), secret or wall-covered doors, hidden effects and props, DM-only labels and links, DM-only chat, unrevealed fog, and prep scenes that aren't live. Check every sync path: the first snapshot, incremental updates, the Player TV and the Online Room.
+1. **Players never get DM-only data.** That covers the CharForge hero link, temp HP, ward, AC, speed, concentration spell and exhaustion (stripped in `sanitizePayloadForPlayers`), hidden tokens, monster HP (players get only Healthy, Bloodied at 30% or less, or Down: `TokenManager.monsterState`; no health bar, and the data says 100, 30 or 0 of 100), secret or wall-covered doors, hidden effects and props, DM-only labels and links, DM-only chat, unrevealed fog, and prep scenes that aren't live. Check every sync path: the first snapshot, incremental updates, the Player TV and the Online Room.
 2. **Exports are DM-only files.** DM data inside an export is correct. No export or save control may be reachable from `#player` or `#room=`.
 3. **Memory of what was seen:** doors, windows and props carry `seen`. Ones created during play stay hidden until a PC actually sees them. Older saves without the flag count as seen.
 4. **Live vs. prep:** players only ever see the live scene. Editing a prep scene must never leak to the TV or the room. That includes uploading a video map into a prep scene.
