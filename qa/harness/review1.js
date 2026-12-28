@@ -52,6 +52,20 @@ const open = async (b, o, h = '') => {
   });
   chk('RV1-3', 'The DM\'s page takes the room code again by itself and keeps the players', r.during === 'hosting' && r.n === 2 && r.status === 'hosting' && !r.err && r.same && r.conns, JSON.stringify(r));
 
+  // Away for longer: a lasting notice and an amber dot, until it's back
+  const ui = () => dm.evaluate(() => { const c = id => document.getElementById(id).className, n = document.getElementById('room-lost-notice'); return { notice: !n.hidden && n.offsetParent !== null, share: c('share-live-dot'), online: c('online-sync-dot') }; });
+  await dm.evaluate(() => { const P = window.__T.OnlineRoom.peer; window.__up = false; P.reconnect = () => setTimeout(() => (window.__up ? P._emit('open', P.id) : (P._emit('error', { type: 'socket-error' }), P._emit('disconnected'))), 20); P._emit('disconnected'); });
+  await w(dm, 9000); const away = await ui(); await dm.evaluate(() => window.__T.UI.showToast('Something else')); const still = await ui(); await L.shot(dm, 'review1-room-lost');
+  await dm.evaluate(() => { window.__up = true; }); await dm.waitForFunction(() => !window.__T.OnlineRoom.serverLost, null, { timeout: 15000 }); const back = await ui();
+  chk('RV1-8', 'While nobody can join, a notice stays and the Share dots are amber; both go when the room is back', away.notice && /lost/.test(away.share) && !/connected/.test(away.share + away.online) && still.notice && !back.notice && /connected/.test(back.share) && !/lost/.test(back.share), JSON.stringify([away, still, back]));
+
+  r = await dm.evaluate(async () => {
+    const T = window.__T, urls = [...Object.values(T.EffectsManager.EFFECT_TEXTURES), ...(T.PropManager ? T.PropManager.getBuiltInPresets().map(p => p.url) : [])];
+    const ok = await Promise.all(urls.map(u => new Promise(res => { const i = new Image(); i.onload = () => res(i.naturalWidth > 50); i.onerror = () => res(false); i.src = u; })));
+    return { n: urls.length, bad: ok.filter(x => !x).length };
+  });
+  chk('RV1-9', 'Every built-in effect and prop picture loads', r.n >= 9 && !r.bad, JSON.stringify(r));
+
   r = await dm.evaluate(async (id) => {
     const T = window.__T, d = T.SessionManager.serialize();
     d.obstacles = [{ id, type: 'door', x1: 10, y1: 10, x2: 80, y2: 10 }, { id: 'obs_keep', type: 'door', x1: 10, y1: 90, x2: 80, y2: 90 }];
