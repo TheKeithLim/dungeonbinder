@@ -42,6 +42,7 @@ function projected(t, h) {
   let hp = h.hp == null ? h.max : h.hp, temp = h.temp, ward = h.ward;
   for (const e of t.waiting.filter(w => w.hero === h.id)) {
     if (e.kind === 'damage') { let a = e.amount; const w = Math.min(ward, a); ward -= w; a -= w; const tt = Math.min(temp, a); temp -= tt; a -= tt; hp = Math.max(0, hp - a); }
+    else if (e.kind === 'temp_hp') temp = Math.max(temp, e.amount);
     else hp = h.max != null ? Math.min(h.max, hp + e.amount) : hp + e.amount;
   }
   return { hp, temp, ward };
@@ -124,7 +125,7 @@ const RPC = {
   cf_table_hp(a, t) {
     const key = String(a.p_event_key || '');
     if (!/^[A-Za-z0-9_-]{8,64}$/.test(key)) return err('cf:bad-key');
-    if (!['damage', 'heal'].includes(a.p_kind) || !Number.isInteger(a.p_amount) || a.p_amount < 1 || a.p_amount > 999) return err('cf:bad-payload');
+    if (!['damage', 'heal', ...(S.noGive ? [] : ['temp_hp'])].includes(a.p_kind) || !Number.isInteger(a.p_amount) || a.p_amount < 1 || a.p_amount > 999) return err('cf:bad-payload');
     if (!t.joined.includes(a.p_hero)) return err('cf:not-joined');
     const prev = S.events[key];
     if (prev) {
@@ -137,6 +138,19 @@ const RPC = {
     S.events[key] = ev; t.waiting.push(ev);
     return { id: ev.id, status: ev.status };
   },
+  // XP with an optional note; kept apart from HP changes
+  cf_table_xp(a, t) {
+    if (S.oldDb || S.noGive) return { __status: 404, message: 'Could not find the function public.cf_table_xp' };
+    const key = String(a.p_event_key || ''), note = String(a.p_note || '').trim();
+    if (!/^[A-Za-z0-9_-]{8,64}$/.test(key)) return err('cf:bad-key');
+    if (!Number.isInteger(a.p_amount) || a.p_amount < 1 || a.p_amount > 999999 || note.length > 80) return err('cf:bad-payload');
+    if (!t.joined.includes(a.p_hero)) return err('cf:not-joined');
+    const prev = S.events[key];
+    if (prev) return { id: prev.id, status: prev.status };
+    const ev = { id: 'x_' + crypto.randomBytes(4).toString('hex'), hero: a.p_hero, kind: 'xp', amount: a.p_amount, note, key, created_at: now(), status: 'waiting' };
+    S.events[key] = ev; (t.waitingX = t.waitingX || []).push(ev);
+    return { id: ev.id, status: ev.status };
+  },
   // Undo of an earlier cf_table_hp event (contract C8)
   cf_table_undo(a, t) {
     if (S.oldDb || S.noUndo) return { __status: 404, message: 'Could not find the function public.cf_table_undo' };
@@ -145,11 +159,12 @@ const RPC = {
     if (!t.joined.includes(a.p_hero)) return err('cf:not-joined');
     S.undos = S.undos || {};
     const of = S.events[String(a.p_of || '')];
-    if (!of || of.hero !== a.p_hero || !['damage', 'heal'].includes(of.kind)) return err('cf:no-event');
+    if (!of || of.hero !== a.p_hero || !['damage', 'heal', 'temp_hp', 'xp'].includes(of.kind)) return err('cf:no-event');
     if (S.tooLate || Date.now() - Date.parse(of.created_at) > 24 * 3600e3) return err('cf:too-late');
     const touched = Array.isArray(S.touched) ? S.touched : [];
     if (of.status === 'waiting') {
       t.waiting = t.waiting.filter(w => w !== of);
+      t.waitingX = (t.waitingX || []).filter(w => w !== of);
       of.status = 'cancelled';
       S.undos[key] = { of: of.key, status: 'cancelled', touched: [] };
       return { status: 'cancelled', touched: [] };
@@ -200,11 +215,14 @@ const RPC = {
       heroes: t.joined.map(id => { const h = S.heroes[id]; return { id: h.id, name: h.name, portrait: h.portrait, joined_at: h.joined_at || now(), updated_at: h.updated_at, hp: h.hp == null ? (h.max == null ? null : h.max) : h.hp, temp: h.temp, ward: h.ward, max: h.max, ac: h.ac, speed: h.speed, darkvision: h.darkvision,
         conditions: COND_IDS.filter(c => (h.conditions || []).includes(c)), exhaustion: h.exhaustion || 0, concentration: h.concentration ?? null,
         tickets: heroTickets(h.id), initiative_bonus: Number.isInteger(h.initiative_bonus) ? h.initiative_bonus : null, initiative: initOut(h.id),
-        undoing: (t.undoing || []).filter(e => e.hero === h.id).map(e => e.key),
+        undoing: (t.undoing || []).filter(e => e.hero === h.id && e.kind !== 'xp').map(e => e.key),
+        level: h.level ?? null, levelling: h.levelling === 'xp' ? 'xp' : 'milestone',
+        xp_waiting: (t.waitingX || []).filter(e => e.hero === h.id).reduce((n, e) => n + e.amount, 0),
         now: { ...projected(t, h), ...projectedConds(t, h) } }; }),
       waiting: t.waiting.map(w => ({ id: w.id, hero: w.hero, kind: w.kind, amount: w.amount, from: w.from, key: w.key, created_at: w.created_at })),
       waiting_conditions: (t.waitingC || []).map(w => ({ id: w.id, hero: w.hero, condition: w.condition, on: w.on, key: w.key, created_at: w.created_at })),
       ...(S.noUndo ? {} : { undo: true }),
+      ...(S.noGive ? {} : { give: true }),
     };
   },
 };
@@ -225,12 +243,15 @@ const CTL = {
   player(b) { const t = Object.values(S.tables).slice(-1)[0]; const ev = { id: 'e_' + crypto.randomBytes(4).toString('hex'), hero: b.hero, kind: b.kind, amount: b.amount, from: 'player', key: 'pl_' + crypto.randomBytes(6).toString('hex'), created_at: now(), status: 'waiting' }; t.waiting.push(ev); return { ok: true }; },
   // The sheet applies everything waiting into its saved values
   apply() { for (const t of Object.values(S.tables)) { for (const id of t.joined) { const h = S.heroes[id]; const p = projected(t, h); if (p.hp == null) delete p.hp; Object.assign(h, p); h.updated_at = now(); } t.waiting.forEach(w => { w.status = 'applied'; }); t.waiting = [];
+    (t.waitingX || []).forEach(w => { const h = S.heroes[w.hero]; h.xp = (h.xp || 0) + w.amount; w.status = 'applied'; }); t.waitingX = [];
     for (const id of t.joined) { const h = S.heroes[id]; const c = projectedConds(t, h); h.conditions = c.conditions; h.concentration = c.concentration; }
     (t.waitingC || []).forEach(w => { w.status = 'applied'; }); t.waitingC = []; } return { ok: true }; },
   // The sheet saves the reversal of every undo in progress
-  reverse() { for (const t of Object.values(S.tables)) { for (const e of t.undoing || []) { const h = S.heroes[e.hero]; const max = h.max; let hp = h.hp == null ? max : h.hp;
+  reverse() { for (const t of Object.values(S.tables)) { for (const e of t.undoing || []) { const h = S.heroes[e.hero]; if (e.kind === 'xp' || e.kind === 'temp_hp') { if (e.kind === 'xp') h.xp -= e.amount; else h.temp = Math.max(0, h.temp - e.amount); h.updated_at = now(); e.status = 'undone'; continue; } const max = h.max; let hp = h.hp == null ? max : h.hp;
       if (e.kind === 'damage') hp = max != null ? Math.min(max, hp + e.amount) : hp + e.amount; else hp = Math.max(0, hp - e.amount);
       h.hp = hp; h.updated_at = now(); e.status = 'undone'; } t.undoing = []; } return { ok: true }; },
+  // A database that can't give temporary HP or XP yet
+  giveOff(b) { S.noGive = Boolean(b.on); return { ok: true }; },
   // A database without cf_table_undo (no "undo": true in reads)
   undoOff(b) { S.noUndo = Boolean(b.on); return { ok: true }; },
   tooLate(b) { S.tooLate = Boolean(b.on); return { ok: true }; },

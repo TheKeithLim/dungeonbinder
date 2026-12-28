@@ -676,6 +676,7 @@
     .codm-only { display: none !important; }
     body.is-codm .codm-only { display: inline-flex !important; }
     body.is-codm .token-quick-bar.codm-hero .codm-monster-only { display: none !important; }
+    body.is-codm .token-quick-bar:not(.codm-temp) .codm-temp-only { display: none !important; }
     .qbar-amt {
       width: 54px;
       height: 24px;
@@ -802,7 +803,18 @@
     .rp-msg:empty { display: none; }
     .rp-msg.is-error { color: #f28b8b; }
     .rp-note { margin: 0; font-size: 12px; color: var(--text-secondary); }
-    #btn-rp-name[hidden] { display: none !important; }
+    #btn-rp-name[hidden], #btn-init-xp[hidden], #cf-give-xp[hidden] { display: none !important; }
+    .xp-split { display: flex; gap: 4px 16px; flex-wrap: wrap; border: 0; margin: 0; padding: 0; }
+    .xp-split label, .xp-hero { display: flex; align-items: center; gap: 8px; min-height: 32px; font-size: 14px; cursor: pointer; }
+    .xp-split input, .xp-hero input { width: 18px; height: 18px; flex: 0 0 18px; margin: 0; }
+    .xp-heroes { display: flex; flex-direction: column; border: 1px solid var(--border); border-radius: 8px; padding: 2px 10px; max-height: 34vh; overflow: auto; }
+    .xp-hero span { flex: 1 1 auto; min-width: 0; overflow-wrap: anywhere; }
+    .xp-hero small { color: var(--text-secondary); font-size: 12px; text-align: right; }
+    .xp-hero.is-off { cursor: default; color: var(--text-secondary); }
+    .xp-sum { margin: 0; font-size: 14px; font-weight: 600; min-height: 20px; }
+    .cf-temp-row { flex: 1 0 100%; display: flex; gap: 6px; }
+    .cf-temp-row .text-input { width: 78px; flex: 0 0 78px; }
+    .cf-temp-row .btn { flex: 0 0 auto; padding: 0 12px; }
     .init-switches { display: flex; flex-wrap: wrap; gap: 4px 12px; margin: 2px 0 4px; }
     .init-auto { display: inline-flex; align-items: center; gap: 6px; font-size: 12px; color: var(--text-secondary); cursor: pointer; min-height: 26px; }
     .init-wait { font-size: 10.5px; color: var(--text-secondary); font-weight: 500; margin-left: 4px; }
@@ -3690,9 +3702,10 @@
         <span class="qbar-name" id="qbar-name">Token</span>
         <span class="qbar-hp dm-only" id="qbar-hp">20/20</span>
         <span class="qbar-hp codm-only" id="qbar-codm-hp"></span>
-        <input class="qbar-amt codm-only" id="qbar-codm-amt" type="number" inputmode="numeric" min="1" max="999" step="1" placeholder="Amt" aria-label="Amount of damage or healing" />
+        <input class="qbar-amt codm-only" id="qbar-codm-amt" type="number" inputmode="numeric" min="1" max="999" step="1" placeholder="Amt" aria-label="Amount of HP" />
         <button class="btn qbar-btn codm-only" id="qbar-codm-dmg" title="Deal this much damage">Damage</button>
         <button class="btn qbar-btn codm-only" id="qbar-codm-heal" title="Heal this much">Heal</button>
+        <button class="btn qbar-btn codm-only codm-temp-only" id="qbar-codm-temp" title="Give this many temporary HP (they don't add up: the higher amount counts)">Temp HP</button>
         <div class="qbar-sep dm-only"></div>
         <button class="btn qbar-btn dm-only" data-qbar-hp="-5" title="Deal 5 damage">-5</button>
         <button class="btn qbar-btn dm-only" data-qbar-hp="-1" title="Deal 1 damage">-1</button>
@@ -3763,10 +3776,11 @@
           </div>
         </div>
         <div class="float-panel-body">
-          <div class="btn-row dm-only" style="gap:4px;">
+          <div class="btn-row dm-only" style="gap:4px; flex-wrap:wrap;">
             <button class="btn btn-xs btn-primary" id="btn-init-roll-sel" title="Add the selected tokens and roll: monsters at once; heroes too with Auto-roll on, otherwise they wait for their players">Roll for initiative</button>
             <button class="btn btn-xs" id="btn-init-roll-rest" title="Roll for every hero still waiting, with their bonus">Roll the rest</button>
             <button class="btn btn-xs" id="btn-init-reroll" title="Reroll everyone in the order and go back to round 1">Reroll all</button>
+            <button class="btn btn-xs" id="btn-init-xp" title="Give experience points to the Herobinder heroes at this table" hidden>Give XP</button>
             <button class="btn btn-xs btn-danger" id="btn-init-clear" style="flex:0 0 auto; padding:0 7px;">Clear</button>
           </div>
           <div class="init-switches dm-only">
@@ -11607,6 +11621,7 @@
                 isSample: Boolean(t.isSample),
                 // Players' pages only: this hero's conditions are changed on the CharForge sheet
                 ...(fromSync && State.viewMode === "player" && t.sheetConds === true ? { sheetConds: true } : {}),
+                ...(fromSync && State.viewMode === "player" && t.sheetGive === true ? { sheetGive: true } : {}),
                 // Players' pages only: this hero's player pressed "I'm ready" in the tavern
                 ...(fromSync && State.viewMode === "player" && t.wrReady === true ? { wrReady: true } : {}),
                 // The DM's own page only (scene switches and undo import with fromSync too); players never receive it
@@ -12286,7 +12301,10 @@
                 delete t.wrReady;   // added by WaitingRoom.markPayload while the tavern is live
                 // One yes/no mark: this hero's conditions come from a sheet (nothing else about the link)
                 delete t.sheetConds;
+                delete t.sheetGive;
                 if (t0.cfHero && CharForge.condSyncedTok(t0)) t.sheetConds = true;
+                // Another: a Co-DM can give this hero temporary HP
+                if (t0.cfHero && CharForge.isLinked(t0) && CharForge.giveOn()) t.sheetGive = true;
                 if (t.type === "monster") {
                   // Players get one of three states and nothing in between: 100 healthy, 30 bloodied, 0 down
                   const state = TokenManager.monsterState(t);
@@ -13294,7 +13312,15 @@
           };
           if (act.kind === "codm-hp") {
             const amt = act.amount;
-            if (!Number.isInteger(amt) || amt < 1 || amt > 999 || (act.dir !== "damage" && act.dir !== "heal")) return;
+            if (!Number.isInteger(amt) || amt < 1 || amt > 999 || !["damage", "heal", "temp"].includes(act.dir)) return;
+            if (act.dir === "temp") {
+              if (!CharForge.isLinked(tok) || !CharForge.giveOn()) return;
+              const why = CharForge.giveTemp(tok, amt, { by: `codm:${g.id}`, sceneId: live ? SceneManager.activeSceneId : SceneManager.liveSceneId, conn });
+              if (why) { this.notice(conn, why); return; }
+              this.logBy(g, `${amt} temporary HP to ${tok.name}`);
+              done();
+              return;
+            }
             const delta = act.dir === "damage" ? -amt : amt;
             this.logBy(g, `${act.dir === "damage" ? `${amt} damage to` : `healed ${amt} on`} ${tok.name}`);
             // A CharForge hero: the same path as the DM's own change (queued, sent once)
@@ -16680,6 +16706,7 @@
               this.condSync = rec.condSync === true;
               this.initSync = rec.initSync === true;
               this.undoSync = rec.undoSync === true;
+              this.giveSync = rec.giveSync === true;
             }
           } catch (_) {}
           try {
@@ -16722,14 +16749,14 @@
           this.accepted = this.accepted.filter(a => tid && a.ev.table === tid);
           if (dropped > 0) {
             this.saveQueue();
-            UI.showToast(`${dropped} unsent HP change${dropped === 1 ? "" : "s"} from an earlier Herobinder table discarded (not sent)`);
+            UI.showToast(`${dropped} unsent change${dropped === 1 ? "" : "s"} from an earlier Herobinder table discarded (not sent)`);
           }
           return dropped;
         },
         saveStored() {
           try {
             if (!this.key) { localStorage.removeItem(this.STORE_KEY); return; }
-            localStorage.setItem(this.STORE_KEY, JSON.stringify({ key: this.key, table: this.table, room: this.room || null, deleted: this.deleted || [], condSync: this.condSync === true, initSync: this.initSync === true, undoSync: this.undoSync === true }));
+            localStorage.setItem(this.STORE_KEY, JSON.stringify({ key: this.key, table: this.table, room: this.room || null, deleted: this.deleted || [], condSync: this.condSync === true, initSync: this.initSync === true, undoSync: this.undoSync === true, giveSync: this.giveSync === true }));
           } catch (_) {}
         },
         saveQueue() {
@@ -16863,7 +16890,7 @@
         },
 
         onChange(fn) { this._listeners.push(fn); },
-        emit() { for (const fn of this._listeners) { try { fn(); } catch (_) {} } },
+        emit() { const xp = document.getElementById("btn-init-xp"); if (xp) xp.hidden = !this.giveOn(); for (const fn of this._listeners) { try { fn(); } catch (_) {} } },
         setStatus(st, msg = "") {
           const changed = st !== this.status || msg !== this.statusMsg;
           this.status = st; this.statusMsg = msg;
@@ -16987,6 +17014,8 @@
                 this.undoAnswered(ev, r);
               } else if (ev.kind === "condition") {
                 await this.rpc("cf_table_condition", { p_key: this.key, p_hero: ev.hero, p_condition: ev.condition, p_on: ev.on, p_event_key: ev.key, p_spell: ev.condition === "concentrating" ? ev.spell : null });
+              } else if (ev.kind === "xp") {
+                await this.rpc("cf_table_xp", { p_key: this.key, p_hero: ev.hero, p_amount: ev.amount, p_event_key: ev.key, p_note: ev.note || null });
               } else {
                 await this.rpc("cf_table_hp", { p_key: this.key, p_hero: ev.hero, p_kind: ev.kind, p_amount: ev.amount, p_event_key: ev.key });
               }
@@ -17011,12 +17040,14 @@
                 this.refreshHero(ev.hero);
                 continue;
               }
-              if (code === "cf:bad-payload" || code === "cf:bad-key" || code === "cf:not-joined") {
+              if (code === "cf:bad-payload" || code === "cf:bad-key" || code === "cf:not-joined" || (ev.kind === "xp" && (code === "http:404" || /could not find the function|PGRST202/i.test(code)))) {
                 // This change can never be accepted: drop it and say so
                 this.dropEv(ev); this.saveQueue();
-                const tok = State.tokens.find(t => t.cfHero === ev.hero);
+                const tok = State.tokens.find(t => t.cfHero === ev.hero) || this.heroFromRead(ev.hero);
                 const what = ev.kind === "condition"
                   ? (ev.condition === "concentrating" ? "ending concentration" : `${ev.on ? "adding" : "removing"} ${CF_CONDITIONS[ev.condition] || "a condition"}`)
+                  : ev.kind === "xp" ? `${ev.amount.toLocaleString("en-US")} XP`
+                  : ev.kind === "temp_hp" ? `${ev.amount} temporary HP`
                   : `change of ${ev.kind === "damage" ? "-" : "+"}${ev.amount} HP`;
                 UI.showToast(`${tok ? tok.name : "Hero"}: ${what} not sent (${code === "cf:not-joined" ? "the hero has left the table" : "refused"})`);
                 this.refreshHero(ev.hero);
@@ -17045,6 +17076,7 @@
           this.condSync = false;
           this.initSync = false;
           this.undoSync = false;
+          this.giveSync = false;
           this.initQueue = []; this.initSent = {}; this.saveInit();
           this.dead = false;
           this._seenOnLive = {};
@@ -17065,7 +17097,7 @@
         // Queue a raw HP change for a hero (the sheet works out ward, temp and HP)
         queueHp(heroId, kind, amount) {
           const amt = Math.round(Number(amount));
-          if (!heroId || (kind !== "damage" && kind !== "heal") || !Number.isFinite(amt) || amt < 1) return null;
+          if (!heroId || !["damage", "heal", "temp_hp"].includes(kind) || !Number.isFinite(amt) || amt < 1) return null;
           if (!this.table || !this.table.id) return null;
           const ev = { hero: heroId, kind, amount: Math.min(999, amt), key: this.makeEventKey(), at: Date.now(), table: this.table.id };
           this.queue.push(ev);
@@ -17073,6 +17105,28 @@
           this.refreshHero(heroId);
           this.kick();
           return ev;
+        },
+
+        // Queue XP for a hero, with what it's for
+        queueXp(heroId, amount, note = "") {
+          if (!heroId || !this.table || !this.table.id || !Number.isInteger(amount) || amount < 1 || amount > 999999) return null;
+          const ev = { hero: heroId, kind: "xp", amount, note: String(note || "").trim().slice(0, 80), key: this.makeEventKey(), at: Date.now(), table: this.table.id };
+          this.queue.push(ev);
+          this.saveQueue();
+          return ev;
+        },
+        // Temporary HP for a linked hero. Returns why not, or null when it was sent
+        giveTemp(tok, amount, undoOpts = {}) {
+          const have = Math.max(0, Number(tok.tempHp) || 0);
+          if (amount <= have) return `${tok.name} already has ${have} temporary HP. They don't add up, so nothing was sent.`;
+          const ev = this.queueHp(tok.cfHero, "temp_hp", amount);
+          if (!ev) return "This Herobinder table isn't ready yet: temporary HP not sent";
+          ev.was = have; this.saveQueue();
+          const text = `${tok.name}: ${ev.amount} temporary HP`;
+          if (typeof TableChat !== "undefined") TableChat.logEvent(text, { category: "status", secret: Boolean(tok.hidden) });
+          HpUndo.noteGift([{ hero: tok.cfHero, name: tok.name, key: ev.key }], `${text} sent`, { ...undoOpts, secret: Boolean(tok.hidden) });
+          State.hasUnsavedChanges = true;
+          return null;
         },
 
         // Queue a condition change: a CharForge id on or off, or the end of concentration on a spell
@@ -17096,7 +17150,7 @@
           return [...this.accepted.map(a => a.ev), ...this.queue]
             .filter(e => e.hero === heroId && e.table === tid && !inWaiting.has(e.key));
         },
-        hpPendingFor(heroId) { return this.pendingFor(heroId).filter(e => e.kind === "damage" || e.kind === "heal"); },
+        hpPendingFor(heroId) { return this.pendingFor(heroId).filter(e => ["damage", "heal", "temp_hp"].includes(e.kind)); },
         // The ⧗ mark counts HP changes and undos not yet saved on the sheet
         waitingFor(heroId) {
           const w = ((this.last && this.last.waiting) || []).filter(x => x && x.hero === heroId).length;
@@ -17108,6 +17162,8 @@
         },
         // Undo on the sheet: the database says so in its reads ("undo": true)
         undoOn() { return this.undoSync === true; },
+        // Temporary HP and XP: the database says so in its reads ("give": true)
+        giveOn() { return Boolean(this.hasKey() && this.canConnect() && !this.dead && this.giveSync === true); },
         // Undo each event by its key: unsent ones are dropped here, sent ones asked of the sheet (cf_table_undo)
         undoKeys(heroId, keys, name) {
           const tid = this.table && this.table.id;
@@ -17120,7 +17176,8 @@
               // No read yet (the sheet unreachable since a reload): take it back off the token by hand
               if (!this.heroFromRead(heroId)) {
                 const tok = this.allLinkedTokens().find(t => t.cfHero === heroId);
-                if (tok) { const p = this.project({ hp: tok.hp, temp: tok.tempHp, ward: tok.ward }, tok.maxHp, [{ kind: ev.kind === "damage" ? "heal" : "damage", amount: ev.amount }]); this.applyHero(heroId, { hp: p.hp, tempHp: p.temp, ward: p.ward }); }
+                if (ev.kind === "temp_hp") { if (tok && tok.tempHp === ev.amount) this.applyHero(heroId, { tempHp: ev.was || 0 }); }
+                else if (tok && (ev.kind === "damage" || ev.kind === "heal")) { const p = this.project({ hp: tok.hp, temp: tok.tempHp, ward: tok.ward }, tok.maxHp, [{ kind: ev.kind === "damage" ? "heal" : "damage", amount: ev.amount }]); this.applyHero(heroId, { hp: p.hp, tempHp: p.temp, ward: p.ward }); }
               }
               continue;
             }
@@ -17153,6 +17210,8 @@
               const w = Math.min(ward, a); ward -= w; a -= w;
               const t = Math.min(temp, a); temp -= t; a -= t;
               hp = Math.max(0, hp - a);
+            } else if (e.kind === "temp_hp") {
+              temp = Math.max(temp, e.amount);   // never added up
             } else {
               hp = max != null ? Math.min(max, hp + e.amount) : hp + e.amount;
             }
@@ -17210,7 +17269,7 @@
             this.applyHero(heroId, { conditions: Object.keys(CF_CONDITIONS).filter(c => on.has(c)), spell, exhaustion: tok.cfExhaustion || 0 });
             return;
           }
-          const p = this.project({ hp: tok.hp, temp: tok.tempHp, ward: tok.ward }, tok.maxHp, ev && ev.hero === heroId && (ev.kind === "damage" || ev.kind === "heal") ? [ev] : []);
+          const p = this.project({ hp: tok.hp, temp: tok.tempHp, ward: tok.ward }, tok.maxHp, ev && ev.hero === heroId && ["damage", "heal", "temp_hp"].includes(ev.kind) ? [ev] : []);
           this.applyHero(heroId, { hp: p.hp, tempHp: p.temp, ward: p.ward });
         },
 
@@ -17240,6 +17299,13 @@
           this.lastReadAt = Date.now();
           // Remember (with the table) whether the database can undo changes on the sheet
           if ((r.undo === true) !== (this.undoSync === true)) { this.undoSync = r.undo === true; this.saveStored(); }
+          // The same for temporary HP and XP
+          if ((r.give === true) !== (this.giveSync === true)) {
+            this.giveSync = r.give === true; this.saveStored();
+            const ae = document.activeElement;
+            if (State.activeLayer === "tokens" && !(ae && ae.closest && ae.closest(".rightbar") && /^(INPUT|TEXTAREA|SELECT)$/.test(ae.tagName))) UI.renderInspector();
+            SyncManager.scheduleBroadcast({ includeMap: false, includeFog: false });
+          }
           // Remember (with the table) whether CharForge sends conditions, for the time before the next read after a reload
           if (this.last.heroes.length > 0) {
             const has = this.last.heroes.some(h => h.now && typeof h.now === "object" && Array.isArray(h.now.conditions));
@@ -17752,7 +17818,7 @@
               }).join("")}</div>`;
               if (!L.party) html += `<div class="control-inline"><input type="text" class="text-input" id="cf-party-name" maxlength="40" placeholder="New party name" value="${e(u.partyName || "")}" /><button class="btn btn-xs" id="cf-make-party" ${u.busy ? "disabled" : ""}>Make party</button></div>`;
             }
-            html += `<div class="btn-row"><button class="btn btn-xs" id="cf-new-key">Replace key</button></div>`;
+            html += `<div class="btn-row">${L.heroes.length && this.giveOn() ? `<button class="btn btn-xs" id="cf-give-xp">Give XP</button>` : ""}<button class="btn btn-xs" id="cf-new-key">Replace key</button></div>`;
           }
           if (u.msg) html += `<div class="cf-note cf-msg${u.msgBad ? " cf-bad" : ""}" id="cf-msg">${e(u.msg)}</div>`;
           box.innerHTML = html;
@@ -17802,6 +17868,7 @@
           box.querySelectorAll("[data-cf-place]").forEach(b => b.addEventListener("click", () => this.placeAgain(b.dataset.cfPlace)));
           byId("cf-party-name")?.addEventListener("input", (ev) => { u.partyName = ev.target.value; });
           byId("cf-make-party")?.addEventListener("click", () => run(async () => { const r = await this.createParty(u.partyName || ""); u.partyName = ""; u.msg = `Party "${(r && r.party && r.party.name) || ""}" made.`; }, "party"));
+          byId("cf-give-xp")?.addEventListener("click", () => GiveXp.open());
           byId("cf-new-key")?.addEventListener("click", () => {
             UI.openPromptModal({ title: "Replace the table key?", label: "Use this if the key may have been seen by someone else. Any other browser using the old key stops working.", hideInput: true, confirmText: "Replace key", onConfirm: () => run(async () => { await this.replaceKey(); u.msg = "Key replaced."; }) });
           });
@@ -17908,6 +17975,7 @@
               ${synced && tok.cfExhaustion > 0 ? `<span>Exhaustion <b>${v(tok.cfExhaustion)}</b></span>` : ""}
               ${synced && tok.cfSpell && tok.statuses.includes("Concentrating") ? `<span class="cf-info-note">Concentrating on <b>${escapeHtml(tok.cfSpell)}</b></span>` : ""}
               ${notes.map(n => `<span class="cf-info-note">${escapeHtml(n)}</span>`).join("")}
+              ${this.giveOn() ? `<div class="cf-temp-row"><input type="number" class="text-input" id="tok-cf-temp" inputmode="numeric" min="1" max="999" step="1" placeholder="Amount" aria-label="Amount of temporary HP" /><button class="btn btn-xs" id="btn-tok-cf-temp" title="Temporary HP don't add up: the higher amount counts">Give temp HP</button></div>` : ""}
             </div>`;
         },
 
@@ -18125,6 +18193,100 @@
         }
       };
 
+      /* The DM gives XP to Herobinder heroes at the table: split evenly, or the same for each.
+         Heroes who level by milestones have no XP, so they can't be ticked and don't count in the split. */
+      const GiveXp = {
+        el: null,
+        usesXp(h) { return h.levelling === "xp"; },
+        heroes() { return ((CharForge.last && CharForge.last.heroes) || []); },
+        fmt(n) { return Number(n).toLocaleString("en-US"); },
+        open() {
+          if (State.viewMode !== "dm" || !CharForge.giveOn()) return;
+          if (!this.el) this.build();
+          const list = this.heroes(), m = this.el, any = list.some(h => this.usesXp(h));
+          m.querySelector("#xp-amount").value = "";
+          m.querySelector("#xp-note").value = "";
+          m.querySelector("#xp-mode-split").checked = true;
+          m.querySelector("#xp-heroes").innerHTML = list.map(h => {
+            const on = this.usesXp(h);
+            const wait = Math.round(Number(h.xp_waiting) || 0);
+            const side = !on ? "Levels by milestones" : `${Number.isFinite(Number(h.level)) && h.level !== null ? `Level ${Number(h.level)}` : ""}${wait > 0 ? `<br>${this.fmt(wait)} XP waiting for the sheet` : ""}`;
+            return `<label class="xp-hero${on ? "" : " is-off"}"><input type="checkbox" data-xp-hero="${escapeHtml(h.id)}" ${on ? "checked" : "disabled"} /><span>${escapeHtml(String(h.name || "Hero"))}</span><small>${side}</small></label>`;
+          }).join("");
+          m.querySelector("#xp-heroes").hidden = !list.length;
+          m.querySelector("#xp-none").textContent = any ? "" : !list.length ? "No Herobinder heroes at this table yet." : "No hero here uses XP. Players turn it on in their hero's builder, under levelling.";
+          this.update();
+          m.classList.add("visible");
+          m.querySelector("#xp-amount").focus();
+        },
+        close() { this.el && this.el.classList.remove("visible"); },
+        // What would be sent now: { ids, each, left } or { why }
+        plan() {
+          const m = this.el, raw = m.querySelector("#xp-amount").value.replace(/[\s,]/g, "");
+          const ids = [...m.querySelectorAll("[data-xp-hero]:checked")].map(x => x.dataset.xpHero);
+          const n = /^\d{1,6}$/.test(raw) ? parseInt(raw, 10) : 0;
+          if (!raw) return { why: "" };
+          if (n < 1) return { why: "Enter a whole number from 1 to 999,999." };
+          if (!ids.length) return { why: "Tick at least one hero." };
+          if (!m.querySelector("#xp-mode-split").checked) return { ids, each: n, left: 0 };
+          const each = Math.floor(n / ids.length);
+          return each < 1 ? { why: `Too little to split between ${ids.length} heroes.` } : { ids, each, left: n % ids.length };
+        },
+        update() {
+          const p = this.plan(), m = this.el;
+          m.querySelector("#xp-sum").textContent = p.why !== undefined ? p.why
+            : `${p.ids.length === 1 ? "1 hero gets" : `${p.ids.length} heroes get`} ${this.fmt(p.each)} XP${p.ids.length === 1 ? "" : " each"}${p.left ? ` (${p.left} left over)` : ""}`;
+          m.querySelector("#xp-send").disabled = !p.ids;
+        },
+        send() {
+          const p = this.plan();
+          if (!p.ids || !CharForge.giveOn()) return;
+          const note = this.el.querySelector("#xp-note").value.trim().slice(0, 80);
+          const items = [];
+          for (const id of p.ids) {
+            const h = this.heroes().find(x => x.id === id);
+            const ev = h && CharForge.queueXp(id, p.each, note);
+            if (ev) items.push({ hero: id, name: String(h.name || "Hero").slice(0, 60), key: ev.key });
+          }
+          this.close();
+          if (!items.length) { UI.showToast("Those heroes have left the table: no XP sent"); return; }
+          CharForge.kick();
+          const xp = `${this.fmt(p.each)} XP${items.length > 1 ? " each" : ""}`;
+          if (typeof TableChat !== "undefined") TableChat.logEvent(`${items.map(i => i.name).join(", ")}: ${xp}${note ? ` (${note})` : ""}`, { category: "status" });
+          HpUndo.noteGift(items, `${items.length > 1 ? `${items.length} heroes` : items[0].name}: ${xp} sent`);
+        },
+        build() {
+          const m = this.el = document.createElement("div");
+          m.id = "xp-modal";
+          m.className = "rp-modal";
+          m.innerHTML = `
+            <form class="rp-card" role="dialog" aria-modal="true" aria-labelledby="xp-title" novalidate>
+              <h3 id="xp-title">Give XP</h3>
+              <input id="xp-amount" class="text-input" type="text" inputmode="numeric" maxlength="9" autocomplete="off" placeholder="Amount" aria-label="Amount of XP" />
+              <fieldset class="xp-split" aria-label="How to share it">
+                <label><input type="radio" name="xp-mode" id="xp-mode-split" checked /> Split evenly</label>
+                <label><input type="radio" name="xp-mode" id="xp-mode-each" /> Each hero gets this</label>
+              </fieldset>
+              <div class="xp-heroes" id="xp-heroes"></div>
+              <div class="rp-msg" id="xp-none"></div>
+              <input id="xp-note" class="text-input" type="text" maxlength="80" autocomplete="off" placeholder="What for? (optional, players see it)" aria-label="Note" />
+              <p class="xp-sum" id="xp-sum" role="status"></p>
+              <div class="rp-actions">
+                <button type="button" class="btn" id="xp-cancel">Cancel</button>
+                <button type="submit" class="btn btn-primary" id="xp-send">Give XP</button>
+              </div>
+            </form>`;
+          document.body.appendChild(m);
+          m.querySelector("form").addEventListener("submit", (e) => { e.preventDefault(); this.send(); });
+          m.addEventListener("input", () => this.update());
+          m.addEventListener("change", () => this.update());
+          m.querySelector("#xp-cancel").addEventListener("click", () => this.close());
+          m.addEventListener("pointerdown", (e) => { if (e.target === m) this.close(); });
+          // Keys typed here never reach the map's shortcuts
+          m.addEventListener("keydown", (e) => { e.stopPropagation(); if (e.key === "Escape") this.close(); });
+        }
+      };
+
       /* Undo for health changes and deletes (B13): a short message with an Undo button, also on phones.
          Each change is one UndoManager step, so the button and Ctrl+Z do the same thing. Presses on one
          token by the same person within 2 s join into one change. Undo adds back what the change really
@@ -18202,7 +18364,24 @@
           this.offer(e, conn);
           return e;
         },
+        // After temporary HP or XP went to Herobinder heroes: items are { hero, name, key }
+        noteGift(items, label, { by = "dm", sceneId = SceneManager.activeSceneId, conn = null, secret = false } = {}) {
+          const e = { id: this.newId(), kind: "gift", by, sceneId, at: Date.now(), items, label };
+          UndoManager.push(label, () => this.undoGift(e, secret), { id: e.id, by, kind: "hp" });
+          this._open = null;
+          this.offer(e, conn);
+          return e;
+        },
+        undoGift(e, secret) {
+          const said = e.items.map(it => CharForge.undoKeys(it.hero, [it.key], it.name));
+          const no = said.filter(m => !m.startsWith("↩"));
+          if (no.length) return no[0];
+          const what = e.label.replace(/ sent$/, "");
+          if (typeof TableChat !== "undefined") TableChat.logEvent(`Taken back: ${what}`, { category: "status", secret });
+          return `↩ Taken back: ${what}`;
+        },
         canUndo(e) {
+          if (e.kind === "gift") return CharForge.undoOn();
           if (e.kind !== "hp") return true;
           const it = e.items[0];
           // A Herobinder hero: the button only where the database can undo (an unsent change can still be dropped by Ctrl+Z)
@@ -27962,6 +28141,7 @@
           const initBtn = document.getElementById("qbar-add-init");
           if (nameEl) nameEl.textContent = tok.name;
           bar.classList.toggle("codm-hero", tok.type !== "monster");
+          bar.classList.toggle("codm-temp", tok.sheetGive === true);
           const coHp = document.getElementById("qbar-codm-hp");
           if (coHp && isPlayer) {
             // What players see: a hero's HP; a monster's health state, never its numbers
@@ -29356,6 +29536,18 @@
                   updateHp(sel.hp + Number(btn.dataset.hpDelta), sel.maxHp);
                 });
               });
+              const giveTemp = () => {
+                const inp = document.getElementById("tok-cf-temp");
+                const raw = String(inp.value).trim();
+                const amt = /^\d{1,3}$/.test(raw) ? parseInt(raw, 10) : 0;
+                if (amt < 1) { this.showToast("Enter a whole number from 1 to 999"); inp.focus(); return; }
+                const why = CharForge.giveTemp(sel, amt);
+                if (why) { this.showToast(why); return; }
+                this.renderInspector();
+                Renderer.requestRender();
+              };
+              document.getElementById("btn-tok-cf-temp")?.addEventListener("click", giveTemp);
+              document.getElementById("tok-cf-temp")?.addEventListener("keydown", (e) => { if (e.key === "Enter") { e.preventDefault(); giveTemp(); } });
               document.getElementById("btn-hp-full").addEventListener("click", () => {
                 // Linked: heal the gap between max and what is shown
                 if (CharForge.isLinked(sel)) {
@@ -31419,6 +31611,8 @@
           });
           document.getElementById("qbar-codm-dmg")?.addEventListener("click", () => CoDm.sendHp("damage"));
           document.getElementById("qbar-codm-heal")?.addEventListener("click", () => CoDm.sendHp("heal"));
+          document.getElementById("qbar-codm-temp")?.addEventListener("click", () => CoDm.sendHp("temp"));
+          document.getElementById("btn-init-xp")?.addEventListener("click", () => GiveXp.open());
           document.getElementById("qbar-codm-del")?.addEventListener("click", () => CoDm.askDelete());
           document.getElementById("qbar-status-btn")?.addEventListener("click", (e) => {
             e.stopPropagation();

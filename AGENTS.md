@@ -250,6 +250,7 @@ cd qa/harness && ./run-all.sh
   - `cfconn` CF-C1–C11: reads, backoff, retry_after, saved queue, no calls from `#player`/`#room=`.
   - `cffix` CF-F1–F7: event-level errors, accepted events, one stuck event, table ids, daily cap.
   - `cfhp` CF-H1–H10: HP box, buttons, Full, overkill, waiting mark, chat, phone tap.
+  - `give` GV-1–15: temporary HP (token panel, Co-DM) and the Give XP window (split, each, note, milestone heroes), Undo, Herobinder unreachable, a database that can't do it yet; the window at 1440/1024/390.
   - `cfroom` CF-R1–R14: room code, invite panel, placing joined heroes, deleted tokens, escaping, portraits.
   - `cffix2` CF-N1–N9: HP not known yet (null), darkvision note, dead table replaced, Replace key mid-read, skipped-invite reasons.
   - `cfdead` CF-D1–D3: after CharForge deletes the table, linked tokens are ordinary straight away.
