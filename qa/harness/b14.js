@@ -1,14 +1,15 @@
 // B14: the Waiting Room is a tavern. A drawn room with a real door and window into a back room, things to tap
 // (fire, bell, mugs), "I'm ready" for players and a count for the DM. The DM is on another scene most of the time.
-// B14_ONLY=RMTYVHDSKF runs only those sections: R the room, M moves and doors, T things to tap, Y I'm ready,
+// B14_ONLY=RMTYVHDSKF runs only those sections (also W and P): R the room, M moves and doors, T things to tap, Y I'm ready,
 // V an older page on either side (B14_OLD, default old14-app-cf.html), H a Herobinder hero,
 // D shut doors and windows as players see them (any map), S the tavern's signs, K where the ready tick goes, F the first view.
+// B15: W shut doors, windows and walls hold on every map, P darts.
 const L = require('./lib.js');
 const HOST = 'http://127.0.0.1:8765/';
 const BASE = HOST + (process.env.CF_APP || 'app-cf.html');
 const OLD = HOST + (process.env.B14_OLD || 'old14-app-cf.html');
 const CF = 'http://127.0.0.1:8766';
-const ONLY = process.env.B14_ONLY || 'RMTYVHDSKF';
+const ONLY = process.env.B14_ONLY || 'RMTYVHDSKFW';
 const ctl = async (name, body = {}) => (await fetch(`${CF}/__ctl/${name}`, { method: 'POST', body: JSON.stringify(body) })).json();
 const wait = (p, ms = 900) => p.waitForTimeout(ms);
 const chk = (id, desc, ok, detail) => L.check(id, 'Tavern', desc, Boolean(ok), 'as described', typeof detail === 'string' ? detail : JSON.stringify(detail));
@@ -544,11 +545,58 @@ async function sectionF(b) {
   chk('B14-F2', "A view the player moved is never moved back (a tick, a door, the room sent again); other maps fit as before", Object.values(res).every(x => x.kept && x.other.slice(1).every(Boolean) && x.other[0] === 1400), res);
 }
 
+// ---------- B15: shut doors, windows and walls hold on every map ----------
+async function sectionW(b) {
+  const cx = await L.newContext(b, { plainStart: true, ...DESK }); const dm = await openPage(cx, '', 'DM'); dm.__ctx = cx;
+  await dm.evaluate(() => window.__T.OnlineRoom.hostRoom('HOLD-4821-K7QM')); await wait(dm, 900);
+  // A sealed five-sided room at odd angles: door, locked door, window, wall, invisible wall. A hero walks at random
+  // (one to three legs, a third of the targets a hair from a side); point-in-polygon says if it ever got out.
+  await dm.evaluate(() => {
+    const T = window.__T, S = T.State; S.lighting.enabled = false; S.map.width = 1400; S.map.height = 980;
+    const P = window.__poly = [[350, 210], [770, 245], [905, 560], [560, 805], [245, 610]]; const kinds = [['door', false], ['door', true], ['window', false], ['wall', false], ['invisible', false]];
+    window.__sides = P.map((a, i) => T.ObstacleManager.make({ id: 's' + i, type: kinds[i][0], locked: kinds[i][1], x1: a[0], y1: a[1], x2: P[(i + 1) % 5][0], y2: P[(i + 1) % 5][1], seen: true }));
+    window.__in = (x, y) => { let c = false; for (let i = 0, j = 4; i < 5; j = i++) { const [a, b] = P[i], [d, e] = P[j]; if ((b > y) !== (e > y) && x < (d - a) * (y - b) / (e - b) + a) c = !c; } return c; };
+    window.__rng = (seed) => () => { seed |= 0; seed = seed + 0x6D2B79F5 | 0; let t = Math.imul(seed ^ seed >>> 15, 1 | seed); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
+    window.__walk = (seed, n, move, start = { x: 560, y: 490 }) => {
+      const r = window.__rng(seed); let at = { ...start }, out = 0, near = 99, moved = 0;
+      const aim = () => { if (r() > 0.33) return { x: r() * 1400, y: r() * 980 }; const o = window.__sides[Math.floor(r() * 5)], u = r(), L = Math.hypot(o.x2 - o.x1, o.y2 - o.y1), h = (r() < 0.5 ? -1 : 1) * Math.pow(10, -r() * 9); return { x: o.x1 + u * (o.x2 - o.x1) - h * (o.y2 - o.y1) / L, y: o.y1 + u * (o.y2 - o.y1) + h * (o.x2 - o.x1) / L }; };
+      for (let i = 0; i < n; i++) { const pts = [at]; const legs = 1 + Math.floor(r() * 3); for (let k = 0; k < legs; k++) pts.push(aim()); const e = move(pts); if (Math.hypot(e.x - at.x, e.y - at.y) > 1) moved++; if (!window.__in(e.x, e.y)) { out++; at = { ...start }; continue; } for (const o of window.__sides) near = Math.min(near, T.Geometry.pointToSegmentDist(e.x, e.y, o.x1, o.y1, o.x2, o.y2)); at = { x: e.x, y: e.y }; }
+      return { out, near: Math.round(near * 1e4) / 1e4, moved };
+    };
+  });
+  const drags = await dm.evaluate(() => { const T = window.__T, S = T.State; const tok = T.TokenManager.makeTokenObject({ type: 'player', name: 'ZZ Test Wren', x: 560, y: 490 }); S.obstacles = window.__sides; S.viewMode = 'player'; const out = {}; for (const snap of [false, true]) { S.grid.snapToGrid = snap; out[snap ? 'snap on' : 'snap off'] = window.__walk(snap ? 2 : 1, 40000, (pts) => T.Movement.resolvePath(pts, tok).finalPos); } S.grid.snapToGrid = true; S.viewMode = 'dm'; return out; });
+  chk('B15-W1', '40,000 random drags with Snap off and 40,000 with Snap on: nobody leaves a sealed room, and nobody stops within half a pixel of a side', Object.values(drags).every(d => d.out === 0 && d.near >= 0.499 && d.moved > 4000), drags);
+  // The DM's page checking what players' pages ask for: a move, a Co-DM's group move, and both in the tavern during prep
+  const A = await join(b, 'HOLD-4821-K7QM', LUX); await dm.evaluate(async () => { const T = window.__T; await T.CoDm.grant(T.OnlineRoom.connections[0]); }); await wait(dm, 500);
+  const asked = await dm.evaluate(() => {
+    const T = window.__T, S = T.State, conn = T.OnlineRoom.connections[0]; const send = T.SyncManager.broadcastNow, ins = T.UI.renderInspector, toast = T.UI.showToast, log = T.CoDm.logBy, F = T.FogEngine, fog = [F.recompute, F.stampCommittedPath, F.markDirty]; F.recompute = F.stampCommittedPath = F.markDirty = () => {}; T.SyncManager.broadcastNow = T.UI.renderInspector = T.UI.showToast = T.CoDm.logBy = () => {};
+    const act = (action) => T.SyncManager.handleIncoming({ type: 'player-action', action, __vttSync: true, senderId: 'zz' }, null, conn); const out = {}; const sc = T.SceneManager.scenes.find(s => s.waitingRoom); const mk = () => T.TokenManager.makeTokenObject({ type: 'player', name: 'ZZ Test Wren', x: 560, y: 490 });
+    const run = (list, seed) => { const tok = mk(); list.push(tok); const put = (p) => { tok.x = p.x; tok.y = p.y; }; const r = [window.__walk(seed, 2500, (pts) => { put(pts[0]); const e = pts[pts.length - 1]; act({ kind: 'move-token', tokenId: tok.id, x: e.x, y: e.y, path: pts }); return { x: tok.x, y: tok.y }; }), window.__walk(seed + 1, 2500, (pts) => { put(pts[0]); const e = pts[pts.length - 1]; act({ kind: 'move-group', moves: [{ tokenId: tok.id, x: e.x, y: e.y }] }); return { x: tok.x, y: tok.y }; })]; list.splice(list.indexOf(tok), 1); return r; };
+    [out.prepMove, out.prepGroup] = (() => { sc.snapshot.obstacles = window.__sides; sc.snapshot.map.width = 1400; return run(sc.snapshot.tokens, 11); })();
+    S.obstacles = window.__sides; const live = T.SceneManager.liveSceneId; T.SceneManager.liveSceneId = T.SceneManager.activeSceneId; [out.move, out.group] = run(S.tokens, 21); T.SceneManager.liveSceneId = live;
+    Object.assign(T.UI, { renderInspector: ins, showToast: toast }); T.SyncManager.broadcastNow = send; T.CoDm.logBy = log; [F.recompute, F.stampCommittedPath, F.markDirty] = fog; return out;
+  });
+  chk('B15-W2', "Moves the DM's page is asked for (a player's, a Co-DM's group, both also in the Waiting Room during prep), 2,500 each: 0 crossings", Object.values(asked).every(d => d.out === 0 && d.near >= 0.499 && d.moved > 100), asked);
+  // What must still work
+  const ok = await dm.evaluate(() => {
+    const T = window.__T, S = T.State, M = T.Movement; const tok = T.TokenManager.makeTokenObject({ type: 'player', name: 'ZZ Test Wren', x: 0, y: 0 }); const go = (...p) => M.resolvePath(p.map(([x, y]) => ({ x, y })), tok).finalPos; const is = (e, x, y) => Math.hypot(e.x - x, e.y - y) < 0.01; const O = (type, x1, y1, x2, y2, open) => T.ObstacleManager.make({ type, x1, y1, x2, y2, open }); S.viewMode = 'player';
+    const out = {}; for (const snap of [true, false]) { S.grid.snapToGrid = snap; const k = snap ? ' snap' : ' free';
+      S.obstacles = [O('wall', 0, 420, 350, 420), O('door', 350, 420, 420, 420, true), O('wall', 420, 420, 1400, 420)];
+      out['through an open one-square door' + k] = is(go([385, 385], [385, 455]), 385, 455); out['in the doorway, then on' + k] = snap || (is(go([385, 385], [385, 420]), 385, 420) && is(go([385, 420], [385, 455]), 385, 455)); out['along the wall' + k] = is(go([35, 385], [1015, 385]), 1015, 385); S.obstacles[1].open = false; out['shut again' + k] = go([385, 385], [385, 455]).y < 420; out['standing in the doorway when it shut' + k] = is(go([385, 420], [385, 455]), 385, 455) && is(go([385, 420], [385, 385]), 385, 385); }
+    for (const h of [0.3, 0.01, 1e-5, 1e-8]) { out[`${h} from a wall: away`] = is(go([595, 420 - h], [595, 385]), 595, 385); out[`${h} from a wall: not through`] = go([595, 420 - h], [595, 455]).y < 420; }
+    S.viewMode = 'dm'; S.grid.snapToGrid = true; S.obstacles = []; return out;
+  });
+  chk('B15-W3', 'Open doors, walking along a wall, one-square doors and standing in a doorway still work; a hero already a hair from a wall can walk away but not through', Object.values(ok).every(Boolean), ok);
+  const round = await dm.evaluate(() => { const T = window.__T, S = T.State; const tok = T.TokenManager.makeTokenObject({ type: 'player', name: 'ZZ Test Wren', x: 385, y: 385 }); S.tokens.push(tok); S.obstacles = [T.ObstacleManager.make({ type: 'wall', x1: 0, y1: 420, x2: S.map.width, y2: 420 })]; const live = T.SceneManager.liveSceneId; T.SceneManager.liveSceneId = T.SceneManager.activeSceneId; T.SyncManager.handleIncoming({ type: 'player-action', action: { kind: 'move-token', tokenId: tok.id, x: 385, y: 500, path: [{ x: 385, y: 385 }, { x: -200, y: 385 }, { x: -200, y: 500 }, { x: 385, y: 500 }] }, __vttSync: true, senderId: 'zz' }, null, T.OnlineRoom.connections[0]); T.SceneManager.liveSceneId = live; return tok.y; });
+  chk('B15-W4', "A path off the map's edge doesn't lead round the end of a wall", round < 420, { round });
+  await close(A, dm);
+}
+
 (async () => {
   L.setPass('b14');
   await ctl('reset');
   const b = await L.chromium.launch();
-  const sections = { R: sectionR, M: sectionM, T: sectionT, Y: sectionY, V: sectionV, H: sectionH, D: sectionD, S: sectionS, K: sectionK, F: sectionF };
+  const sections = { R: sectionR, M: sectionM, T: sectionT, Y: sectionY, V: sectionV, H: sectionH, D: sectionD, S: sectionS, K: sectionK, F: sectionF, W: sectionW };
   for (const k of Object.keys(sections)) {
     if (!ONLY.includes(k)) continue;
     try { await sections[k](b); } catch (e) { chk(`B14-${k}-section`, 'The section ran to its end', false, String(e.stack || e).split('\n').slice(0, 3).join(' | ').slice(0, 400)); }

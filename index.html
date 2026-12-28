@@ -5715,7 +5715,7 @@
          ===================================================================== */
       const Geometry = {
         // Exact 2D segment-segment intersection: returns { x, y, t, u } or null
-        segmentsIntersect(ax, ay, bx, by, cx, cy, dx, dy) {
+        segmentsIntersect(ax, ay, bx, by, cx, cy, dx, dy, tMin = 1e-4) {
           const rdx = bx - ax;
           const rdy = by - ay;
           const sdx = dx - cx;
@@ -5731,7 +5731,7 @@
 
           // Slightly inset t to avoid snagging if starting exactly on an endpoint,
           // while strictly catching any actual wall/door/window crossing
-          if (t > 1e-4 && t <= 1 + 1e-4 && u >= -1e-4 && u <= 1 + 1e-4) {
+          if (t > tMin && t <= 1 + 1e-4 && u >= -1e-4 && u <= 1 + 1e-4) {
             return { x: ax + t * rdx, y: ay + t * rdy, t, u };
           }
           return null;
@@ -6250,6 +6250,10 @@
           return offsets;
         },
 
+        // How near (px) a step may end to anything that blocks: from closer, the next step could slip through
+        CLEAR: 0.5,
+        // The one check behind every move. Blocked: the step crosses something that blocks, or ends too close to it.
+        // Only a token standing exactly on the line (in a doorway when the door shut) may leave to either side.
         // opts { obstacles, cellSize }: check against a scene the DM isn't on; there walls always count
         canTraverseSegment(p1, p2, token, opts = null) {
           // Player view ALWAYS enforces walls; DM view respects the "Enforce Wall Collision" toggle
@@ -6265,8 +6269,9 @@
               const hit = Geometry.segmentsIntersect(
                 p1.x + off.dx, p1.y + off.dy,
                 p2.x + off.dx, p2.y + off.dy,
-                obs.x1, obs.y1, obs.x2, obs.y2
-              );
+                obs.x1, obs.y1, obs.x2, obs.y2, 1e-12
+              ) || (Geometry.pointToSegmentDist(p2.x + off.dx, p2.y + off.dy, obs.x1, obs.y1, obs.x2, obs.y2) < this.CLEAR
+                ? { x: p2.x + off.dx, y: p2.y + off.dy, t: 1 } : null);
               if (hit && (!closestHit || hit.t < closestHit.t)) {
                 closestHit = { ...hit, obstacle: obs };
               }
@@ -6279,12 +6284,12 @@
           return { blocked: false, hitPoint: null, obstacle: null };
         },
 
-        validatePath(points, token) {
+        validatePath(points, token, opts = null) {
           let blocked = false;
           let firstObstacle = null;
           const results = [];
           for (let i = 1; i < points.length; i++) {
-            const res = this.canTraverseSegment(points[i - 1], points[i], token);
+            const res = this.canTraverseSegment(points[i - 1], points[i], token, opts);
             if (res.blocked) {
               blocked = true;
               if (!firstObstacle) firstObstacle = res.obstacle;
@@ -14327,14 +14332,9 @@
           return snap;
         },
         // Can the token walk these points (world px, the first one its own saved position) in this snapshot?
-        // It may not stop within half a pixel of something shut either: from there the next step could slip through.
         walkable(snap, tok, pts) {
           const obstacles = (Array.isArray(snap.obstacles) ? snap.obstacles : []).filter(Boolean);
-          const opts = { obstacles, cellSize: Number(snap.grid && snap.grid.cellSize) || 70 };
-          for (let i = 1; i < pts.length; i++) if (Movement.canTraverseSegment(pts[i - 1], pts[i], tok, opts).blocked) return false;
-          const end = pts[pts.length - 1];
-          return !Movement.getFootprintOffsets(tok, opts.cellSize).some(f => obstacles.some(o => ObstacleManager.blocksMovement(o)
-            && Geometry.pointToSegmentDist(end.x + f.dx, end.y + f.dy, o.x1, o.y1, o.x2, o.y2) < 0.5));
+          return !Movement.validatePath(pts, tok, { obstacles, cellSize: Number(snap.grid && snap.grid.cellSize) || 70 }).blocked;
         },
         // The path a player's page sent, if it's a proper one, else a straight line; always from where the token
         // really is, always to the place asked for, every point on the map
@@ -16125,6 +16125,9 @@
                     ? act.path.filter(p => p && Number.isFinite(Number(p.x)) && Number.isFinite(Number(p.y))).map(p => ({ x: Number(p.x), y: Number(p.y) }))
                     : [{ x: tok.x, y: tok.y }, { x: reqX, y: reqY }];
                   if (rawPts.length < 2) rawPts.push({ x: reqX, y: reqY });
+                  // Every point on the map: a path off its edge would go round the end of a wall
+                  const edge = (State.grid.cellSize || 70) * 0.5, on = (v, max) => Math.max(edge, Math.min(max - edge, v));
+                  for (const p of rawPts) { p.x = on(p.x, State.map.width || 1680); p.y = on(p.y, State.map.height || 1120); }
                   // Always anchor validation at token's authoritative DM position to prevent wall-teleporting
                   rawPts[0] = { x: tok.x, y: tok.y };
                   const prevCol = State.enforceWallCollision;
