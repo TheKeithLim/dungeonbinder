@@ -9,7 +9,7 @@ const HOST = 'http://127.0.0.1:8765/';
 const BASE = HOST + (process.env.CF_APP || 'app-cf.html');
 const OLD = HOST + (process.env.B14_OLD || 'old14-app-cf.html');
 const CF = 'http://127.0.0.1:8766';
-const ONLY = process.env.B14_ONLY || 'RMTYVHDSKFW';
+const ONLY = process.env.B14_ONLY || 'RMTYVHDSKFWP';
 const ctl = async (name, body = {}) => (await fetch(`${CF}/__ctl/${name}`, { method: 'POST', body: JSON.stringify(body) })).json();
 const wait = (p, ms = 900) => p.waitForTimeout(ms);
 const chk = (id, desc, ok, detail) => L.check(id, 'Tavern', desc, Boolean(ok), 'as described', typeof detail === 'string' ? detail : JSON.stringify(detail));
@@ -592,11 +592,52 @@ async function sectionW(b) {
   await close(A, dm);
 }
 
+// ---------- B15: darts ----------
+const panel = (p) => p.evaluate(() => { const m = document.getElementById('darts-panel'); if (!m || !m.classList.contains('visible')) return null; const c = m.querySelector('.darts-card').getBoundingClientRect(); return { text: document.getElementById('darts-msg').textContent, throw: document.getElementById('btn-darts-throw').textContent.trim(), off: document.getElementById('btn-darts-throw').disabled, min: Math.min(...[...m.querySelectorAll('button')].map(b => b.getBoundingClientRect().height)), fits: c.left >= 0 && c.right <= innerWidth && c.top >= 0 && c.bottom <= innerHeight, focus: document.activeElement && document.activeElement.id }; });
+const slate = (p) => p.evaluate(() => { const b = window.__T.WaitingRoom.bestShown && window.__T.WaitingRoom.bestShown(); return b ? `${b.score} ${b.name}` : 'Darts'; });
+const slatePx = (p) => p.evaluate(() => { const T = window.__T, c = document.getElementById('vtt-canvas'), k = c.width / T.Viewport.width; T.Renderer.draw(); const a = T.Coords.worldToScreen(521, 51), z = T.State.camera.zoom; return c.getContext('2d').getImageData(Math.round(a.x * k), Math.round(a.y * k), Math.round(132 * z * k), Math.round(94 * z * k)).data.reduce((n, v, i) => n + (v * (i % 97)), 0); });
+async function sectionP(b) {
+  const code = 'TAVP-4821-K7QM'; const dm = await dmPage(b, code); const [A, B] = await Promise.all([join(b, code, W, PHONE), join(b, code, LUX)]); const tv = await openPage(dm.__ctx, '#player', 'TV'); await wait(tv, 1200);
+  const px0 = await slatePx(B); const before = await secretScene(dm);
+  // By touch at 390
+  await tapAt(A, 112, 106); const p0 = await panel(A); await L.shot(A, 'b15-darts-390'); const steps = [];
+  for (let i = 0; i < 3; i++) { await A.touchscreen.tap(...(await A.evaluate(() => { const r = document.getElementById('btn-darts-throw').getBoundingClientRect(); return [r.x + r.width / 2, r.y + r.height / 2]; }))); await wait(A, 250); steps.push((await panel(A)).text); }
+  const p1 = await panel(A); const total = Number((p1.text.match(/^(\d+) points/) || [])[1]); await wait(A, 500);
+  chk('B15-P1', 'At 390 by touch: tapping the board opens the panel, three throws with a total after each, then "Throw again" and Close; 44 px buttons; it fits', p0 && p0.fits && p0.min >= 44 && steps.length === 3 && steps.every(t => /\d+ points?/.test(t)) && Number.isInteger(total) && p1.throw === 'Throw again' && (await slate(dm)) === (total ? `${total} ${W}` : 'Darts'), { p0, steps, p1, total, slate: await slate(dm) });
+  await A.click('#btn-darts-close'); const closed = await panel(A);
+  // By keyboard only at 1440
+  await B.evaluate(() => document.getElementById('btn-tavern-darts').focus()); await B.keyboard.press('Enter'); await wait(B, 200); const k0 = await panel(B); await L.shot(B, 'b15-darts-1440'); for (const key of ['Space', 'Enter', 'Space']) { await B.keyboard.press(key); await wait(B, 250); } const k1 = await panel(B); const cam0 = await B.evaluate(() => JSON.stringify([window.__T.State.camera, window.__T.State.activeTool])); await B.keyboard.press('Escape'); await wait(B, 200); const k2 = await panel(B);
+  await tapAt(B, 112, 106); const k3 = await panel(B); await B.keyboard.press('Escape');
+  chk('B15-P2', 'By keyboard at 1440: open, throw three times, Esc closes, the map does not react; a mouse click on the board opens it too', !closed && k0 && k0.focus === 'btn-darts-throw' && k0.fits && k1.throw === 'Throw again' && !k2 && k3 && cam0.includes('select'), { closed, k0, k1, k2, k3 });
+  const rings = await B.evaluate(() => { const f = window.__T.WaitingRoom.dartScore; return [[0, 0], [16, 0], [17, 0], [0, 38], [0, 39], [-59, 0], [60, 0], [0, 80], [0, 81], [78, 78]].map(([x, y]) => f(x, y)).join(); });
+  chk('B15-P3', 'Rings: gold 25, green 15, red 10, cream 5, black 0', rings === '25,25,15,15,10,10,5,5,0,0', rings);
+  // The best score: higher wins, a tie keeps the first, impossible or made-up totals are dropped, one result in 3 s
+  await dm.evaluate(() => { window.__T.WaitingRoom._best = null; window.__T.WaitingRoom._dartsAt.clear(); }); const put3 = async (p, t, more = {}) => { await send(p, { kind: 'wr-darts', total: t, ...more }); await wait(dm, 250); return slate(dm); }; const again = () => dm.evaluate(() => window.__T.WaitingRoom._dartsAt.clear()); const log = {};
+  for (const t of [70, 80, 100, -5, 12, 2.5, '25', null, [25], { valueOf: 25 }, true]) { await again(); if ((await put3(A, t)) !== 'Darts') log.bad = [...(log.bad || []), t]; }
+  await again(); log.zero = await put3(A, 0); await again(); log.first = await put3(A, 40, { name: '<b>Boss</b>' }); log.tooSoon = await put3(A, 75); log.tie = await put3(B, 40); await again(); log.lower = await put3(B, 35); await again(); log.higher = await put3(B, 65);
+  const X = await join(b, code, ''); await again(); log.watcher = await put3(X, 75); await wait(A, 300); log.all = [await slate(A), await slate(B), await slate(tv), await slate(X), await slate(dm)]; const drawn = (await slatePx(B)) !== px0;
+  await L.shot(A, 'b15-slate-390'); await L.shot(B, 'b15-slate-1440');
+  chk('B15-P4', "The slate shows the best score and the name the DM's page knows, to players, a late joiner, the TV and the DM; ties keep the first; impossible totals, a second result within 3 s and a watcher's are dropped", !log.bad && log.zero === 'Darts' && log.first === `40 ${W}` && log.tooSoon === `40 ${W}` && log.tie === `40 ${W}` && log.lower === `40 ${W}` && log.higher === `65 ${LUX}` && log.watcher === `65 ${LUX}` && log.all.every(x => x === `65 ${LUX}`) && drawn && (await secretScene(dm)) === before, { log, drawn });
+  // Extras off: closed, the board does nothing, the slate says Darts
+  await tapAt(A, 112, 106); const o0 = Boolean(await panel(A)); await dm.evaluate(() => window.__T.WaitingRoom.setExtras(false)); await wait(A, 500); const off = [Boolean(await panel(A)), await slate(A), await slate(tv), await slate(dm)]; await tapAt(A, 112, 106); off.push(Boolean(await panel(A))); await again(); await put3(A, 75); await dm.evaluate(() => window.__T.WaitingRoom.setExtras(true)); await wait(A, 500);
+  chk('B15-P5', 'Extras off closes the panel, the board does nothing, the slate goes back to "Darts" and results are refused; on again it shows the best', o0 && JSON.stringify(off) === JSON.stringify([false, 'Darts', 'Darts', 'Darts', false]) && (await slate(A)) === `65 ${LUX}`, { o0, off, back: await slate(A) });
+  // Less motion: steps instead of gliding
+  const ringPos = (p) => p.evaluate(async () => { const s = new Set(); const t0 = performance.now(); while (performance.now() - t0 < 1500) { s.add(document.getElementById('darts-ring').getAttribute('transform')); await new Promise(r => requestAnimationFrame(r)); } return s.size; });
+  await tapAt(A, 112, 106); const glide = await ringPos(A); await A.click('#btn-darts-close'); await A.emulateMedia({ reducedMotion: 'reduce' }); await tapAt(A, 112, 106); const stepped = await ringPos(A); await A.click('#btn-darts-throw'); const thrown = (await panel(A)).text; await A.emulateMedia({ reducedMotion: null });
+  chk('B15-P6', 'With less motion the ring moves in slow steps and the game still works', glide > 20 && stepped >= 2 && stepped <= 4 && /point/.test(thrown), { glide, stepped, thrown });
+  // Leaving, being sent to a map, hosting again
+  await tapAt(B, 112, 106); const b0 = Boolean(await panel(B)); await B.evaluate(() => window.__T.OnlineRoom.disconnect()); await wait(B, 500); const b1 = Boolean(await panel(B));
+  const a0 = Boolean(await panel(A)); await dm.evaluate(() => { const S = window.__T.SceneManager; S.setLiveScene(S.activeSceneId); }); await wait(A, 900); const a1 = Boolean(await panel(A)); const rx = await A.evaluate(() => window.__T.WaitingRoom.bestShown()); await again(); await send(A, { kind: 'wr-darts', total: 75 }); await wait(dm, 300); const kept = await dm.evaluate(() => window.__T.WaitingRoom._best.score);
+  await dm.evaluate((c) => window.__T.OnlineRoom.hostRoom(c), code); await wait(dm, 800); const fresh = await dm.evaluate(() => window.__T.WaitingRoom._best);
+  chk('B15-P7', 'The panel closes when the player leaves or is sent to a map, where results are refused; the best is cleared when hosting starts again', b0 && !b1 && a0 && !a1 && !rx && kept === 65 && fresh === null, { b0, b1, a0, a1, rx, kept, fresh });
+  await tv.close(); await close(A, B, X, dm);
+}
+
 (async () => {
   L.setPass('b14');
   await ctl('reset');
   const b = await L.chromium.launch();
-  const sections = { R: sectionR, M: sectionM, T: sectionT, Y: sectionY, V: sectionV, H: sectionH, D: sectionD, S: sectionS, K: sectionK, F: sectionF, W: sectionW };
+  const sections = { R: sectionR, M: sectionM, T: sectionT, Y: sectionY, V: sectionV, H: sectionH, D: sectionD, S: sectionS, K: sectionK, F: sectionF, W: sectionW, P: sectionP };
   for (const k of Object.keys(sections)) {
     if (!ONLY.includes(k)) continue;
     try { await sections[k](b); } catch (e) { chk(`B14-${k}-section`, 'The section ran to its end', false, String(e.stack || e).split('\n').slice(0, 3).join(' | ').slice(0, 400)); }

@@ -696,6 +696,13 @@
     .tavern-bar { position: absolute; right: 14px; bottom: 14px; z-index: 34; display: flex; gap: 8px; }
     .tavern-bar[hidden], .tavern-bar .btn[hidden] { display: none !important; }
     .tavern-bar .btn { min-height: 44px; padding: 0 18px; font-size: 14px; font-weight: 600; white-space: nowrap; box-shadow: 0 6px 18px rgba(0, 0, 0, 0.45); }
+    /* Opens the darts panel by keyboard (by touch or mouse: the board itself), so it shows only when it has the focus */
+    #btn-tavern-darts:not(:focus-visible) { position: absolute; opacity: 0; pointer-events: none; }
+    .darts-card { width: min(320px, 100%); background: var(--bg-panel, #1b2228); border: 1px solid var(--border-strong); border-radius: 12px; padding: 14px; display: grid; justify-items: center; gap: 10px; text-align: center; box-shadow: 0 18px 48px rgba(0, 0, 0, 0.5); }
+    .darts-card h3 { margin: 0; font-size: 17px; }
+    .darts-card svg { width: min(250px, 64vw); height: auto; cursor: pointer; touch-action: manipulation; }
+    .darts-card .rp-actions .btn { min-height: 44px; padding: 0 20px; font-size: 15px; }
+    #darts-msg { min-height: 20px; font-size: 14px; }
     #btn-tavern-ready { background: var(--accent); border-color: var(--accent); color: #0c1d1a; }
     #btn-tavern-ready[aria-pressed="true"] { background: #1f4a35; border-color: #3fb97c; color: #d8ffe9; }
     /* The DM's count of who is ready, beside Send to players */
@@ -3832,6 +3839,18 @@
       <div class="tavern-bar player-only" id="tavern-bar" role="group" aria-label="Waiting Room" hidden>
         <button type="button" class="btn" id="btn-tavern-ready" aria-pressed="false">I'm ready</button>
         <button type="button" class="btn" id="btn-tavern-cheers">Cheers!</button>
+        <button type="button" class="btn" id="btn-tavern-darts">Play darts</button>
+      </div>
+      <div class="rp-modal" id="darts-panel">
+        <div class="darts-card" role="dialog" aria-modal="true" aria-labelledby="darts-title">
+          <h3 id="darts-title">Darts</h3>
+          <svg viewBox="-110 -110 220 220" id="darts-board" aria-hidden="true">
+            <circle r="108" fill="#4a2d18"/><circle r="96" fill="#1d1a18"/><circle r="80.64" fill="#e9dcc0"/><circle r="59.52" fill="#b5382c"/><circle r="38.4" fill="#1f6b52"/><circle r="16.32" fill="#ffd35c"/>
+            <g id="darts-hits"></g><g id="darts-ring"><circle r="13" fill="none" stroke="#000" stroke-opacity="0.5" stroke-width="7"/><circle r="13" fill="none" stroke="#fff" stroke-width="4"/><circle r="3" fill="#fff"/></g>
+          </svg>
+          <div id="darts-msg" role="status"></div>
+          <div class="rp-actions"><button type="button" class="btn btn-primary" id="btn-darts-throw">Throw</button><button type="button" class="btn" id="btn-darts-close">Close</button></div>
+        </div>
       </div>
 
       <!-- Mobile / One-Handed Tap-to-Move & Touch Waypoint Bar -->
@@ -13386,7 +13405,7 @@
               <label class="field-label">Players in the room</label>
               ${rows.length ? rows.join("") : `<div class="codm-off">No players connected yet. Each player's screen shows their name or number.</div>`}
               <div class="codm-off" style="margin-top:4px;">Choose which hero tokens each player plays. A Co-DM can damage, heal, change conditions and move heroes and the monsters players can see, and delete those monsters. They see only what players see.</div>
-              <label class="wr-extras-row"><input type="checkbox" id="wr-extras" ${WaitingRoom.extrasOn() ? "checked" : ""}><span>Tavern extras<br><span class="codm-off">In the Waiting Room players can tap the fire, the bell and the mugs, and say Cheers!</span></span></label>
+              <label class="wr-extras-row"><input type="checkbox" id="wr-extras" ${WaitingRoom.extrasOn() ? "checked" : ""}><span>Tavern extras<br><span class="codm-off">In the Waiting Room players can tap the fire, the bell and the mugs, say Cheers! and play darts</span></span></label>
             </div>`;
         },
         bindPanel(root) {
@@ -14101,6 +14120,7 @@
           things: [
             { id: "fire", x: 244, y: 38, w: 212, h: 166 },
             { id: "bell", x: 612, y: 408, w: 76, h: 76 },
+            { id: "darts", x: 44, y: 38, w: 136, h: 136 },
             // Two on the bar, two on each table (x, y is the box around the mug)
             ...[[650, 330], [650, 560], [154, 338], [123, 363], [544, 828], [513, 853]].map(([x, y], i) => ({ id: `mug${i + 1}`, x: x - 33, y: y - 33, w: 66, h: 66 }))
           ]
@@ -14143,6 +14163,7 @@
         },
         // Under the tokens; only a drawing, so nothing to tap or bump into
         drawSigns(g) {
+          this.drawSlate(g);
           for (const b of this.signBoxes(g)) {
             g.save();
             g.beginPath(); g.roundRect(b.x + 2, b.y + 4, b.w, b.h, 5); g.fillStyle = "rgba(0, 0, 0, 0.3)"; g.fill();
@@ -14154,6 +14175,21 @@
             b.lines.forEach((t, i) => g.fillText(t, b.x + b.w / 2, b.y + 5 + 26 * (i + 0.5) + 1));
             g.restore();
           }
+        },
+        // The best darts result on the slate, or its painted "Darts" when there is none
+        drawSlate(g) {
+          const b = this.bestShown();
+          if (!b) return;
+          g.save();
+          g.fillStyle = "#26302d"; g.fillRect(521, 51, 132, 94);
+          g.fillStyle = "#f3ead6"; g.textAlign = "center"; g.textBaseline = "middle";
+          g.font = "22px Georgia, serif"; g.fillText("Best darts", 587, 67);
+          g.font = "700 32px Georgia, serif"; g.fillText(String(b.score), 587, 98);
+          g.font = "20px Georgia, serif";
+          let name = b.name;
+          while (name.length > 1 && g.measureText(name === b.name ? name : `${name}…`).width > 122) name = name.slice(0, -1).trimEnd();
+          g.fillText(name === b.name ? name : `${name}…`, 587, 129);
+          g.restore();
         },
         // Everything that never changes. The door and the window are real ones, drawn by the app like on any map.
         drawTavern(g) {
@@ -14195,7 +14231,7 @@
           fill("M284 200v-66q66-54 132 0v66z", "#1a1210");
           for (const [c, d] of this.flamePaths(false)) fill(d, c);
           box(300, 186, 100, 13, 6, "#4a2d18");
-          // Dartboard and slate: only a picture for now
+          // Dartboard and slate; the best score is drawn over the slate live (drawSlate)
           disc(116, 112, 62, "rgba(0,0,0,0.27)"); disc(112, 106, 60, "#4a2d18");
           for (const [k, c] of [[1, "#1d1a18"], [0.84, "#e9dcc0"], [0.62, "#b5382c"], [0.4, "#1f6b52"], [0.17, "#ffd35c"]]) disc(112, 106, 50 * k, c);
           line("M120 100l24-18", "#d9dde0", 5);
@@ -14426,6 +14462,7 @@
           this._extras = Boolean(on);
           try { localStorage.setItem(this.EXTRAS_KEY, on ? "1" : "0"); } catch (_) {}
           if (this.liveIsTavern()) SyncManager.broadcastNow({ includeMap: false, includeFog: false });
+          Renderer.requestRender();
         },
         // What players are told about the room: only while the tavern is live
         markPayload(out) {
@@ -14433,7 +14470,8 @@
           // Judged on the DM's own tokens: what goes to players no longer says which hero is a Herobinder one
           const ready = new Set(this._ready.size ? this.liveTokens().filter(t => this.isReady(t)).map(t => t.id) : []);
           const tokens = Array.isArray(out.tokens) && ready.size ? out.tokens.map(t => ready.has(t.id) ? { ...t, wrReady: true } : t) : out.tokens;
-          return { ...out, tokens, tavern: 1, tavernExtras: this.extrasOn() };
+          const best = this.bestShown();
+          return { ...out, tokens, tavern: 1, tavernExtras: this.extrasOn(), ...(best ? { darts: best } : {}) };
         },
         // The hero this connection plays in the live room, or null
         heroIn(conn) {
@@ -14453,6 +14491,26 @@
           if (what === "bell") this._bellAt = now;
           SyncManager.postEnvelope({ type: "wr-fx", what, tokenId: tok.id });
           if (SceneManager.isViewingLiveScene()) this.showFx(what, tok.id);
+        },
+
+        // ---- darts: a player's page sends only its total; the DM's page keeps the best until hosting starts again ----
+        DARTS_MS: 3000,     // one result per player
+        _best: null,        // { score, name }
+        _dartsAt: new Map(),   // player link -> when their last result counted
+        dartScore(x, y) { const d = Math.hypot(x, y) / 96; return d < 0.17 ? 25 : d < 0.4 ? 15 : d < 0.62 ? 10 : d < 0.84 ? 5 : 0; },
+        // Three of 25, 15, 10, 5 and 0: every multiple of 5 up to 75, except 70
+        dartTotal(n) { return Number.isInteger(n) && n >= 0 && n <= 75 && n % 5 === 0 && n !== 70; },
+        bestShown() { return this.me ? this.me.darts : this.extrasOn() ? this._best : null; },
+        clearDarts() { this._best = null; this._dartsAt.clear(); },
+        onDarts(act, conn) {
+          if (!this.dartTotal(act.total) || !this.extrasOn() || !this.heroIn(conn)) return;
+          const now = performance.now();
+          if (now - (this._dartsAt.get(conn.__link) ?? -Infinity) < this.DARTS_MS) return;
+          this._dartsAt.set(conn.__link, now);
+          if (act.total <= (this._best ? this._best.score : 0)) return;   // a tie keeps the first
+          this._best = { score: act.total, name: RoomPlayers.nameFor(conn).slice(0, 40) };
+          SyncManager.broadcastNow({ includeMap: false, includeFog: false });
+          Renderer.requestRender();
         },
 
         // ---- who is ready ----
@@ -14495,9 +14553,10 @@
         },
 
         // ---- Player side ----
-        me: null,           // { extras } while the DM says the tavern is live
+        me: null,           // { extras, darts } while the DM says the tavern is live
         onState(data) {
-          this.me = data.tavern === 1 ? { extras: data.tavernExtras === true } : null;
+          const d = data.darts;
+          this.me = data.tavern === 1 ? { extras: data.tavernExtras === true, darts: d && this.dartTotal(d.score) && typeof d.name === "string" ? { score: d.score, name: d.name.slice(0, 40) } : null } : null;
           if (!this.me) { this._fx = []; this._fit = null; }
         },
         // ---- the first view: the whole room above the toolbar and the ready buttons ----
@@ -14535,6 +14594,79 @@
           if (!this.me || !["fire", "bell", "cheers"].includes(msg.what)) return;
           this.showFx(msg.what, typeof msg.tokenId === "string" ? msg.tokenId : "");
         },
+        // The darts panel: a ring wanders over the board, a throw stops it
+        _game: null,        // { hits, sum, x, y, t0, raf, back }
+        openDarts() {
+          if (!this.playing() || !this.me.extras) return;
+          const m = document.getElementById("darts-panel");
+          if (!m.classList.contains("visible")) this._dartsBack = document.activeElement;
+          this.stopRing();
+          document.getElementById("darts-hits").replaceChildren();
+          document.getElementById("darts-msg").textContent = "Throw when the ring is on the gold";
+          const btn = document.getElementById("btn-darts-throw");
+          btn.textContent = "Throw";
+          m.classList.add("visible");
+          btn.focus();
+          const g = this._game = { hits: 0, sum: 0, x: 0, y: 0, t0: performance.now(), raf: 0 };
+          const ring = document.getElementById("darts-ring");
+          const move = () => {
+            let k = (performance.now() - g.t0) / 1000;
+            if (this.lessMotion()) k = Math.floor(k / 0.7) * 0.37;   // a new place every 0.7 s
+            g.x = 78 * Math.sin(k * 2.3 + 1); g.y = 78 * Math.sin(k * 3.1);
+            ring.setAttribute("transform", `translate(${g.x.toFixed(1)} ${g.y.toFixed(1)})`);
+            g.raf = requestAnimationFrame(move);
+          };
+          move();
+        },
+        stopRing() { if (this._game) cancelAnimationFrame(this._game.raf); },
+        throwDart() {
+          const g = this._game;
+          if (!g) return;
+          // A fourth quick tap doesn't wipe the result before it's read
+          if (g.hits === 3) { if (performance.now() - g.doneAt > 600) this.openDarts(); return; }
+          const v = this.dartScore(g.x, g.y), msg = document.getElementById("darts-msg");
+          g.hits++; g.sum += v;
+          const dot = document.createElementNS("http://www.w3.org/2000/svg", "circle");
+          for (const [k, val] of Object.entries({ cx: g.x, cy: g.y, r: 6, fill: "#fff", stroke: "#000", "stroke-width": 2 })) dot.setAttribute(k, val);
+          document.getElementById("darts-hits").append(dot);
+          if (g.hits < 3) { msg.textContent = `${v} points, total ${g.sum}. ${3 - g.hits} left`; return; }
+          this.stopRing();
+          const best = this.me && this.me.darts ? this.me.darts.score : 0;
+          msg.textContent = `${g.sum} points${g.sum > best ? ", the best so far!" : ""}`;
+          document.getElementById("btn-darts-throw").textContent = "Throw again";
+          // The DM's page counts one result in 3 s: a quicker one is sent as soon as it counts
+          const now = performance.now(), at = Math.max(now, (this._dartsSentAt ?? -Infinity) + this.DARTS_MS + 100), total = g.sum;
+          this._dartsSentAt = at;
+          g.doneAt = now;
+          setTimeout(() => SyncManager.sendPlayerAction({ kind: "wr-darts", total }), at - now);
+        },
+        closeDarts() {
+          const m = document.getElementById("darts-panel");
+          if (!m || !this._game) return;
+          this.stopRing();
+          this._game = null;
+          m.classList.remove("visible");
+          if (this._dartsBack && this._dartsBack.focus) this._dartsBack.focus({ preventScroll: true });
+        },
+        bindDarts() {
+          const m = document.getElementById("darts-panel"), on = (id, fn) => document.getElementById(id).addEventListener("click", fn);
+          on("btn-tavern-darts", () => this.openDarts());
+          // The tap that opened the panel is followed by a click where the panel now is: not a throw (a key has detail 0)
+          const toss = (e) => { if (!e.detail || !this._game || performance.now() - this._game.t0 > 350) this.throwDart(); };
+          on("btn-darts-throw", toss);
+          on("darts-board", toss);
+          on("btn-darts-close", () => this.closeDarts());
+          // Keys pressed here never reach the map's shortcuts; Tab stays between the two buttons
+          m.addEventListener("keydown", (e) => {
+            e.stopPropagation();
+            if (e.key === "Escape") this.closeDarts();
+            if (e.key === "Tab") {
+              e.preventDefault();
+              const t = document.getElementById("btn-darts-throw"), c = document.getElementById("btn-darts-close");
+              (document.activeElement === c ? t : c).focus();
+            }
+          });
+        },
         ask(what) { SyncManager.sendPlayerAction({ kind: "wr-tap", what }); },
         // A room player with a hero in the live tavern
         playing() {
@@ -14546,8 +14678,9 @@
           const on = this.playing();
           bar.hidden = !on;
           document.body.classList.toggle("in-tavern", on);
+          if (!on || !this.me.extras) this.closeDarts();
           if (!on) return;
-          document.getElementById("btn-tavern-cheers").hidden = !this.me.extras;
+          document.getElementById("btn-tavern-cheers").hidden = document.getElementById("btn-tavern-darts").hidden = !this.me.extras;
           const btn = document.getElementById("btn-tavern-ready"), ready = this.iAmReady();
           btn.setAttribute("aria-pressed", String(ready));
           btn.textContent = ready ? "Ready (tap to undo)" : "I'm ready";
@@ -14581,7 +14714,7 @@
           if (!p || p.id !== e.pointerId) return;
           this._press = null;
           const r = viewportEl.getBoundingClientRect();
-          if (!cancelled && Math.hypot(e.clientX - r.left - p.sx, e.clientY - r.top - p.sy) < 8) this.ask(p.what);
+          if (!cancelled && Math.hypot(e.clientX - r.left - p.sx, e.clientY - r.top - p.sy) < 8) { if (p.what === "darts") this.openDarts(); else this.ask(p.what); }
         },
 
         // ---- drawing ----
@@ -15119,6 +15252,7 @@
           this.disconnect({ silent: true, closeCharForge: false });
           if (!_retried) WaitingRoom._here.clear();
           WaitingRoom.clearReady();
+          WaitingRoom.clearDarts();
           const code = this.sanitizeCode(customCode) || this.generateCode();
           this.roomCode = code;
           this.role = "host";
@@ -16096,6 +16230,7 @@
               return;
             }
             if (act.kind === "wr-ready") { WaitingRoom.onReady(act, sourcePeerConn); return; }
+            if (act.kind === "wr-darts") { WaitingRoom.onDarts(act, sourcePeerConn); return; }
             if (act.kind === "wr-tap") { WaitingRoom.onTap(act, sourcePeerConn); return; }
             if (act.kind === "init-roll") {
               InitiativeTracker.onRollRequest(act, sourcePeerConn);
@@ -24414,7 +24549,7 @@
         if (brushBannerEl) {
           brushBannerEl.addEventListener("pointerdown", (e) => e.stopPropagation());
         }
-        ["dice-panel", "init-panel", "chat-panel", "token-quick-bar", "quickstart-strip", "controls-hint", "btn-exit-tv-mode", "map-dock", "tavern-bar"].forEach((pid) => {
+        ["dice-panel", "init-panel", "chat-panel", "token-quick-bar", "quickstart-strip", "controls-hint", "btn-exit-tv-mode", "map-dock", "tavern-bar", "darts-panel"].forEach((pid) => {
           const el = document.getElementById(pid);
           if (el) {
             el.addEventListener("pointerdown", (e) => e.stopPropagation());
@@ -31530,6 +31665,7 @@
             autoChk.addEventListener("change", () => InitiativeTracker.setAutoRoll(autoChk.checked));
           }
           document.getElementById("btn-rp-name")?.addEventListener("click", () => RoomPlayers.openWindow(""));
+          WaitingRoom.bindDarts();
           document.getElementById("btn-tavern-ready")?.addEventListener("click", () => SyncManager.sendPlayerAction({ kind: "wr-ready", on: !WaitingRoom.iAmReady() }));
           document.getElementById("btn-tavern-cheers")?.addEventListener("click", () => WaitingRoom.ask("cheers"));
           document.getElementById("btn-init-clear")?.addEventListener("click", () => InitiativeTracker.clear());
