@@ -118,7 +118,7 @@ const modalTitle = (p) => p.evaluate(() => { const m = document.querySelector('.
     check('P9-23', 'Scenes', 'Confirm closes it', !after.includes('Full Fixture'), 'gone', after.join(','));
     // live scene note
     const live = await p.evaluate(async () => { const T = window.__T; await T.SceneManager.switchToScene(T.SceneManager.liveSceneId); await new Promise(r => setTimeout(r, 200)); T.EffectsManager.createEffect({ type: 'fire', x: 250, y: 250, skipUndo: true }); T.SceneManager.captureCurrentIntoActive(); T.SceneManager.createNewScene('Other'); await new Promise(r => setTimeout(r, 200)); document.getElementById('prompt-modal-label').textContent = ''; await new Promise(r => setTimeout(r, 200)); const liveId = T.SceneManager.liveSceneId; T.SceneManager.deleteScene(liveId); await new Promise(r => setTimeout(r, 200)); return document.getElementById('prompt-modal-label')?.textContent; });
-    check('P9-24', 'Scenes', 'Closing the LIVE scene warns players will be moved', /LIVE scene.*players will be moved/.test(live || ''), 'LIVE note', live);
+    check('P9-24', 'Scenes', 'Closing the LIVE scene warns players will be moved', /Players see this map now: they will be moved/.test(live || ''), 'LIVE note', live);
     await p.click('#btn-prompt-cancel', { timeout: 3000 }).catch(() => {});
     // import over content -> prompt
     const fs = require('fs'); const fx = `${L.S}/fx/rt-session.json`;

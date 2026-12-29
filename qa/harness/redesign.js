@@ -242,6 +242,9 @@ async function players(b) {
   await dm.evaluate(() => { const m = document.getElementById('prompt-modal'); if (m.classList.contains('visible')) document.getElementById('btn-prompt-confirm').click(); }); await wait(a, 1200);
   const slip = await a.evaluate(() => { const e = document.getElementById('hero-slip'); return { on: !e.hidden, t: e.textContent.replace(/\s+/g, ' ').trim(), leave: document.getElementById('btn-room-leave').getClientRects().length > 0, dock: [...document.querySelectorAll('.leftbar .tool-btn')].filter(x => x.getClientRects().length).map(x => x.textContent.trim()) }; });
   await L.shot(a, 'rd-player-390');
+  const near = () => a.evaluate(() => { const T = window.__T, t = T.State.tokens.find(t => t.name === 'Isaura'), s = T.Coords.worldToScreen(t.x, t.y); return { sq: Math.round(T.State.grid.cellSize * T.State.camera.zoom), mid: Math.abs(s.x - T.Viewport.width / 2) < 3 && Math.abs(s.y - T.Viewport.height / 2) < 3 }; });
+  const n1 = await near(); await a.evaluate(() => window.__T.Viewport.fitToMap()); await dm.evaluate(() => window.__T.SyncManager.broadcastNow({ includeMap: true })); await wait(a, 900); const n2 = await near();
+  chk('RD-P6', "A Player's phone starts close to their own hero; a view they chose stays", n1.sq === 64 && n1.mid && n2.sq < 40, { n1, n2 });
   chk('RD-P1', "A Player's phone: Move, Point, Dice, Chat, My Hero, Leave, and their own hero's hit points", slip.on && /24 of 24/.test(slip.t) && slip.leave && JSON.stringify(slip.dock) === '["Move","Point","Dice","Chat","My Hero"]', slip);
   await dm.evaluate(() => { const T = window.__T; const door = T.State.obstacles.find(o => o.type === 'door'); door.open = true; T.State.tokens.find(t => t.name === 'Goblin Boss').hp = 6; T.FogEngine.markDirty(true); T.InitiativeTracker.setAutoRoll(true); T.InitiativeTracker.addTokens(T.State.tokens, { start: true }); const IT = T.InitiativeTracker; IT.activeIndex = IT.entries.findIndex(e => e.name === 'Isaura'); IT.sync(); T.SyncManager.broadcastNow({ includeMap: true }); }); await wait(a, 1200);
   const turn = await a.evaluate(() => ({ t: document.getElementById('turn-banner').textContent, end: /End Turn|End the Fight/.test(document.body.innerText), gob: /\b6 of 21\b|\b6\/21\b/.test(document.body.innerText) }));
@@ -258,9 +261,32 @@ async function players(b) {
   await cx.close(); await dm.__ctx.close();
 }
 
+// ---------- W: the windows the pages above don't open: Herobinder, Give XP, tavern, darts, names, a Co-DM ----------
+async function windows(b) {
+  const ctl = async (name, body = {}) => (await fetch(`http://127.0.0.1:8766/__ctl/${name}`, { method: 'POST', body: JSON.stringify(body) })).json();
+  const on = async (cx, hash) => { const p = await cx.newPage(); p.__errs = []; p.on('pageerror', e => p.__errs.push(e.message)); await p.addInitScript(() => { window.open = () => null; }); await p.goto(HOST + 'app-cf.html' + hash); await p.waitForFunction(() => window.__T); await wait(p, 700); return p; };
+  for (const [name, opts, phone] of [['1440', { viewport: { width: 1440, height: 900 } }, false], ['390', PHONE, true]]) {
+    await ctl('reset'); await ctl('giveOff', { on: false });
+    const all = {}, errs = []; const add = async (where, p) => { await wait(p, 350); await L.shot(p, `rd-w-${where.replace(/\W+/g, '-')}-${name}`); const r = await audit(p, phone); for (const k in r) if (Array.isArray(r[k]) ? r[k].length : r[k]) (all[k] ||= []).push(where + ': ' + (Array.isArray(r[k]) ? r[k].slice(0, 6).join(' | ') : 'too wide')); };
+    const code = `WIND-${name}-K7QM`; const cx = await L.newContext(b, { plainStart: true, ...opts }); const dm = await on(cx, '');
+    await dm.evaluate((c) => window.__T.OnlineRoom.hostRoom(c), code); await wait(dm, 700);
+    const pcx = await L.newContext(b, { plainStart: true, nameWindow: true, ...opts }); const a = await on(pcx, '#room=' + code); await wait(a, 1200); await add('name window', a);
+    await a.fill('#rp-name-input', 'Lux'); await a.click('#rp-join'); await a.waitForFunction(() => window.__T.State.tokens.some(t => t.name === 'Lux'), null, { timeout: 15000 }); await wait(a, 2800); await add('tavern', a);
+    await a.evaluate(() => window.__T.WaitingRoom.openDarts()); await add('darts', a); await a.click('#btn-darts-close');
+    await dm.evaluate(() => { const T = window.__T; T.OnlineRoom.openModal ? T.OnlineRoom.openModal('host') : 0; return T.CharForge.createTable('ZZ Table'); }); await ctl('join', { hero: 'h_brin' }); await wait(dm, 3900);
+    await dm.evaluate(() => { const c = document.querySelector('#room-modal .modal-card'); c.scrollTop = 0; }); await add('room with a Player', dm);
+    await dm.evaluate(() => { const c = document.querySelector('#cf-new-key'); c && c.scrollIntoView({ block: 'end' }); }); await add('Herobinder', dm);
+    if (await dm.$('#cf-give-xp')) { await dm.click('#cf-give-xp'); await add('give XP', dm); await dm.keyboard.press('Escape'); } else all.xp = 'no Give XP button';
+    await dm.evaluate(async () => { const T = window.__T; T.OnlineRoom.closeModal(); await T.CoDm.grant(T.OnlineRoom.connections[0]); }); await wait(a, 500);
+    await a.evaluate(() => { const T = window.__T; T.SelectionManager.setSelection('tokens', [T.State.tokens.find(t => t.name === 'Lux').id]); T.UI.updateTokenQuickBar(); T.Renderer.requestRender(); }); await add('Co-DM', a);
+    errs.push(...dm.__errs, ...a.__errs); chk(`RD-W-${name}`, `The other windows at ${name}: the same sizes, contrast, words and colors`, !Object.keys(all).length && !errs.length, { ...all, errs: errs.slice(0, 3) });
+    await pcx.close(); await cx.close();
+  }
+}
+
 (async () => {
   const b = await L.chromium.launch(); L.setPass('redesign');
-  const S = { C: controls, F: first, G: ready, S: sample, M: move, T: fight, L: looks, P: players };
+  const S = { C: controls, F: first, G: ready, S: sample, M: move, T: fight, L: looks, P: players, W: windows };
   // Side by side, two at a time: each has its own browser context
   const q = Object.entries(S).filter(([k]) => !ONLY || ONLY.includes(k));
   await Promise.all([0, 1, 2].map(async () => { while (q.length) { const [k, f] = q.shift(); try { await f(b); } catch (e) { chk(`RD-${k}-crash`, 'Section ran to its end', false, String(e.message).slice(0, 500)); } } }));

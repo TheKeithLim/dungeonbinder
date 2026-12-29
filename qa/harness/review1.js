@@ -79,6 +79,7 @@ const open = async (b, o, h = '') => {
   // Terrain effects: a selected token's bar must not lie over them on their layer
   const at = await dm.evaluate(async () => {
     const T = window.__T, t = T.State.tokens[0]; T.State.camera.zoom = 1; T.State.camera.x = 200; T.State.camera.y = 200;
+    T.UI.setInspectorCollapsed(true);   // since the redesign the DM's bar shows only while the page is closed
     T.UI.setTool('select'); T.UI.setLayer('tokens'); T.SelectionManager.setSelection('tokens', [t.id]); T.UI.updateTokenQuickBar();
     const bar = document.getElementById('token-quick-bar'), before = bar.classList.contains('visible');
     T.UI.setLayer('effects'); T.EffectsManager.createEffect({ id: 'fx_rv', type: 'fire', x: 500, y: 300, radiusFt: 10 });

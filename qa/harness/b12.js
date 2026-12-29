@@ -51,7 +51,7 @@ const dmInfo = (dm) => dm.evaluate(() => {
     banner: document.getElementById('party-spot-banner')?.classList.contains('visible') || false,
     toast: document.getElementById('toast')?.textContent || '',
     // The DM-only chat line about players waiting (the toast may already show a later message)
-    notice: (T.TableChat.entries || []).some(m => m.secret && /joined: players are in the Waiting Room/.test(m.text || m.message || ''))
+    notice: (T.TableChat.entries || []).some(m => m.secret && /joined: Players are in the Waiting Room/.test(m.text || m.message || ''))
   };
 });
 const sceneBy = (info, name) => info.scenes.find(s => s.name === name);

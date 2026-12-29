@@ -24,7 +24,7 @@ const dv = (p, id) => p.evaluate((id) => window.__T.State.tokens.find(t => t.cfH
   await dm.click('#cf-table-name'); await dm.keyboard.type('Joint'); await dm.click('#cf-create-table'); await dm.waitForTimeout(1200);
   const colour = (p) => p.evaluate(() => { const el = document.getElementById('cf-msg'); return el ? [el.textContent.slice(0, 30), getComputedStyle(el).color] : null; });
   const okC = await colour(dm);
-  const red = await dm.evaluate(() => getComputedStyle(document.documentElement).getPropertyValue('--signal').trim());
+  const red = await dm.evaluate(() => getComputedStyle(document.documentElement).getPropertyValue('--red').trim());
   await ctl('fail', { name: 'cf_table_search', mode: 'error', code: 'cf:rate', times: 1 });
   await dm.click('#cf-search'); await dm.keyboard.type('mira'); await dm.waitForTimeout(1000);
   const badC = await colour(dm);

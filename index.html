@@ -687,7 +687,7 @@
     .shortcuts-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; }
     .shortcut-group h4 { font-size: 20px; margin-bottom: 4px; }
     .shortcut-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 6px 0; border-bottom: 1px solid var(--rule); font-size: 16px; }
-    .wr-extras-row { display: flex; align-items: center; gap: 10px; min-height: 44px; cursor: pointer; }
+    .wr-extras-row { display: flex; align-items: flex-start; gap: 10px; margin: 14px 0 12px; min-height: 44px; cursor: pointer; }
 
     /* Finding a monster */
     .bestiary-row { display: flex; flex-direction: column; gap: 8px; padding: 9px 12px 12px; }
@@ -760,7 +760,7 @@
       .tchat-reroll-btn { width: 44px; height: 44px; }
       input[type="color"] { min-width: 44px; min-height: 44px; }
       .dicechat .head button, .dicechat .icon-btn, #btn-close-dicechat { min-width: 44px; min-height: 44px; }
-      body.is-codm .qbar-break { display: block !important; flex-basis: 100%; height: 6px; }
+      body.is-codm .qbar-break { display: block !important; flex-basis: 100%; height: 9px; }
       .qbar-codm-del { margin-left: 0; }
       .qbar-del-sep { margin-left: 14px; }
       .qbar-delete { margin-left: 8px; min-width: 44px; }
@@ -9261,6 +9261,7 @@
             UI.updateCameraReadouts?.();
           } else if ((!fromSync || mapChanged) && !WaitingRoom.keepsView()) {
             Viewport.fitToMap();
+            UI._newMapView = State.viewMode === "player" ? { ...State.camera } : null;
           }
 
           UI.syncTopbarLighting();
@@ -10920,7 +10921,7 @@
               <label class="field-label">In the room</label>
               ${rows.length ? rows.join("") : `<div class="codm-off">Nobody is here yet.</div>`}
               <div class="codm-off" style="margin-top:4px;">Choose who plays which hero. A Co-DM helps you run a fight: they can damage, heal and move heroes and the monsters Players can see. They see only what Players see.</div>
-              <label class="wr-extras-row"><input type="checkbox" id="wr-extras" ${WaitingRoom.extrasOn() ? "checked" : ""}><span>Tavern games<br><span class="codm-off">While they wait, Players can poke the fire, ring the bell, raise a mug and play darts</span></span></label>
+              <label class="wr-extras-row"><input type="checkbox" id="wr-extras" ${WaitingRoom.extrasOn() ? "checked" : ""}><span>Tavern games<br><span class="codm-off">While they wait, Players can poke the fire, ring the bell, raise a mug and play darts.</span></span></label>
             </div>`;
         },
         bindPanel(root) {
@@ -11481,7 +11482,7 @@
             }).join("");
             if (opts) pick = `<select class="text-input rp-add" data-rp-add="${esc(conn.__key)}" aria-label="Add a hero for this player"><option value="">+ Hero…</option>${opts}</select>`;
           }
-          return `${hn}${pick}${l ? `<button type="button" class="btn btn-xs" data-rp-drop="${esc(l.id)}">Remove link</button>` : ""}`;
+          return `${hn}${pick}${l ? `<button type="button" class="btn btn-xs" data-rp-drop="${esc(l.id)}">Remove Link</button>` : ""}`;
         },
         bindPanel(root) {
           root.querySelectorAll("[data-rp-add]").forEach(sel => sel.addEventListener("change", () => { if (sel.value) this.assign(sel.dataset.rpAdd, sel.value); }));
@@ -15359,7 +15360,7 @@
               ];
               html += rows.length ? `<div class="cf-list">${rows.join("")}</div>` : `<div class="cf-note">No heroes or parties found.</div>`;
             }
-            html += `<div class="btn-row"><button class="btn btn-primary" id="cf-send-invites" ${!hosting || !u.picked.size || u.busy ? "disabled" : ""}>Send ${u.picked.size || ""} invite${u.picked.size === 1 ? "" : "s"}</button></div>`;
+            html += `<div class="btn-row"><button class="btn btn-primary" id="cf-send-invites" ${!hosting || !u.picked.size || u.busy ? "disabled" : ""}>Send ${u.picked.size || ""} Invite${u.picked.size === 1 ? "" : "s"}</button></div>`;
             if (!hosting) html += `<div class="cf-note">Start hosting first: invites open this room.</div>`;
             if (L.invites.length) {
               html += `<div class="cf-sub">Invites</div><div class="cf-list">${L.invites.slice(-30).map(i => `<div class="cf-item"><span>${e(i.name || "")}</span><span class="cf-status cf-${e(i.status)}">${e(i.status)}</span></div>`).join("")}</div>`;
@@ -15369,9 +15370,9 @@
                 const v = this.heroValues(h);
                 return `<div class="cf-item"><span><b>${e(h.name)}</b> <span class="cf-dim">${v.hpUnknown ? "HP waiting for the sheet" : `${e(v.hp)}${v.maxHp ? "/" + e(v.maxHp) : ""} HP`}</span></span><span class="cf-acts">${this.isDeleted(h.id) ? `<button class="btn btn-xs" data-cf-place="${e(h.id)}">Place Token</button>` : ""}<button class="btn btn-xs" data-cf-remove="${e(h.id)}">Remove</button></span></div>`;
               }).join("")}</div>`;
-              if (!L.party) html += `<div class="control-inline"><input type="text" class="text-input" id="cf-party-name" maxlength="40" placeholder="New party name" value="${e(u.partyName || "")}" /><button class="btn btn-xs" id="cf-make-party" ${u.busy ? "disabled" : ""}>Make party</button></div>`;
+              if (!L.party) html += `<div class="control-inline"><input type="text" class="text-input" id="cf-party-name" maxlength="40" placeholder="New party name" value="${e(u.partyName || "")}" /><button class="btn btn-xs" id="cf-make-party" ${u.busy ? "disabled" : ""}>Make Party</button></div>`;
             }
-            html += `<div class="btn-row">${L.heroes.length && this.giveOn() ? `<button class="btn btn-xs" id="cf-give-xp">Give XP</button>` : ""}<button class="btn btn-xs" id="cf-new-key">Replace key</button></div>`;
+            html += `<div class="btn-row">${L.heroes.length && this.giveOn() ? `<button class="btn btn-xs" id="cf-give-xp">Give XP</button>` : ""}<button class="btn btn-xs" id="cf-new-key">Replace Key</button></div>`;
           }
           if (u.msg) html += `<div class="cf-note cf-msg${u.msgBad ? " cf-bad" : ""}" id="cf-msg">${e(u.msg)}</div>`;
           box.innerHTML = html;
@@ -15767,7 +15768,7 @@
             return `<label class="xp-hero${on ? "" : " is-off"}"><input type="checkbox" data-xp-hero="${escapeHtml(h.id)}" ${on ? "checked" : "disabled"} /><span>${escapeHtml(String(h.name || "Hero"))}</span><small>${side}</small></label>`;
           }).join("");
           m.querySelector("#xp-heroes").hidden = !list.length;
-          m.querySelector("#xp-none").textContent = any ? "" : !list.length ? "No Herobinder heroes at this table yet." : "No hero here uses XP. Players turn it on in their hero's builder, under levelling.";
+          m.querySelector("#xp-none").textContent = any ? "" : !list.length ? "No Herobinder heroes at this table yet." : "No hero here uses XP. Players turn it on in their hero's builder, under leveling.";
           this.update();
           m.classList.add("visible");
           m.querySelector("#xp-amount").focus();
@@ -15822,7 +15823,7 @@
               </fieldset>
               <div class="xp-heroes" id="xp-heroes"></div>
               <div class="rp-msg" id="xp-none"></div>
-              <input id="xp-note" class="text-input" type="text" maxlength="80" autocomplete="off" placeholder="What for? (optional, players see it)" aria-label="Note" />
+              <input id="xp-note" class="text-input" type="text" maxlength="80" autocomplete="off" placeholder="What for? (optional, Players see it)" aria-label="Note" />
               <p class="xp-sum" id="xp-sum" role="status"></p>
               <div class="rp-actions">
                 <button type="button" class="btn" id="xp-cancel">Cancel</button>
@@ -24983,8 +24984,19 @@
           const show = Boolean(t) && !this.tvCleanMode && !(this.isPhone() && (State.activeTool !== "select" || document.getElementById("dicechat").classList.contains("open")));
           el.hidden = !show;
           if (!show) return;
+          this.startAtHero(t);
           const html = this.heroLine(t);
           if (el._html !== html) { el._html = html; el.innerHTML = html; el.setAttribute("aria-label", `${t.name}: ${t.hp} of ${t.maxHp} hit points`); }
+        },
+        // On a phone a whole map is tiny: a new map starts close to the Player's own hero, unless they moved the view
+        startAtHero(t) {
+          const v = this._newMapView, c = State.camera;
+          if (!v || !this.isPhone() || WaitingRoom.me) return;
+          this._newMapView = null;
+          const zoom = Viewport.clampZoom(64 / State.grid.cellSize);
+          if (v.x !== c.x || v.y !== c.y || v.zoom !== c.zoom || zoom <= c.zoom) return;
+          c.zoom = zoom;
+          this.focusToken(t.id);
         },
         renderMyHero() {
           const el = document.getElementById("my-hero");

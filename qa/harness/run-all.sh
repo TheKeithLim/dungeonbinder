@@ -26,7 +26,9 @@ one() {
 }
 export -f one
 if [ "${JOBS:-3}" -gt 1 ] && unshare -n true 2>/dev/null; then
-  for t in ${@:-$ALL}; do [ -f "$t.js" ] && echo "$t"; done | xargs -P "${JOBS:-3}" -I{} unshare -n bash -c 'python3 lo-up.py; one {}'
+  # pass8 asks GitHub about the last deploy, so it runs on its own with the real network
+  for t in ${@:-$ALL}; do [ -f "$t.js" ] && [ "$t" != pass8 ] && echo "$t"; done | xargs -P "${JOBS:-3}" -I{} unshare -n bash -c 'python3 lo-up.py; one {}'
+  case " ${*:-$ALL} " in *" pass8 "*) one pass8;; esac
 else
   for t in ${@:-$ALL}; do [ -f "$t.js" ] && one "$t"; done
 fi
