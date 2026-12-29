@@ -68,7 +68,7 @@ const modalTitle = (p) => p.evaluate(() => { const m = document.querySelector('.
     const p = await L.open(ctx, '', 'P9c');
     const pristine = await p.evaluate(async () => { const A = window.__T.AutosaveManager; await A.clear(); await A.saveNow(); return { rec: await A.load(), iv: A.INTERVAL_MS }; });
     check('P9-13', 'Autosave', 'Interval is 2 minutes; untouched sample table is not autosaved', pristine.iv === 120000 && !pristine.rec, '120000 / no record', `${pristine.iv} / ${pristine.rec ? 'record' : 'none'}`);
-    const saved = await p.evaluate(async () => { const T = window.__T; T.EffectsManager.createEffect({ type: 'fire', x: 300, y: 300, label: 'AUTOSAVE-MARK', skipUndo: true }); T.SceneManager.createNewScene?.('Second Fixture Scene'); await T.AutosaveManager.saveNow(); const r = await T.AutosaveManager.load(); return r && { n: r.sceneNames, has: r.json.includes('AUTOSAVE-MARK') }; });
+    const saved = await p.evaluate(async () => { const T = window.__T; T.EffectsManager.createEffect({ type: 'fire', x: 300, y: 300, label: 'AUTOSAVE-MARK', skipUndo: true }); T.SceneManager.createNewScene?.('Second Fixture Scene'); for (let i = 0; i < 50 && T.AutosaveManager._midway(); i++) await new Promise(r => setTimeout(r, 100)); await T.AutosaveManager.saveNow(); const r = await T.AutosaveManager.load(); return r && { n: r.sceneNames, has: r.json.includes('AUTOSAVE-MARK') }; });
     check('P9-14', 'Autosave', 'Edited table saved to IndexedDB with all scenes', saved && saved.has && saved.n.length >= 2, 'record with mark, ≥2 scenes', JSON.stringify(saved));
     const p2 = await L.open(ctx, '', 'P9c2', { keepRestorePrompt: true });
     const t2 = await modalTitle(p2); const ev = await shot(p2, 'p9-restore-prompt');
