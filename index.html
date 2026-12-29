@@ -24670,8 +24670,8 @@
           chat: { key: "C", at: "#btn-toggle-chat" },
           undo: { key: "Ctrl Z", aria: "Control+Z", at: "#btn-undo" },
           fit: { key: "0", at: "#btn-fit-map" },
-          zoomIn: { key: "+", aria: "Plus", at: "#btn-zoom-in" },
-          zoomOut: { key: "-", at: "#btn-zoom-out" }
+          zoomIn: { key: "+", aria: "Plus", at: "#btn-zoom-in", bare: true },
+          zoomOut: { key: "-", at: "#btn-zoom-out", bare: true }
         },
         mouse: window.matchMedia("(hover: hover) and (pointer: fine) and (min-width: 769px)"),
         init() {
@@ -24680,12 +24680,12 @@
           this.draw();
         },
         draw() {
-          for (const { key, aria, at, when } of Object.values(this.LIST)) {
+          for (const { key, aria, at, when, bare } of Object.values(this.LIST)) {   // bare: the button's picture is the key already
             const works = !when || when();
             for (const el of document.querySelectorAll(at)) {
               if (works) el.setAttribute("aria-keyshortcuts", aria || key); else el.removeAttribute("aria-keyshortcuts");
               const host = el.matches("input") ? el.closest("label").querySelector("span") : el.querySelector("strong") || el;
-              const cap = host.querySelector(".key-cap"), show = works && this.mouse.matches;
+              const cap = host.querySelector(".key-cap"), show = works && !bare && this.mouse.matches;
               if (cap && !show) cap.remove();
               if (cap || !show) continue;
               const k = document.createElement("kbd");
