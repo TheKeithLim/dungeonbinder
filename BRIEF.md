@@ -32,8 +32,8 @@ New DMs find the app cold and hard to read: about 15 icons without names, "layer
 The sample gets the painted map `art/dun_map.webp` (14 by 8 squares; the picture has no margin). In squares from the top left: left hall x 0.8 to 4.5, y 1 to 7; double door at x 4.9, y 3 to 5; river x 5.3 to 8.3 with a bridge y 3 to 5; right hall x 8.2 to 13.5, y 0.7 to 7.3. Fires at (1.15,1.32) (1.15,6.68) (8.75,1.05) (8.75,6.95) (13.05,1.05) (13.05,6.95). The map has a door ring painted on it at the door: cover or retouch it so the app's own ring is the only one. Set walls, the door, lights, two heroes (Isaura the Cleric, Wren the Rogue) and two monsters (Goblin Boss, Ogre) with the pictures in `art/`. The river should block walking but not sight. Fill the walls carefully: no light leaks, no slipping through.
 - **Old saves of the old sample** (`isSample`) must load exactly as they did: keep the old drawing code for them.
 
-## Not in this job
-Terrain effects and placeable objects (carts, trees, tables…) will get realistic pictures too. Drawings for those come later: leave their pictures as they are, only restyle their buttons.
+## Terrain effects and objects
+Approved later the same day: see `EFFECTS.md`.
 
 ## Rules
 - Still one `index.html`: embed fonts and pictures. Stay under 1.3 MB of growth. No new network calls.
