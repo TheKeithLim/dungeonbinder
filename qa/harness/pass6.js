@@ -103,7 +103,7 @@ const toastHook = () => { window.__toasts = []; const el = document.getElementBy
 
   // Since B11 the rename in P6-04 counts as unsaved, so the reload raises the leave warning: leave anyway
   pg.once('dialog', d => d.accept().catch(() => {}));
-  await pg.reload(); await pg.waitForFunction(() => window.__T && window.__T.State); await pg.waitForTimeout(700); await pg.evaluate(toastHook);
+  await pg.reload(); await pg.waitForFunction(() => window.__T && window.__T.State); await pg.waitForTimeout(700); await require('./lib').notNow(pg); await pg.evaluate(toastHook);
   { const [fc] = await Promise.all([pg.waitForEvent('filechooser'), pg.click('#btn-upload-map')]); await fc.setFiles(F + 'map.png'); await pg.waitForTimeout(1800); }
   await buildRich(pg); await pg.waitForTimeout(300);
   const before = await fingerprint(pg);
@@ -175,7 +175,7 @@ const toastHook = () => { window.__toasts = []; const el = document.getElementBy
 
   /* ---------- localStorage PERSISTENCE ---------- */
   const p4 = await open(ctx, '', 'P6p'); await p4.evaluate(toastHook);
-  await p4.evaluate(() => localStorage.clear()); await p4.reload(); await p4.waitForFunction(() => window.__T && window.__T.State); await p4.waitForTimeout(600);
+  await p4.evaluate(() => localStorage.clear()); await p4.reload(); await p4.waitForFunction(() => window.__T && window.__T.State); await p4.waitForTimeout(600); await require('./lib').notNow(p4);
   // chat message + display name
   await p4.click('#btn-toggle-chat'); await p4.waitForTimeout(200);
   await p4.click('#btn-tchat-speaker'); await p4.waitForTimeout(200);

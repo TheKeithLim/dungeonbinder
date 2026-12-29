@@ -117,8 +117,10 @@ async function open(ctx, hash = '', label = 'page', { keepRestorePrompt = false 
   }
   return page;
 }
+// Since the table saves itself a few seconds after a change, a DM's page that reloads may ask "Carry On from Last Time?"
+const notNow = async (page) => { if (await page.evaluate(() => document.getElementById('prompt-modal').classList.contains('visible') && /Carry On from/.test(document.getElementById('prompt-modal-title').textContent))) { await page.click('#btn-prompt-cancel'); await page.waitForTimeout(150); } };
 const shot = (page, name) => page.screenshot({ path: `${S}/shots/${name}.png` }).then(() => `shots/${name}.png`);
 async function screenPos(page, wx, wy) {
   return page.evaluate(([x, y]) => { const T = window.__T; const s = T.Coords.worldToScreen(x, y); const r = document.querySelector('.viewport').getBoundingClientRect(); return { x: r.left + s.x, y: r.top + s.y }; }, [wx, wy]);
 }
-module.exports = { chromium, fs, S, BASE, results, check, save, setPass, newContext, addSampleStart, open, shot, screenPos, reachable, reach, prepare };
+module.exports = { chromium, fs, S, BASE, results, check, save, setPass, notNow, newContext, addSampleStart, open, shot, screenPos, reachable, reach, prepare };

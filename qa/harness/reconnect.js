@@ -18,7 +18,7 @@ const W = Number(process.env.RC_WIDTH || 1400);
     const s0 = await st();
     const tag = `${label}`;
     // DM reloads and hosts the same code again
-    await dm.reload(); await dm.waitForFunction(() => window.__T && window.__T.State); await dm.waitForTimeout(700);
+    await dm.reload(); await dm.waitForFunction(() => window.__T && window.__T.State); await dm.waitForTimeout(700); await require('./lib').notNow(dm);
     const t = await dm.evaluate(() => { const m = document.getElementById('prompt-modal'); return m && m.classList.contains('visible') ? document.getElementById('prompt-modal-title').textContent : ''; });
     if (/Restore Last Session|Carry On from/.test(t)) await dm.click('#btn-prompt-cancel');
     // Before the DM re-hosts, the player must notice and must not show green

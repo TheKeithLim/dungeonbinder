@@ -141,6 +141,8 @@ const contrastProbe = () => {
   check('P8-D1', 'Deployed', 'Load live, /preview/ and a PR build; app boots with no console errors', false, 'boots', 'thekeithlim.github.io is not on this environment\'s network allowlist (proxy 403) — not reachable from here', { severity: 'Medium', source: 'Prompt', status: 'Blocked' });
   let runs = '';
   try { runs = execSync(`gh api "repos/${GH_REPO}/actions/runs?per_page=10" --jq '.workflow_runs[] | select(.name=="Deploy Live & Preview Pages") | [.head_branch, .head_sha[0:7], .event, .conclusion] | @tsv'`, { cwd: process.env.REPO || require('path').resolve(__dirname, '..', '..') }).toString(); } catch (e) { runs = 'gh error: ' + e.message; }
+  // The refs here may be older than what was last pushed
+  try { execSync('git fetch -q origin main preview', { cwd: process.env.REPO || require('path').resolve(__dirname, '..', '..'), timeout: 60000 }); } catch (e) { console.log('git fetch failed: ' + String(e.message).split('\n')[0]); }
   const main = execSync('git rev-parse --short origin/main', { cwd: process.env.REPO || require('path').resolve(__dirname, '..', '..') }).toString().trim();
   const prev = execSync('git rev-parse --short origin/preview', { cwd: process.env.REPO || require('path').resolve(__dirname, '..', '..') }).toString().trim();
   const okMain = new RegExp(`main\\t${main}\\tpush\\tsuccess`).test(runs), okPrev = new RegExp(`preview\\t${prev}\\tpush\\tsuccess`).test(runs);

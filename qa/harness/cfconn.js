@@ -64,7 +64,7 @@ const hero = async () => (await ctl('state')).heroes.h_brin;
   await dm.waitForTimeout(800);
   const qBefore = await dm.evaluate(() => window.__T.CharForge.queue.map(e => e.key));
   await ctl('fail', { name: 'cf_table_hp', mode: 'down', times: 0 });
-  await dm.reload(); await dm.waitForFunction(() => window.__T && window.__T.State); await dm.waitForTimeout(600);
+  await dm.reload(); await dm.waitForFunction(() => window.__T && window.__T.State); await dm.waitForTimeout(600); await require('./lib').notNow(dm);
   const t6 = await dm.evaluate(() => { const m = document.getElementById('prompt-modal'); return m && m.classList.contains('visible') ? document.getElementById('prompt-modal-title').textContent : ''; });
   if (/Restore Last Session|Carry On from/.test(t6)) { await dm.click('#btn-prompt-confirm').catch(() => {}); }
   await dm.waitForTimeout(5000);

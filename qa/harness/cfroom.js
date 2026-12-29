@@ -122,7 +122,7 @@ const heroTok = (p, id) => p.evaluate((id) => { const T = window.__T; const t = 
   await dm.evaluate(() => window.__T.OnlineRoom.disconnect());
   await dm.waitForTimeout(500);
   const closed = (await calls('cf_table_close_room')).length;
-  await dm.reload(); await dm.waitForFunction(() => window.__T && window.__T.State); await dm.waitForTimeout(700);
+  await dm.reload(); await dm.waitForFunction(() => window.__T && window.__T.State); await dm.waitForTimeout(700); await require('./lib').notNow(dm);
   const t10 = await dm.evaluate(() => { const m = document.getElementById('prompt-modal'); return m && m.classList.contains('visible') ? document.getElementById('prompt-modal-title').textContent : ''; });
   if (/Restore Last Session|Carry On from/.test(t10)) { await dm.click('#btn-prompt-confirm'); await dm.waitForTimeout(800); }
   const closedAfterReload = (await calls('cf_table_close_room')).length;

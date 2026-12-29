@@ -17,7 +17,7 @@ const res=[];const check=(id,d,ok,info)=>{res.push(ok);console.log((ok?'Pass':'F
  check('L2','Clicking the dock does not act on the map',await p.evaluate(()=>window.__T.State.tokens.length)===toks,{toks});
  await p.click('#btn-dock-fold');await p.waitForTimeout(250);
  const hid=await p.evaluate(()=>{const d=document.getElementById('map-dock');return {c:d.classList.contains('collapsed'),chatVis:document.getElementById('btn-toggle-chat').offsetParent!==null,zoomVis:document.getElementById('btn-dock-fold').offsetParent!==null}});
- await p.reload();await p.waitForFunction(()=>window.__T&&window.__T.State);await p.waitForTimeout(600);
+ await p.reload();await p.waitForFunction(()=>window.__T&&window.__T.State);await p.waitForTimeout(600); await require('./lib').notNow(p);
  const kept=await p.evaluate(()=>document.getElementById('map-dock').classList.contains('collapsed'));
  check('L3','The bar folds to its arrow and stays folded after a reload',hid.c&&!hid.chatVis&&hid.zoomVis&&kept,{hid,kept});
  await p.click('#btn-dock-fold');

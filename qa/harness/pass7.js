@@ -83,7 +83,7 @@ const toastHook = () => { window.__toasts = []; const el = document.getElementBy
   const plHist = await pl.evaluate(() => window.__T.DiceRoller.history.map(h => h.id));
   check('P7-11', 'Dice', 'Secret DM dice roll stays off the player; public roll arrives', !plHist.includes(sec.id) && plHist.includes(pub.id), 'secret absent, public present', `secret on player=${plHist.includes(sec.id)}, public=${plHist.includes(pub.id)}`, { severity: 'Critical', source: 'UI text (secret roll)' });
   const histN = await T(() => window.__T.DiceRoller.history.length);
-  await pg.reload(); await pg.waitForFunction(() => window.__T && window.__T.State); await pg.waitForTimeout(800); await pg.evaluate(toastHook);
+  await pg.reload(); await pg.waitForFunction(() => window.__T && window.__T.State); await pg.waitForTimeout(800); await require('./lib').notNow(pg); await pg.evaluate(toastHook);
   const after = await T(() => ({ dice: window.__T.DiceRoller.history.length, chatRolls: window.__T.TableChat.entries.filter(e => e.roll || e.kind === 'roll').length, chat: window.__T.TableChat.entries.length }));
   check('P7-12', 'Dice', 'Roll history survives a reload', after.dice > 0 || after.chatRolls > 0, 'rolls still listed (dice panel or chat log)', `before: ${histN} in dice panel; after reload: dice panel ${after.dice}, chat-log rolls ${after.chatRolls}, chat entries ${after.chat}`, { severity: 'Low', source: 'Prompt (roll history persistence)' });
 
