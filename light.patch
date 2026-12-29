@@ -1,0 +1,83 @@
+--- index.html
++++ index.html
+@@ -8342,9 +8342,9 @@
+ 
+           // Highlight Darkvision band in DM view with a subtle cool silver-blue veil
+           if (isDarkness) {
+             dmCtx.globalCompositeOperation = "source-over";
+-            dmCtx.globalAlpha = 0.22;
++            dmCtx.globalAlpha = 0.08;
+             this.clearCanvas(this.tempCanvas);
+             tCtx2.save();
+             tCtx2.fillStyle = "#94a3b8";
+             tCtx2.fillRect(0, 0, W, H);
+@@ -8353,8 +8353,9 @@
+             tCtx2.restore();
+             dmCtx.drawImage(this.tempCanvas, 0, 0);
+           }
+ 
++          if (usesLights) { dmCtx.globalCompositeOperation = "source-over"; dmCtx.globalAlpha = 1; this.ambientVeil(dmCtx, 0.38, 0.62); }
+           // DM-Drawn Fog already restores clean Unexplored Fog shading (and pitch black on Player TV)
+           // without stacking an intrusive opaque purple stain over the DM's map.
+           dmCtx.restore();
+ 
+@@ -8478,8 +8479,21 @@
+           }
+         },
+ 
+         // Fast per-frame Player POV compositor (supports both static images AND live animated <video> maps!)
++        ambientVeil(target, dim, dark) {
++          const W = this.width, H = this.height;
++          let c = this._veil; if (!c) { c = this._veil = document.createElement("canvas"); c._ctx = c.getContext("2d"); }
++          if (c.width !== W || c.height !== H) { c.width = W; c.height = H; }
++          const g = c._ctx; g.globalCompositeOperation = "source-over"; g.globalAlpha = 1; g.clearRect(0, 0, W, H);
++          const inDark = State.lighting.globalMode === "darkness";
++          g.fillStyle = `rgba(9, 13, 24, ${inDark ? dark : dim})`; g.fillRect(0, 0, W, H);
++          g.globalCompositeOperation = "destination-out";
++          if (inDark) { g.globalAlpha = 1 - dim / dark; g.drawImage(this.dimLightCanvas, 0, 0); }
++          g.globalAlpha = 1; g.drawImage(this.brightLightCanvas, 0, 0);
++          target.drawImage(c, 0, 0);
++        },
++
+         composePlayerFrame() {
+           if (!this.playerCompositeCanvas || !State.map.image) return;
+           if (State.map.isVideo && State.map.videoEl && State.map.videoEl.readyState < 2) return;
+           this.playerFrameDirty = false;
+@@ -8520,9 +8534,9 @@
+               tCtx2.filter = "grayscale(100%)";
+               MapManager.drawMapMedia(tCtx2, W, H);
+               tCtx2.filter = "none";
+             }
+-            tCtx2.fillStyle = "rgba(12, 16, 26, 0.25)";
++            tCtx2.fillStyle = "rgba(9, 13, 24, 0.52)";
+             tCtx2.fillRect(0, 0, W, H);
+             tCtx2.globalCompositeOperation = "destination-in";
+             tCtx2.drawImage(this.activeDarkvisionCanvas, 0, 0);
+             tCtx2.restore();
+@@ -8552,9 +8566,13 @@
+             // Soften dynamic lit brightness by ~20% overall while applying non-additive light tint
+             tCtx2.fillStyle = "rgba(6, 8, 14, 0.12)";
+             tCtx2.fillRect(0, 0, W, H);
+             tCtx2.globalCompositeOperation = "lighter";
++            tCtx2.globalAlpha = 0.35;
+             tCtx2.drawImage(this.lightTintCanvas, 0, 0);
++            tCtx2.globalAlpha = 1;
++            tCtx2.globalCompositeOperation = "source-over";
++            this.ambientVeil(tCtx2, 0.32, 0.32);
+           }
+           tCtx2.globalCompositeOperation = "destination-in";
+           tCtx2.drawImage(this.activeColorCanvas, 0, 0);
+           tCtx2.restore();
+@@ -19148,9 +19166,12 @@
+             } else {
+               MapManager.drawMapMedia(ctx, State.map.width, State.map.height);
+               if (State.lighting.enabled && (State.lighting.globalMode === "darkness" || State.lighting.globalMode === "dim") && FogEngine.lightTintCanvas) {
+                 ctx.save();
++                ctx.fillStyle = "rgba(6, 8, 14, 0.12)";
++                ctx.fillRect(0, 0, State.map.width, State.map.height);
+                 ctx.globalCompositeOperation = "lighter";
++                ctx.globalAlpha = 0.35;
+                 ctx.drawImage(FogEngine.lightTintCanvas, 0, 0, State.map.width, State.map.height);
+                 ctx.restore();
+               }
+               if (State.lighting.ambientTint) {
