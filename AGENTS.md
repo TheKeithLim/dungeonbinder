@@ -79,7 +79,7 @@ Everything lives inside one IIFE in `index.html`. Nearly every module is a `cons
 | `FogEngine` | Fog canvases (≤1600 px), a `lookupCanvas` (≤768 px) for visibility lookups, `composeCanvas` for the player frame, `markSeenPortals()`. It re-initialises only when the map's world size changes (`mapW/mapH`). |
 | `SessionManager` | `serialize()` / `importFromObject()` for session and campaign JSON |
 | `SceneManager` | Multi-scene tabs, live scene vs. prep scene, `sanitizePayloadForPlayers()` |
-| `AutosaveManager` | IndexedDB `arcanetable_autosave_v1`, a few seconds after the last change (at most every 10 s, never during a drag or while a map is being opened, also in See What Players See), with a restore prompt on load. A change is reported by `State.hasUnsavedChanges = true`, a broadcast or `changed()`; it must not clear the fog marks (`keepFogDirty`), or Players miss an update. An untouched sample still isn't saved |
+| `AutosaveManager` | IndexedDB `arcanetable_autosave_v1`, a few seconds after the last change (at most every 10 s, never during a drag or while a map is being opened, also in See What Players See), with a restore prompt on load. A change is reported by `State.hasUnsavedChanges = true`, a broadcast or `changed()`; it must not clear the fog marks (`keepFogDirty`), or Players miss an update. A sample that was only opened isn't saved; one that was played on is (`MapManager.sampleMark`), and so is one opened from a saved table |
 | `OnlineRoom` | PeerJS 1.5.4 from unpkg or jsdelivr; `sendChunked` (CHUNK_SIZE 46000) |
 | `SyncManager` | BroadcastChannel and postMessage to the Player TV; pairing; heartbeats; `sendVideoToRoom`; `stopSharing()` |
 | `UndoManager`, `PingManager`, `AoEManager`, `DiceRoller`, `InitiativeTracker`, `TableChat` | Undo, pings, area-of-effect templates, dice, initiative, chat |
@@ -265,7 +265,7 @@ cd qa/harness && ./run-all.sh
   - `cfhp` CF-H1–H10: HP box, buttons, Full, overkill, waiting mark, chat, phone tap.
   - `give` GV-1–15: temporary HP (token panel, Co-DM) and the Give XP window (split, each, note, milestone heroes), Undo, Herobinder unreachable, a database that can't do it yet; the window at 1440/1024/390.
   - `review1` RV1-1–9: marked-up rolls, chat and file ids; DM updates applied in order; the DM's page taking its room code back; the quick bar only on the Tokens layer; dragging a terrain effect.
-  - `review2` RV2-P1–P5, O1–O4, S1–S7: a Player's phone starts at their hero (reload, own picture, from the Waiting Room) and never jumps later; the turn order closes by itself; the autosave's timing, fog marks, and how long it holds the page up with a 7 MB picture. `RV2_ONLY=POS` runs only those sections.
+  - `review2` RV2-P1–P5, O1–O4, S1–S7, K1–K6: a Player's phone starts at their hero (reload, own picture, from the Waiting Room) and never jumps later; the turn order closes by itself; the autosave's timing, fog marks, and how long it holds the page up with a 7 MB picture; the Sunken Keep saved once it is played on, not when only opened. `RV2_ONLY=POSK` runs only those sections.
   - `cfroom` CF-R1–R14: room code, invite panel, placing joined heroes, deleted tokens, escaping, portraits.
   - `cffix2` CF-N1–N9: HP not known yet (null), darkvision note, dead table replaced, Replace key mid-read, skipped-invite reasons.
   - `cfdead` CF-D1–D3: after CharForge deletes the table, linked tokens are ordinary straight away.

@@ -63,6 +63,7 @@ async function addSampleStart(ctx) {
       d.tokens.forEach(t => { t.id = 'tok_' + Math.random().toString(36).slice(2, 10); });   // every table has its own
       await T.SessionManager.importFromObject(d, { fromSync: true });
       settle();
+      T.MapManager.sampleOpened?.();   // as if just opened, not a saved table
     });
   }, OLD_SAMPLE);
 }

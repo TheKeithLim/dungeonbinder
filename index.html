@@ -3181,7 +3181,23 @@
           SyncManager.scheduleBroadcast({ includeMap: true, includeFog: true });
           const activeSc = SceneManager.getActiveScene();
           if (activeSc) { SceneManager.autoName(activeSc, SunkenKeep.NAME); SceneManager.renderSceneBar(); }
+          this.sampleOpened();
           UI.showToast("Welcome to the Sunken Keep");
+        },
+        // What someone can change on the sample, to tell a played one from one that was only opened. Not what the heroes
+        // explore or see by themselves. null: changed, or opened from a saved table
+        _sampleAsOpened: null,
+        sampleOpened() { this._sampleAsOpened = this.sampleMark(SessionManager.serialize({ includeMap: false, keepFogDirty: true })); },
+        sampleMark(snap) {
+          const fog = snap.fog || {};
+          return JSON.stringify([snap.tokens, snap.obstacles, snap.lights, snap.lighting, Boolean(snap.initiative?.entries?.length), fog.dmRevealDataUrl, fog.dmHideDataUrl],
+            (k, v) => (k === "seen" ? undefined : v));
+        },
+        // Once changed it stays so: a change taken back has to be saved too
+        sampleChanged(snap) {
+          if (this._sampleAsOpened && this.sampleMark(snap) === this._sampleAsOpened) return false;
+          this._sampleAsOpened = null;
+          return true;
         },
 
         loadFromFile(file, { replaceMapOnly = false, _confirmed = false } = {}) {
@@ -10567,6 +10583,7 @@
         hasContent() {
           const sc = SceneManager.scenes || [];
           if (sc.length > 1) return true;
+          if (sc.some(s => s.snapshot?.map?.isSample && MapManager.sampleChanged(s.snapshot))) return true;
           if (sc.some(s => s.nameChosen)) return true;   // a name the DM gave is their work
           return sc.some(s => SceneManager.describeSceneContent(s.id).length > 0);
         },

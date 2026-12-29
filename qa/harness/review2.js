@@ -1,7 +1,7 @@
 // Second review of the redesign: a Player's phone starts at their hero (P), the turn order closes by itself (O), the
-// table is saved a few seconds after a change (S). RV2_ONLY=POS runs only those sections; APP picks another build.
+// table is saved a few seconds after a change (S), also the Sunken Keep once it is played on (K). RV2_ONLY=POSK runs only those sections; APP picks another build.
 const L = require('./lib.js');
-const ONLY = process.env.RV2_ONLY || 'POS';
+const ONLY = process.env.RV2_ONLY || 'POSK';
 const PHONE = { viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true };
 const wait = (p, ms) => p.waitForTimeout(ms);
 const chk = (id, area, what, ok, got) => L.check(id, area, what, ok, '', typeof got === 'string' ? got : JSON.stringify(got));
@@ -88,7 +88,7 @@ async function saves(b) {
   const fog = async () => {
     const p = await dmPage(b); await keep(p); const tv = await L.open(p.__ctx, '#player', 'TV'); await wait(tv, 1500);
     // The DM reveals a corner; a save comes before the update goes out to Players
-    const flags = await p.evaluate(async () => { const T = window.__T, F = T.FogEngine; F.resetFog(); await new Promise(r => setTimeout(r, 300)); F.applyBrush('reveal', 1400, 800, 1450, 800, 60); F.recompute(); F.exploredDirty = true; const was = [F.exploredDirty, F.manualFogDirty]; await T.AutosaveManager.saveNow(); return [was, [F.exploredDirty, F.manualFogDirty]]; }); await wait(tv, 1200);
+    const flags = await p.evaluate(async () => { const T = window.__T, F = T.FogEngine; F.resetFog(); await new Promise(r => setTimeout(r, 300)); F.applyBrush('reveal', 1400, 800, 1450, 800, 60); F.recompute(); F.exploredDirty = true; const was = [F.exploredDirty, F.manualFogDirty]; const done = T.AutosaveManager.saveNow(), now = [F.exploredDirty, F.manualFogDirty]; await done; return [was, now];   /* read before the update due in 45 ms clears them */ }); await wait(tv, 1200);
     const seen = await tv.evaluate(() => { const F = window.__T.FogEngine; return F.dmRevealCanvas.getContext('2d').getImageData(Math.round(1425 * F.scale), Math.round(800 * F.scale), 1, 1).data[3]; });
     chk('RV2-S6', 'Autosave', 'A save leaves the fog marks as they were, so Players get the update after it', JSON.stringify(flags) === '[[true,true],[true,true]]' && seen > 200, { flags, seen }); await p.__ctx.close();
   };
@@ -102,9 +102,40 @@ async function saves(b) {
   chk('RV2-S7', 'Autosave', 'With a big picture a save holds the page up for less than 50 ms at a time (the middle of five)', held.mb > 5 && [...held.ms].sort((x, y) => x - y)[2] < 50, held); await p.__ctx.close();
 }
 
+// The Sunken Keep with only its own heroes and monsters
+async function played(b) {
+  const look = (p) => p.evaluate(() => { const T = window.__T, S = T.State; return { map: S.map.name, toks: S.tokens.map(t => [t.name, Math.round(t.x), Math.round(t.y), t.hp]), open: S.obstacles.filter(o => o.type === 'door').map(o => o.open), fight: T.InitiativeTracker.entries.map(e => [e.name, e.init]) }; });
+  const again = async (p) => { await p.close(); const q = await L.open(p.__ctx, '', 'DM', { keepRestorePrompt: true }); q.__ctx = p.__ctx; await wait(q, 500); return [q, await q.evaluate(() => document.getElementById('prompt-modal').classList.contains('visible') && /Carry On from/.test(document.getElementById('prompt-modal-title').textContent))]; };
+  const spot = (p, x, y) => L.screenPos(p, x * 108, y * 108);
+  const acts = {
+    K2: ['a hero moved', async (p) => { const a = await spot(p, 2.5, 3.5), z = await spot(p, 2.5, 4.5); await p.mouse.move(a.x, a.y); await p.mouse.down(); await p.mouse.move(z.x, z.y, { steps: 5 }); await p.mouse.up(); }],
+    K3: ['only damage', async (p) => { const a = await spot(p, 2.5, 3.5); await p.mouse.click(a.x, a.y); await wait(p, 300); await p.fill('#tok-amt', '7'); await p.click('#btn-tok-dmg'); }],
+    K4: ['a door opened', async (p) => { await p.evaluate(() => { const T = window.__T; T.ObstacleManager.toggleDoorOpen(T.State.obstacles.find(o => o.type === 'door')); }); }],
+    K5: ['a fight started', async (p) => { await p.evaluate(() => window.__T.InitiativeTracker.setAutoRoll(true)); await p.click('#btn-toggle-init'); await wait(p, 200); await p.click('#btn-init-roll-sel'); }]
+  };
+  const one = async ([id, [what, act]]) => {
+    const p = await dmPage(b); await keep(p); const s0 = await look(p); await act(p); await wait(p, 5500); const s1 = await look(p);
+    const [q, asked] = await again(p); let s2 = null; if (asked) { await q.click('#btn-prompt-confirm'); await wait(q, 6000); s2 = await look(q); } const [r, still] = await again(q);
+    chk(`RV2-${id}`, 'Autosave', `The Sunken Keep with ${what}: offered after a reload, comes back as it was, and is offered again after another`, JSON.stringify(s0) !== JSON.stringify(s1) && asked && JSON.stringify(s2) === JSON.stringify(s1) && still, { asked, still, s1, s2 }); await r.__ctx.close();
+  };
+  const alone = async () => {
+    const p = await dmPage(b); await keep(p); const a = await spot(p, 9, 3.5); await p.mouse.move(a.x, a.y); await p.mouse.wheel(0, -300); await wait(p, 300); await p.click('#btn-view-player'); await wait(p, 800); await p.mouse.move(a.x, a.y); await p.mouse.wheel(0, 200); await p.click('#btn-view-dm'); await wait(p, 14000); const [q, asked] = await again(p);
+    chk('RV2-K1', 'Autosave', 'The Sunken Keep only opened and looked at: no question after a reload', !asked, { asked }); await q.__ctx.close();
+  };
+  // A change taken back is saved too; brightness, a light, a condition, a hidden one and revealed fog each count
+  const marks = async () => {
+    const p = await dmPage(b); await keep(p);
+    const r = await p.evaluate(async () => { const T = window.__T, S = T.State, A = T.AutosaveManager, F = T.FogEngine, out = {}; const has = () => { T.SceneManager.captureCurrentIntoActive({ keepFogDirty: true }); return A.hasContent(); };
+      for (const [k, f] of Object.entries({ nothing: () => {}, dim: () => { S.lighting.globalMode = S.lighting.globalMode === 'dim' ? 'darkness' : 'dim'; }, light: () => { S.lights[0].enabled = false; }, condition: () => S.tokens[2].statuses.push('Prone'), temp: () => { S.tokens[0].tempHp = 5; }, hidden: () => { S.tokens[3].hidden = true; }, renamed: () => { S.tokens[3].name = 'Grub'; }, deleted: () => S.tokens.pop(), locked: () => { S.obstacles.find(o => o.type === 'door').locked = true; }, fog: () => F.applyBrush('reveal', 1400, 800, 1420, 800, 40) })) { T.MapManager.loadSampleDungeon(); F.recompute(); f(); out[k] = has(); }
+      T.MapManager.loadSampleDungeon(); const t = S.tokens[0]; t.hp -= 5; const hurt = has(); t.hp += 5; out.back = hurt && has(); return out; });
+    chk('RV2-K6', 'Autosave', 'Brightness, a light, a condition, temporary hit points, hidden, renamed, deleted, locked and fog count; a change taken back is saved as well', r.nothing === false && Object.entries(r).every(([k, v]) => k === 'nothing' || v), r); await p.__ctx.close();
+  };
+  await Promise.all([alone(), marks(), ...Object.entries(acts).map(one)]);
+}
+
 (async () => {
   const b = await L.chromium.launch(); L.setPass('review2');
-  const all = { P: starts, O: order, S: saves };
+  const all = { P: starts, O: order, S: saves, K: played };
   await Promise.all(Object.entries(all).filter(([k]) => ONLY.includes(k)).map(async ([k, f]) => { try { await f(b); } catch (e) { chk(`RV2-${k}-crash`, 'Harness', 'Section ran to its end', false, String(e.stack).slice(0, 600)); } }));
   await b.close(); L.save('review2');
 })().catch(e => { console.error(e); process.exit(1); });
