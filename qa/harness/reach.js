@@ -38,6 +38,8 @@ function nextStep(sel) {
   }
   // Fights: with one running, the turn order opens from the strip
   if (el.id === 'btn-toggle-init' && el.hidden) return null;
+  // The turn order closes by itself once everyone has rolled
+  if (dm && has('#init-panel') && !vis(el) && !open('init-panel') && !el.hidden) return vis(document.getElementById('fight-open')) ? '#fight-open' : phone ? '[data-rail="fight"]' : '#btn-toggle-init';
   if (has('#scenebar')) return vis(el) ? null : phone ? item('maps') : '#btn-maps';
   if (has('#more-tools')) return vis(el) ? null : (open('more-tools') ? null : more);
   if (dm && has('#token-quick-bar') && !vis(el)) {

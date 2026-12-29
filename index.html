@@ -556,6 +556,7 @@
     .float-panel.open { display: flex; }
     #init-panel { left: 20px; top: 18px; width: 350px; max-width: calc(100% - 24px); max-height: calc(100% - 110px); border-radius: 5px; background-color: var(--paper); background-image: var(--tex-paper); background-size: 300px; box-shadow: var(--sheet-shadow); }
     .fight-on #init-panel:not([data-dragged]) { top: 152px; max-height: calc(100% - 240px); }
+    .turn-on #init-panel:not([data-dragged]) { top: 104px; max-height: calc(100% - 192px); }
     .float-panel-header { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 10px 14px 4px; cursor: grab; touch-action: none; }
     .float-panel-header h2 { font-size: 24px; }
     .float-panel.dragging .float-panel-header { cursor: grabbing; }
@@ -799,7 +800,8 @@
       .fight-who .face { width: 38px; height: 38px; }
       .fight-who.now .face { width: 44px; height: 44px; }
       .fight-strip > .btn { padding: 0 10px; }
-      .fight-on #init-panel:not([data-dragged]), #init-panel { left: 0 !important; right: 0 !important; top: auto !important; bottom: 0; width: 100% !important; max-width: none; max-height: 86%; border-radius: 12px 12px 0 0; box-shadow: inset 0 1px 0 #fff, 0 -10px 22px rgba(0, 0, 0, 0.65); z-index: 41; }
+      .turn-on #init-panel:not([data-dragged]) { max-height: calc(100% - 104px); }
+      .fight-on #init-panel:not([data-dragged]), .turn-on #init-panel:not([data-dragged]), #init-panel { left: 0 !important; right: 0 !important; top: auto !important; bottom: 0; width: 100% !important; max-width: none; max-height: 86%; border-radius: 12px 12px 0 0; box-shadow: inset 0 1px 0 #fff, 0 -10px 22px rgba(0, 0, 0, 0.65); z-index: 41; }
       .float-panel-resizer-r, .float-panel-resizer-br { display: none; }
       .prep-bar { left: 8px; right: 8px; top: 8px; transform: none; padding: 5px 6px 8px 12px; gap: 8px; max-width: none; }
       .prep-banner-pill { flex: 1; font-size: 15px; line-height: 1.2; }
@@ -3171,7 +3173,7 @@
           LightManager.seedSampleLights();
           FogEngine.initForMap(sampleCanvas.width, sampleCanvas.height);
           State.grid.visible = false;   // the painted floor has its own squares
-          Viewport.fillWithMap();
+          Viewport.showSample();
           UI.renderInspector();
           Renderer.requestRender();
           SyncManager.scheduleBroadcast({ includeMap: true, includeFog: true });
@@ -16570,7 +16572,7 @@
           document.getElementById("init-panel")?.classList.toggle("open", this.isOpen);
           document.getElementById("btn-toggle-init")?.setAttribute("aria-pressed", String(this.isOpen));
           if (this.isOpen && !was && UI.isPhone()) { UI.toggleMore(false); UI.setDiceChat(false); UI.setInspectorCollapsed(true); }
-          if (this.isOpen) this.render();
+          if (this.isOpen) { this.placePanel(); this.render(); }
           UI.syncRail();
           UI.renderNextSlip();
         },
@@ -16796,11 +16798,11 @@
           const bc = document.getElementById("btn-init-roll-codm");
           if (bc && State.viewMode === "player") {
             const k = State.tokens.filter(t => SelectionManager.isSelected("tokens", t.id) && CoDm.picks(t)).length;
-            bc.textContent = k > 0 ? `Roll for initiative (${k})` : "Roll for initiative";
+            bc.textContent = k > 0 ? `Roll for Initiative (${k})` : "Roll for Initiative";
           }
           if (!b || State.viewMode !== "dm") return;
           const n = this.selectedTokens().length;
-          const want = n > 0 ? `Roll for initiative (${n})` : "Roll for initiative";
+          const want = n > 0 ? `Roll for Initiative (${n})` : "Roll for Initiative";
           if (b.textContent !== want) b.textContent = want;
         },
         // "Roll for initiative": the selected tokens only. New ones join (monsters roll; heroes roll with
@@ -16814,6 +16816,23 @@
           const starting = this.entries.length === 0;
           this.addTokens(fresh, { start: starting });
           if (starting) this.announceStart();
+          this.closeWhenRolled();
+        },
+        // Everyone has a number: the strip over the map says it all
+        closeWhenRolled() {
+          if (State.viewMode === "dm" && this.entries.length && this.entries.every(e => this.hasNum(e))) this.toggle(false);
+        },
+        // On the side of the map where it covers the fewest heroes, unless the DM dragged it somewhere
+        placePanel() {
+          const el = document.getElementById("init-panel");
+          if (!el || !this.isOpen || el.dataset.dragged || UI.isPhone()) return;
+          let right = false;
+          if (State.viewMode === "dm") {
+            const w = el.offsetWidth + 40, spots = State.tokens.filter(t => t.type === "player").map(t => Coords.worldToScreen(t.x, t.y).x);
+            right = spots.filter(x => x > Viewport.width - w).length < spots.filter(x => x < w).length;
+          }
+          el.style.left = right ? "auto" : "";
+          el.style.right = right ? "20px" : "";
         },
         askRerollAll() {
           if (!this.entries.length) { UI.showToast("Nobody is in the fight yet."); return; }
@@ -16869,6 +16888,7 @@
           if (!this.hasNum(this.entries[this.activeIndex])) this.activeIndex = this.firstWithNum();
           this.sync();
           for (const e of waiting) this.logRoll(e, { dm: true });
+          this.closeWhenRolled();
         },
 
         heroBonus(tok) {
@@ -16988,6 +17008,7 @@
             isHiddenTurn = this.masked(cur, tok);
             if (tok && State.viewMode === "dm" && !by && !this._liveSwap) {
               SelectionManager.setSelection("tokens", [tok.id]);
+              UI.renderInspector();   // the page follows whose turn it is
             }
           }
           this.sync();
@@ -18983,11 +19004,12 @@
         },
 
         // The map fills the view, from its left edge: how the Sunken Keep opens
-        fillWithMap() {
+        // The first look at the sample: the whole map; on a phone, where that would be tiny, the heroes and the door
+        showSample() {
+          if (!UI.isPhone()) { this.fitToMap(); return; }
           if (!State.map.width || !State.map.height || this.width < 50 || this.height < 50) return;
           State.camera.zoom = this.clampZoom(Math.max(this.width / State.map.width, this.height / State.map.height) * 1.01);
-          // On a narrow screen the heroes come into view first
-          State.camera.x = this.width < 500 ? -Math.min(1.5 * State.grid.cellSize * State.camera.zoom, State.map.width * State.camera.zoom - this.width) : 0;
+          State.camera.x = -Math.min(1.5 * State.grid.cellSize * State.camera.zoom, State.map.width * State.camera.zoom - this.width);
           State.camera.y = (this.height - State.map.height * State.camera.zoom) / 2;
           UI.updateCameraReadouts();
           Renderer.requestRender();
@@ -24905,8 +24927,11 @@
           const shown = IT.entries.map((e, idx) => ({ e, idx, tok: e.tokenId ? TokenManager.getById(e.tokenId) : null })).filter(x => dm || IT.isVisibleToPlayers(x.e));
           const on = shown.length > 0;
           document.getElementById("app-shell").classList.toggle("fight-on", on && dm);
+          document.getElementById("app-shell").classList.toggle("turn-on", on && !dm);
+          IT.placePanel();
           const now = shown.find(x => x.idx === IT.activeIndex && IT.hasNum(x.e));
-          const whose = now ? `${now.e.name}’s turn` : "Waiting for rolls";
+          // Players: a turn they can't see is the DM's. Never which monster, nor how many
+          const whose = now ? `${now.e.name}’s turn` : !dm && shown.some(x => IT.hasNum(x.e)) ? "The DM’s turn" : "Waiting for rolls";
           strip.hidden = !on || !dm;
           banner.hidden = !on || dm;
           const startBtn = document.getElementById("btn-toggle-init"), endBtn = document.getElementById("btn-end-fight");
@@ -24931,7 +24956,7 @@
             banner.innerHTML = mine ? `<b>It’s your turn, ${escapeHtml(now.e.name)}</b><span>Drag your hero to move.</span>` : `<b>${escapeHtml(whose)}</b><span>Round ${Number(IT.round) || 1}. Tap for the turn order.</span>`;
           }
           const lead = document.getElementById("init-lead");
-          if (lead) { lead.hidden = on; lead.textContent = "Everyone in the fight rolls to see who goes first. Tap heroes and monsters on the map to pick who joins; hold Shift to pick more than one."; }
+          if (lead) { lead.hidden = on; lead.textContent = "Everyone in the fight rolls to see who goes first. Tap heroes and monsters on the map to pick who joins. " + (this.isPhone() ? "To pick several, double-tap an empty spot and drag a box around them." : "Hold Shift to pick more than one."); }
           document.getElementById("init-title").textContent = on || !dm ? "Turn Order" : "Start a Fight";
           for (const id of ["btn-init-next", "btn-init-roll-rest", "btn-init-reroll", "btn-init-clear"]) { const b = document.getElementById(id); if (b) b.hidden = !on; }
           this.renderNextSlip();
@@ -24967,7 +24992,7 @@
             hideInput: true,
             confirmText: "End the Fight",
             cancelText: "Keep Fighting",
-            onConfirm: () => InitiativeTracker.clear()
+            onConfirm: () => { InitiativeTracker.clear(); InitiativeTracker.toggle(false); }
           });
         },
 
@@ -25289,6 +25314,7 @@
         },
 
         setViewMode(mode, { silent = false } = {}) {
+          if (mode === "player" && State.viewMode === "dm" && InitiativeTracker.isOpen) InitiativeTracker.toggle(false);
           State.viewMode = mode === "player" ? "player" : "dm";
           const shell = document.getElementById("app-shell");
           shell.classList.toggle("player-mode", State.viewMode === "player");
@@ -27578,7 +27604,7 @@
               <div class="card join${this.collapsedCards["walls-edit"] ? " collapsed" : ""}">
                 <div class="card-title" data-collapse-card="walls-edit"><span>Move or Delete a Wall</span></div>
                 <button type="button" class="btn ${State.activeTool === "select" ? "is-on" : ""}" id="btn-obs-select" aria-pressed="${State.activeTool === "select"}" title="Pick a wall (V)">Pick a Wall</button>
-                <p class="phase-note">Tap a wall to pick it. Drag its ends to change it, drag its middle to move it, or press Del. Drag a box, or hold Shift and tap, to pick several. ${wallsCount + invisCount} wall${wallsCount + invisCount === 1 ? "" : "s"} here.</p>
+                <p class="phase-note">Tap a wall to pick it. Drag its ends to change it, drag its middle to move it, or press Del. Drag a box<span class="desk-only">, or hold Shift and tap,</span> to pick several. ${wallsCount + invisCount} wall${wallsCount + invisCount === 1 ? "" : "s"} here.</p>
                 ${hasObsSel ? "" : selHtml}
               </div>
               <div class="card join${this.collapsedCards["walls-autotracer"] ? " collapsed" : ""}">
@@ -27614,7 +27640,7 @@
                 <div class="card-title" data-collapse-card="walls-options"><span>More about Walls</span></div>
                 <label class="toggle-row"><span>Walls stop my own moves too</span><input type="checkbox" id="chk-wall-collision" ${State.enforceWallCollision ? "checked" : ""} /></label>
                 <label class="toggle-row"><span>Show me the walls with every tool</span><input type="checkbox" id="chk-walls-always" ${State.showWallsAlwaysInDM ? "checked" : ""} /></label>
-                <p class="phase-note">Ends that are close join by themselves. Hold Shift while you draw for a straight line.</p>
+                <p class="phase-note">Ends that are close join by themselves.<span class="desk-only"> Hold Shift while you draw for a straight line.</span></p>
                 ${State.map.isSample ? `<button type="button" class="btn" id="btn-seed-walls">Reset Sample Walls</button>` : ""}
                 <button type="button" class="btn btn-danger" id="btn-clear-walls">Delete All Walls and Doors</button>
               </div>
@@ -28432,7 +28458,7 @@
                   <button type="button" class="btn ${State.activeTool === "place-note" && EffectsManager._nextPlaceDmOnly ? "is-on" : ""}" id="btn-tool-place-dm-label" title="Only you see it. It can also be a link.">${State.activeTool === "place-note" && EffectsManager._nextPlaceDmOnly ? "Tap the Map" : "Only for Me"}</button>
                 </div>
                 <button type="button" class="btn" id="btn-quick-add-note">Put One in the Middle</button>
-                <p class="phase-note">Tap a note to pick it, tap a link to open it. Hold Shift to pick a link, hold Alt to change what a note says.</p>
+                <p class="phase-note">Tap a note to pick it, tap a link to open it.<span class="desk-only"> Hold Shift to pick a link, hold Alt to change what a note says.</span></p>
               </div>
               <div class="card join" data-pg="notes">
                 <div class="card-title" data-collapse-card="effects:notes-here"><span>On This Map</span><span class="card-note">${State.annotations.length}</span></div>

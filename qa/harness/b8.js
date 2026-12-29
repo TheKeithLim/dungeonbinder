@@ -180,7 +180,7 @@ const initCalls = async () => (await calls('cf_table_initiative')).map(c => c.ar
   const di1 = await dmInit(dm);
   const ic1 = await initCalls();
   const asks = ic1.flat().filter(x => x.state === 'ask').map(x => x.hero).sort().join(',');
-  L.check('B8-I1', 'Initiative', `"Roll for initiative (${pick})" adds the selected tokens only: monsters rolled, heroes waiting; CharForge heroes get "ask"; the panel click keeps the selection`, btnTxt === `Roll for initiative (${pick})` && di1.length === pick && di1.filter(e => ['Gob', 'Lurker'].includes(e.name)).every(e => Number.isInteger(e.init)) && di1.filter(e => !['Gob', 'Lurker'].includes(e.name)).every(e => e.init === null) && !di1.some(e => ['Shade', 'Goblin Boss'].includes(e.name)) && asks === 'h_brin,h_mira' && selAfter === pick, 'monsters rolled, heroes wait', `btn=${btnTxt} init=${JSON.stringify(di1.map(e => [e.name, e.init]))} asks=${asks} sel=${selAfter}`);
+  L.check('B8-I1', 'Initiative', `"Roll for Initiative (${pick})" adds the selected tokens only: monsters rolled, heroes waiting; CharForge heroes get "ask"; the panel click keeps the selection`, btnTxt === `Roll for Initiative (${pick})` && di1.length === pick && di1.filter(e => ['Gob', 'Lurker'].includes(e.name)).every(e => Number.isInteger(e.init)) && di1.filter(e => !['Gob', 'Lurker'].includes(e.name)).every(e => e.init === null) && !di1.some(e => ['Shade', 'Goblin Boss'].includes(e.name)) && asks === 'h_brin,h_mira' && selAfter === pick, 'monsters rolled, heroes wait', `btn=${btnTxt} init=${JSON.stringify(di1.map(e => [e.name, e.init]))} asks=${asks} sel=${selAfter}`);
   await wait(PG.p, 1500);
   const gi = await pInit(PG.p);
   const gChat = (await pChat(PG.p)).join(' | ');
