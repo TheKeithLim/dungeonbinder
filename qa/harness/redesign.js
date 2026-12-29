@@ -166,6 +166,33 @@ async function move(b) {
   await p.__ctx.close();
 }
 
+// ---------- N: Snap to Squares, in three places ----------
+async function snapping(b) {
+  for (const [name, opts, phone] of [['1280', {}, false], ['390', PHONE, true]]) {
+    const p = await fresh(b, opts); await keep(p); const r = {};
+    const all = () => p.evaluate(() => { const S = window.__T.State, m = document.getElementById('btn-toggle-snap'), c = (id) => { const e = document.getElementById(id); return e ? e.checked : null; }; return { on: S.grid.snapToGrid, more: m.getAttribute('aria-pressed') === 'true', word: m.querySelector('.on-off').textContent, walls: c('chk-snap-walls'), grid: c('chk-snap-grid'), tool: S.activeTool, line: document.getElementById('align-banner').classList.contains('visible') }; });
+    const agree = (v, on, tool = 'select') => v.on === on && v.more === on && v.word === (on ? 'On' : 'Off') && [v.walls, v.grid].every(x => x === null || x === on) && v.tool === tool && !v.line;
+    const box = (sel) => p.evaluate((sel) => { let e = document.querySelector(sel); e = e.closest('label') || e; const r = e.getBoundingClientRect(), at = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2); return { h: Math.round(r.height), w: Math.round(r.width), top: Math.round(r.top), bottom: Math.round(r.bottom), seen: Boolean(at) && (e.contains(at) || at.contains(e)) }; }, sel);
+    // More Tools: switches in place, More stays open
+    await p.click('#btn-toggle-snap'); r.more = await all(); r.moreBox = await box('#btn-toggle-snap'); r.words = await p.evaluate(() => [document.querySelector('#btn-toggle-snap small').textContent, document.getElementById('more-tools').hidden]); await L.shot(p, `rd-snap-more-${name}`);
+    // Walls and Doors shows it off; on again there
+    await openPage(p, 'walls'); if (phone) await wait(p, 400); r.wallsOpen = await all(); r.tools = await box('[data-draw-tool="draw-wall"]'); r.last = await box('[data-draw-tool="draw-invisible-wall"]'); r.done = await box('#page-foot button'); r.wallsBox = await box('#chk-snap-walls'); await L.shot(p, `rd-snap-walls-${name}`);
+    await p.click('#chk-snap-walls'); r.walls = await all();
+    // Line Up the Grid: off there, and More and Walls follow
+    await openPage(p, 'grid'); r.gridOpen = await all(); r.gridBox = await box('#chk-snap-grid'); await p.click('#chk-snap-grid'); r.grid = await all(); await p.click('#btn-start-align'); r.lining = await all(); await openPage(p, 'walls'); r.wallsAgain = await all();
+    const ok = agree(r.more, false) && agree(r.wallsOpen, false, 'draw-wall') && r.wallsOpen.walls === false && agree(r.walls, true, 'draw-wall') && agree(r.gridOpen, true) && r.gridOpen.grid === true && agree(r.grid, false) && r.wallsAgain.walls === false && r.lining.tool === 'align-grid' && r.lining.line;
+    chk(`RD-N1-${name}`, `At ${name}: Snap to Squares in More Tools, Walls and Doors and Line Up the Grid always agree, say On or Off, and neither change the tool nor start lining up the grid`, ok && r.words[0] === 'Tokens and walls follow the squares' && !r.words[1], r);
+    chk(`RD-N2-${name}`, `At ${name}: 44 px targets; the first wall tool and Done stay in sight on Walls and Doors${phone ? '' : ', with every tool and the switch'}`, [r.moreBox, r.wallsBox, r.gridBox].every(x => x.h >= 44) && r.tools.seen && r.done.seen && (phone || (r.last.seen && r.wallsBox.seen)), { more: r.moreBox, walls: r.wallsBox, grid: r.gridBox, tools: r.tools, last: r.last, done: r.done });
+    if (!phone) {
+      // A hero dragged a bit past a square: off, it stays there; on, it lands in the square
+      await p.click('[data-rail="move"]'); const drag = async () => { const t = await p.evaluate(() => { const T = window.__T, t = T.State.tokens.find(t => t.name === 'Isaura'); t.x = 270; t.y = 378; T.Renderer.draw(); return [t.x, t.y]; }); const a = await L.screenPos(p, ...t), z = await L.screenPos(p, 270 + 25, 378 + 130); await p.mouse.move(a.x, a.y); await p.mouse.down(); await p.mouse.move(z.x, z.y, { steps: 6 }); await p.mouse.up(); await wait(p, 200); return p.evaluate(() => { const t = window.__T.State.tokens.find(t => t.name === 'Isaura'); return [Math.round(t.x), Math.round(t.y)]; }); };
+      const off = await drag(); await p.click('#btn-toggle-snap'); await p.click('#btn-close-more'); const on = await drag(); await p.click('#btn-shortcuts-help'); const key = await p.evaluate(() => document.getElementById('shortcuts-modal').innerText.includes('Snap to Squares'));
+      chk('RD-N3', 'Off, a dragged hero stays where it is let go; on again, it lands in the square; Keyboard Keys says where the switch is', Math.abs(off[0] - 295) < 4 && Math.abs(off[1] - 508) < 4 && JSON.stringify(on) === '[270,486]' && key, { off, on, key });
+    }
+    if (p.__errs.length) chk(`RD-N-errs-${name}`, 'No page errors', false, p.__errs.slice(0, 3)); await p.__ctx.close();
+  }
+}
+
 // ---------- T: the fight ----------
 async function fight(b) {
   const p = await fresh(b); await keep(p);
@@ -259,6 +286,9 @@ async function players(b) {
   await dm.evaluate(() => { const T = window.__T, IT = T.InitiativeTracker; T.State.tokens.find(t => t.name === 'Ogre').hidden = true; IT.activeIndex = IT.entries.findIndex(e => e.name === 'Ogre'); IT.sync(); T.SyncManager.broadcastNow({ includeMap: false }); }); await wait(a, 900);
   const dmt = await a.evaluate(() => [document.getElementById('turn-banner').textContent, JSON.stringify(window.__T.InitiativeTracker.entries).includes('Ogre')]);
   chk('RD-P7', "The turn of a monster Players can't see reads as the DM's turn, not as waiting for rolls", /^The DM.s turn/.test(dmt[0]) && !dmt[1], dmt);
+  // Their Snap and Grid: only their own
+  await a.click('#btn-toggle-snap'); await a.click('#btn-toggle-grid'); await wait(a, 500); const own = { a: await a.evaluate(() => [window.__T.Coords.isSnapEnabled(), window.__T.State.grid.snapToGrid, ...['btn-toggle-snap', 'btn-toggle-grid'].map(i => document.querySelector(`#${i} .on-off`).textContent)]), dm: await dm.evaluate(() => [window.__T.State.grid.snapToGrid, document.querySelector('#btn-toggle-snap .on-off').textContent]) }; const gridWas = await a.evaluate(() => window.__T.State.grid.visible); await a.click('#btn-toggle-snap'); await a.click('#btn-toggle-grid'); await a.evaluate(() => window.__T.UI.toggleMore(false));
+  chk('RD-N4', "A Player's Snap to Squares and Grid say On or Off and leave the DM's alone", JSON.stringify(own) === JSON.stringify({ a: [false, true, 'Off', gridWas ? 'Off' : 'On'], dm: [true, 'On'] }), own);
   await a.click('[data-rail="me"]'); await wait(a, 200); const me = await a.evaluate(() => [document.getElementById('my-hero').innerText, [...document.querySelectorAll('#more-tools .more-item')].filter(x => x.getClientRects().length).map(x => x.querySelector('strong').textContent.trim())]); const au = await audit(a, true); await L.shot(a, 'rd-player-me-390');
   chk('RD-P3', 'My Hero holds the hero and every other tool a Player had; no DM tool among them', /24 of 24/.test(me[0]) && ['Measure', 'Draw and Mark', 'Spell Shapes', 'Fire, Ice and Webs', 'Notes', 'Plan a Route', 'Slide the Map', 'Fit Map', 'Grid', 'Snap to Squares', 'TV Mode', 'Full Screen', 'Keyboard Keys'].every(x => me[1].includes(x)) && !me[1].some(x => /Walls|Light and|Furniture|Change the Map|Line Up|New Map|Save|TV$|Guildbinder|Bring/.test(x)) && !au.small.length && !au.dim.length && !au.tiny.length, { me, au });
   // What players are sent: the same parts as before, plus the sample's number
@@ -295,7 +325,7 @@ async function windows(b) {
 
 (async () => {
   const b = await L.chromium.launch(); L.setPass('redesign');
-  const S = { C: controls, F: first, G: ready, S: sample, M: move, T: fight, L: looks, P: players, W: windows };
+  const S = { C: controls, F: first, G: ready, S: sample, M: move, N: snapping, T: fight, L: looks, P: players, W: windows };
   // Side by side, two at a time: each has its own browser context
   const q = Object.entries(S).filter(([k]) => !ONLY || ONLY.includes(k));
   await Promise.all([0, 1, 2].map(async () => { while (q.length) { const [k, f] = q.shift(); try { await f(b); } catch (e) { chk(`RD-${k}-crash`, 'Section ran to its end', false, String(e.message).slice(0, 500)); } } }));

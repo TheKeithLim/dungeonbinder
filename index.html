@@ -420,6 +420,7 @@
     .toggle-row { display: flex; align-items: center; gap: 10px; min-height: 44px; font-size: 17px; cursor: pointer; }
     .toggle-row > input { order: -1; }
     .toggle-row > span { flex: 1; }
+    .snap-row { padding: 0 14px; border-top: 1px solid var(--rule); }
     .kv-grid { display: grid; grid-template-columns: 1fr auto; gap: 6px 12px; font-size: 16px; }
     .kv-grid .k { color: var(--ink-2); }
     .kv-grid .v { text-align: right; font-weight: 600; }
@@ -470,6 +471,9 @@
     .more-item .ic { width: 25px; height: 25px; color: var(--green); }
     .more-item:hover, .more-item[aria-pressed="true"] { background: rgba(255, 253, 245, 0.75); box-shadow: 0 0 0 1px var(--edge); }
     .more-item[aria-disabled="true"] { opacity: 0.6; }
+    .more-item > span:nth-of-type(1) { min-width: 0; }
+    .on-off { flex: none; min-width: 44px; margin-left: auto; padding: 3px 8px; border-radius: 14px; box-shadow: inset 0 0 0 1px var(--ink-2); color: var(--ink); font-size: 16px; font-weight: 600; line-height: 1.25; text-align: center; }
+    .more-item[aria-pressed="true"] .on-off { background: var(--green); box-shadow: none; color: #fffdf5; }
 
     /* Maps on this table */
     .scenebar { position: absolute; left: 270px; top: calc(var(--topbar-h) + 6px); z-index: 60; width: 380px; max-width: calc(100vw - 24px); max-height: calc(100dvh - 100px); display: none; flex-direction: column; gap: 12px; padding: 14px 14px 16px; border-radius: 5px; box-shadow: var(--sheet-shadow); }
@@ -1114,14 +1118,14 @@
           <div><h3>The Map Itself</h3>
           <button type="button" class="more-item dm-only" data-go="map"><svg class="ic" aria-hidden="true"><use href="#i-map"/></svg><span><strong>Change the Map</strong><small>A picture, video or link</small></span></button>
           <button type="button" class="more-item dm-only" data-go="grid"><svg class="ic" aria-hidden="true"><use href="#i-grid"/></svg><span><strong>Line Up the Grid</strong><small>Match it to the squares</small></span></button>
+          <button type="button" class="more-item player-only" id="btn-toggle-grid" aria-pressed="true"><svg class="ic" aria-hidden="true"><use href="#i-grid"/></svg><span><strong>Grid</strong><small>Show or hide the squares, for you</small></span><span class="on-off" aria-hidden="true">On</span></button>
+          <button type="button" class="more-item" id="btn-toggle-snap" aria-pressed="true"><svg class="ic" aria-hidden="true"><use href="#i-magnet"/></svg><span><strong>Snap to Squares</strong><small>Heroes land in a square</small></span><span class="on-off" aria-hidden="true">On</span></button>
           <button type="button" class="more-item dm-only" data-go="route"><svg class="ic" aria-hidden="true"><use href="#i-route"/></svg><span><strong>Plan a Route</strong><small>Move around corners</small></span></button>
           <button type="button" class="more-item dm-only" data-go="newmap"><svg class="ic" aria-hidden="true"><use href="#i-plus"/></svg><span><strong>New Map</strong><small>Keep several ready</small></span></button>
           <button type="button" class="more-item dm-only phone-only" data-go="maps"><svg class="ic" aria-hidden="true"><use href="#i-map"/></svg><span><strong>Your Maps</strong><small>Switch, rename or close one</small></span></button>
           <button type="button" class="more-item" data-go="pan"><svg class="ic" aria-hidden="true"><use href="#i-hand"/></svg><span><strong>Slide the Map</strong><small>Drag without moving anyone</small></span></button>
           <button type="button" class="more-item phone-only" data-go="fit"><svg class="ic" aria-hidden="true"><use href="#i-full"/></svg><span><strong>Fit Map</strong><small>See all of it</small></span></button>
           <button type="button" class="more-item dm-only phone-only" data-go="undo"><svg class="ic" aria-hidden="true"><use href="#i-undo"/></svg><span><strong>Undo</strong><small>Take back the last change</small></span></button>
-          <button type="button" class="more-item player-only" id="btn-toggle-grid" aria-pressed="true"><svg class="ic" aria-hidden="true"><use href="#i-grid"/></svg><span><strong>Grid</strong><small>Show or hide the squares, for you</small></span></button>
-          <button type="button" class="more-item player-only" id="btn-toggle-snap" aria-pressed="true"><svg class="ic" aria-hidden="true"><use href="#i-magnet"/></svg><span><strong>Snap to Squares</strong><small>Heroes land in a square</small></span></button>
           </div>
           <div><h3>The Table</h3>
           <button type="button" class="more-item dm-only phone-only" data-go="home"><svg class="ic" aria-hidden="true"><use href="#i-me"/></svg><span><strong>Who's on the Map</strong><small>Heroes, monsters and first steps</small></span></button>
@@ -1316,7 +1320,7 @@
           <button type="button" class="btn" data-go="save">Save or Open</button>
         </div>
         <div class="card plain controls-hint" id="controls-hint" style="flex-direction:row">
-          <span>Drag a hero or monster to move it. Drag an empty spot with the right button, or hold <kbd>Space</kbd>, to slide the map. Hold <kbd>Ctrl</kbd> and click to point at something. While you drag someone, <kbd>Space</kbd> or a right click turns a corner. <kbd>Esc</kbd> cancels.</span>
+          <span>Drag a hero or monster to move it. Drag an empty spot with the right button, or hold <kbd>Space</kbd>, to slide the map. Hold <kbd>Ctrl</kbd> and click to point at something. While you drag someone, <kbd>Space</kbd> or a right click turns a corner. <kbd>Esc</kbd> cancels. To put tokens and walls anywhere, turn off Snap to Squares in More Tools.</span>
           <button type="button" class="controls-hint-close" id="btn-dismiss-controls-hint" title="Hide these tips" aria-label="Hide these tips">×</button>
         </div>
         <div class="card plain">
@@ -1425,6 +1429,7 @@
             <div class="shortcut-row"><span>Delete</span><span><kbd>Del</kbd></span></div>
             <div class="shortcut-row"><span>Move a little</span><span><kbd>arrows</kbd></span></div>
             <div class="shortcut-row"><span>Line Up the Grid</span><span><kbd>G</kbd></span></div>
+            <div class="shortcut-row"><span>Snap to Squares</span><span>in More Tools</span></div>
             <div class="shortcut-row"><span>Stop, let go</span><span><kbd>Esc</kbd></span></div>
           </div>
           <div class="shortcut-group">
@@ -24862,7 +24867,7 @@
             case "route": start("tokens", "home", "tap-path", { open: false }); break;
             case "pan": start("tokens", "home", "pan", { open: false }); break;
             case "map": start("map", "map", "select"); break;
-            case "grid": start("map", "grid", "align-grid"); break;
+            case "grid": start("map", "grid", "select"); break;   // its own button starts lining up
             case "help": case "save": start("tokens", "home", "select"); this.section = where; this.renderPage(); break;
             case "dice": this.toggleDiceChat("dice"); break;
             case "chat": this.toggleDiceChat("chat"); break;
@@ -25596,15 +25601,17 @@
         },
 
         syncTopbarLighting() {
-          const press = (id, on, name, words) => {
+          const press = (id, on, words) => {
             const b = document.getElementById(id);
             if (!b) return;
             b.setAttribute("aria-pressed", String(on));
             const sm = b.querySelector("small");
             if (sm) sm.textContent = words;
+            b.querySelector(".on-off").textContent = on ? "On" : "Off";
           };
-          press("btn-toggle-grid", this.isGridVisible(), "Grid", this.isGridVisible() ? "On, for you" : "Off, for you");
-          press("btn-toggle-snap", Coords.isSnapEnabled(), "Snap", Coords.isSnapEnabled() ? "On: heroes land in a square" : "Off: heroes land anywhere");
+          press("btn-toggle-grid", this.isGridVisible(), "Show or hide the squares, for you");
+          press("btn-toggle-snap", Coords.isSnapEnabled(), State.viewMode === "dm" ? "Tokens and walls follow the squares" : "Heroes land in a square, for you");
+          for (const id of ["chk-snap-grid", "chk-snap-walls"]) { const c = document.getElementById(id); if (c) c.checked = State.grid.snapToGrid; }
         },
 
         setAlignSquares(n) {
@@ -25640,8 +25647,6 @@
 
           const chkVis = document.getElementById("chk-grid-visible");
           if (chkVis) chkVis.checked = State.grid.visible;
-          const chkSnap = document.getElementById("chk-snap-grid");
-          if (chkSnap) chkSnap.checked = State.grid.snapToGrid;
 
           const cols = (State.map.width / s).toFixed(1).replace(/\.0$/, "");
           const rows = (State.map.height / s).toFixed(1).replace(/\.0$/, "");
@@ -26501,7 +26506,7 @@
                   ${[1, 2, 3, 4, 5].map((n) => `<button type="button" class="seg-btn ${State.alignTool.squares === n ? "active" : ""}" data-sq="${n}">${n}</button>`).join("")}
                 </div>
                 <label class="toggle-row"><span>Show the squares</span><input type="checkbox" id="chk-grid-visible" ${State.grid.visible ? "checked" : ""} /></label>
-                <label class="toggle-row"><span>Tokens and walls snap to the squares</span><input type="checkbox" id="chk-snap-grid" ${State.grid.snapToGrid ? "checked" : ""} /></label>
+                <label class="toggle-row"><span>Snap to Squares</span><input type="checkbox" id="chk-snap-grid" ${State.grid.snapToGrid ? "checked" : ""} /></label>
                 <label class="toggle-row"><span>Light up the square under my pointer</span><input type="checkbox" id="chk-hover-cell" ${State.grid.showHoverCell ? "checked" : ""} /></label>
               </div>
               <div class="card join" data-pg="grid">
@@ -27724,6 +27729,7 @@
                   <button type="button" class="obs-tool-btn ${State.activeTool === tool ? "active" : ""}" data-draw-tool="${tool}" aria-pressed="${State.activeTool === tool}" title="${name} (${key})">
                     <svg aria-hidden="true"><use href="#w-${pic}"/></svg><span><strong>${name}</strong><small>${what}</small></span>
                   </button>`).join("")}
+                <label class="toggle-row snap-row"><span>Snap to Squares</span><input type="checkbox" id="chk-snap-walls" ${State.grid.snapToGrid ? "checked" : ""} /></label>
               </div>
 
               <div class="card join${this.collapsedCards["walls-doors"] ? " collapsed" : ""}">
@@ -27930,6 +27936,7 @@
               undoTraceBtn.addEventListener("click", () => AutoWallTracer.undoLastTrace());
             }
 
+            document.getElementById("chk-snap-walls").addEventListener("change", (e) => this.toggleSnapEnabled(e.target.checked));
             document.getElementById("chk-wall-collision").addEventListener("change", (e) => {
               State.enforceWallCollision = e.target.checked;
               UI.showToast(`${State.enforceWallCollision ? "Walls stop your own moves" : "You can move through walls"}`);

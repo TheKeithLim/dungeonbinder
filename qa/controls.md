@@ -83,7 +83,7 @@ On the page for the DM; on the map for Players, on phones and while the page is 
 | Dice | Roll Dice; opens Dice and Chat | `btn-toggle-dice` |
 | Init | Start a Fight. While one runs: End the Fight (asks first), and the strip at the top opens the whole order. Players: Turn Order | `btn-toggle-init`, `btn-end-fight` |
 | Grid | DM: Line Up the Grid, "Show the squares". Players: More | `chk-grid-visible`, `btn-toggle-grid` |
-| Snap | DM: Line Up the Grid, "Tokens and walls snap to the squares". Players: More | `chk-snap-grid`, `btn-toggle-snap` |
+| Snap | More: Snap to Squares, for the DM and for Players (a Player's is only their own). The DM's is also on Walls and Doors and in Line Up the Grid; all three are one setting | `btn-toggle-snap`, `chk-snap-walls`, `chk-snap-grid` |
 | − and +, Fit | The same (phone: pinch, and More: Fit Map) | `btn-zoom-out`, `btn-zoom-in`, `btn-fit-map` |
 | 100% | Measure page, and Change the Map, Zoom | `zoom-readout`, `insp-100-btn`, `insp-fit-btn` |
 | Fold the bar | The same small arrow | `btn-dock-fold` |

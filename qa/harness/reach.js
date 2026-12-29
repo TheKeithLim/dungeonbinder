@@ -3,7 +3,7 @@
 // before the action it opens whatever the control now sits in, by pressing the app's own buttons.
 const ALIAS = {
   '#btn-share-menu': '#btn-more',
-  '#btn-toggle-grid': '#chk-grid-visible', '#btn-toggle-snap': '#chk-snap-grid',
+  '#btn-toggle-grid': '#chk-grid-visible',
   '[data-layer="map"]': 'go:map', '[data-layer="tokens"]': '[data-rail="move"]', '[data-layer="walls"]': 'go:walls', '[data-layer="fog"]': 'go:light', '[data-layer="effects"]': 'go:furniture',
   '[data-tool="select"]': '[data-rail="move"]', '[data-tool="ruler"]': 'go:measure', '[data-tool="draw"]': 'go:draw', '[data-tool="ping"]': 'go:point', '[data-tool="aoe"]': 'go:shapes',
   '[data-tool="terrain"]': 'go:ground', '[data-tool="annotate"]': 'go:notes', '[data-tool="tap-path"]': 'go:route', '[data-tool="pan"]': 'go:pan', '[data-tool="align-grid"]': 'go:grid'
@@ -28,8 +28,8 @@ function nextStep(sel) {
   const page = document.getElementById('rightbar').dataset.page;
   if (!el) {
     if (!dm) return null;
-    const by = [[/^#(btn-upload-map|inp-map-url|btn-load-map-url|insp-|btn-rotate|btn-toggle-video|btn-dismiss-url)/, 'map'], [/^#(btn-start-align|num-cell|rng-cell|num-off|rng-off|chk-grid|chk-snap|chk-hover|btn-reset-grid|inp-grid)/, 'grid'],
-      [/draw-tool|btn-auto-trace|btn-import-uvtt|btn-clear-walls|btn-seed-walls|chk-wall|btn-obs/, 'walls'], [/^#(btn-light-|btn-fog|btn-reset-fog|btn-place-light|chk-los|rng-fog|sel-light|btn-select-light)|data-fog-shape/, 'light'],
+    const by = [[/^#(btn-upload-map|inp-map-url|btn-load-map-url|insp-|btn-rotate|btn-toggle-video|btn-dismiss-url)/, 'map'], [/^#(btn-start-align|num-cell|rng-cell|num-off|rng-off|chk-grid|chk-snap-grid|chk-hover|btn-reset-grid|inp-grid)/, 'grid'],
+      [/draw-tool|btn-auto-trace|btn-import-uvtt|btn-clear-walls|btn-seed-walls|chk-wall|chk-snap-walls|btn-obs/, 'walls'], [/^#(btn-light-|btn-fog|btn-reset-fog|btn-place-light|chk-los|rng-fog|sel-light|btn-select-light)|data-fog-shape/, 'light'],
       [/btn-add-(player|monster|custom)|bestiary|mset|btn-copy-party|btn-paste/, 'add']].find(([r]) => r.test(sel));
     if (!by) return null;
     if (by[1] === 'add') return '[data-rail="add"]';
