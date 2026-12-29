@@ -7579,6 +7579,8 @@
         brightLightCanvas: null,
         dimLightCanvas: null,
         lightTintCanvas: null,
+        playerVeilCanvas: null,
+        _playerVeilAt: -1,
         playerLoSCanvas: null,
         darkvisionLoSCanvas: null,
         activeColorCanvas: null,
@@ -7644,6 +7646,8 @@
           this.brightLightCanvas = this.makeCanvas(W, H);
           this.dimLightCanvas = this.makeCanvas(W, H);
           this.lightTintCanvas = this.makeCanvas(W, H);
+          this.playerVeilCanvas = this.makeCanvas(W, H);
+          this._playerVeilAt = -1;
           this.playerLoSCanvas = this.makeCanvas(W, H);
           this.darkvisionLoSCanvas = this.makeCanvas(W, H);
           this.activeColorCanvas = this.makeCanvas(W, H);
@@ -8321,7 +8325,6 @@
           }
 
           // 7. Compose semi-transparent DM Fog Overlay (DM sees entire map + exact player visibility status)
-          const tCtx2 = this.tempCanvas._ctx;
           const dmCtx = this.dmFogOverlayCanvas._ctx;
           this.clearCanvas(this.dmFogOverlayCanvas);
           dmCtx.save();
@@ -8347,17 +8350,11 @@
           dmCtx.globalAlpha = 1.0;
           dmCtx.drawImage(this.activeColorCanvas, 0, 0);
 
-          // Highlight Darkvision band in DM view with a subtle cool silver-blue veil
-          if (isDarkness) {
+          // How dark it is, whoever looks: lighter in dim light than in the dark, none in bright light
+          if (usesLights) {
+            this.drawVeil(this.tempCanvas, 0.38, 0.62);   // a touch lighter where someone has darkvision
             dmCtx.globalCompositeOperation = "source-over";
-            dmCtx.globalAlpha = 0.22;
-            this.clearCanvas(this.tempCanvas);
-            tCtx2.save();
-            tCtx2.fillStyle = "#94a3b8";
-            tCtx2.fillRect(0, 0, W, H);
-            tCtx2.globalCompositeOperation = "destination-in";
-            tCtx2.drawImage(this.activeDarkvisionCanvas, 0, 0);
-            tCtx2.restore();
+            dmCtx.globalAlpha = 1;
             dmCtx.drawImage(this.tempCanvas, 0, 0);
           }
 
@@ -8485,6 +8482,26 @@
           }
         },
 
+        // A cool dark veil over all that isn't in bright light. Only color: who sees what is worked out from the light
+        // and vision canvases, which this reads and never changes. `clear` canvases have no veil.
+        drawVeil(target, dim, dark, clear = []) {
+          const inDark = State.lighting.globalMode === "darkness", g = target._ctx;
+          this.clearCanvas(target);
+          g.save();
+          g.fillStyle = `rgba(9, 13, 24, ${inDark ? dark : dim})`;
+          g.fillRect(0, 0, this.width, this.height);
+          g.globalCompositeOperation = "destination-out";
+          if (inDark && dark > dim) {
+            g.globalAlpha = 1 - dim / dark;
+            if (this.hasActiveDim) g.drawImage(this.dimLightCanvas, 0, 0);
+            g.globalAlpha = 0.08;
+            if (this.hasActiveDarkvision) g.drawImage(this.activeDarkvisionCanvas, 0, 0);
+            g.globalAlpha = 1;
+          }
+          for (const c of [this.brightLightCanvas, ...clear]) g.drawImage(c, 0, 0);
+          g.restore();
+        },
+
         // Fast per-frame Player POV compositor (supports both static images AND live animated <video> maps!)
         composePlayerFrame() {
           if (!this.playerCompositeCanvas || !State.map.image) return;
@@ -8528,7 +8545,7 @@
               MapManager.drawMapMedia(tCtx2, W, H);
               tCtx2.filter = "none";
             }
-            tCtx2.fillStyle = "rgba(12, 16, 26, 0.25)";
+            tCtx2.fillStyle = "rgba(9, 13, 24, 0.52)";
             tCtx2.fillRect(0, 0, W, H);
             tCtx2.globalCompositeOperation = "destination-in";
             tCtx2.drawImage(this.activeDarkvisionCanvas, 0, 0);
@@ -8556,11 +8573,21 @@
           tCtx2.globalCompositeOperation = "source-over";
           MapManager.drawMapMedia(tCtx2, W, H);
           if (usesLights) {
-            // Soften dynamic lit brightness by ~20% overall while applying non-additive light tint
+            // Light brings the map back to about its bright look, a little warmer, never above it
             tCtx2.fillStyle = "rgba(6, 8, 14, 0.12)";
             tCtx2.fillRect(0, 0, W, H);
             tCtx2.globalCompositeOperation = "lighter";
+            tCtx2.globalAlpha = 0.35;
             tCtx2.drawImage(this.lightTintCanvas, 0, 0);
+            tCtx2.globalAlpha = 1;
+            tCtx2.globalCompositeOperation = "source-over";
+            // The veil is made once per change of light or vision, not per frame of a moving map. What the DM revealed
+            // by hand, and what someone sees inside Magical Darkness, stays clear.
+            if (this._playerVeilAt !== this.fogVersion) {
+              this.drawVeil(this.playerVeilCanvas, 0.32, 0.32, [this.dmRevealCanvas, this.exemptDarknessCanvas]);
+              this._playerVeilAt = this.fogVersion;
+            }
+            tCtx2.drawImage(this.playerVeilCanvas, 0, 0);
           }
           tCtx2.globalCompositeOperation = "destination-in";
           tCtx2.drawImage(this.activeColorCanvas, 0, 0);
@@ -19177,7 +19204,10 @@
               MapManager.drawMapMedia(ctx, State.map.width, State.map.height);
               if (State.lighting.enabled && (State.lighting.globalMode === "darkness" || State.lighting.globalMode === "dim") && FogEngine.lightTintCanvas) {
                 ctx.save();
+                ctx.fillStyle = "rgba(6, 8, 14, 0.12)";
+                ctx.fillRect(0, 0, State.map.width, State.map.height);
                 ctx.globalCompositeOperation = "lighter";
+                ctx.globalAlpha = 0.35;
                 ctx.drawImage(FogEngine.lightTintCanvas, 0, 0, State.map.width, State.map.height);
                 ctx.restore();
               }
