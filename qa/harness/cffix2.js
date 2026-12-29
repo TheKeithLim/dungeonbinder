@@ -9,7 +9,7 @@ async function openPage(ctx) {
   const p = await ctx.newPage(); p.__errs = []; p.on('pageerror', e => p.__errs.push(e.message));
   await p.goto(BASE); await p.waitForFunction(() => window.__T && window.__T.State); await p.waitForTimeout(600);
   const t = await p.evaluate(() => { const m = document.getElementById('prompt-modal'); return m && m.classList.contains('visible') ? document.getElementById('prompt-modal-title').textContent : ''; });
-  if (/Restore Last Session/.test(t)) { await p.click('#btn-prompt-cancel'); await p.waitForTimeout(150); }
+  if (/Restore Last Session|Carry On from/.test(t)) { await p.click('#btn-prompt-cancel'); await p.waitForTimeout(150); }
   return p;
 }
 const tok = (p, id) => p.evaluate((id) => { const t = window.__T.State.tokens.find(t => t.cfHero === id); return t ? { hp: t.hp, max: t.maxHp, dv: t.darkvisionFt, name: t.name } : null; }, id);
@@ -76,7 +76,7 @@ const panelText = (p) => p.evaluate(() => (document.getElementById('cf-room-pane
   await dm.evaluate(() => window.__T.AutosaveManager.saveNow());
   await dm.reload(); await dm.waitForFunction(() => window.__T && window.__T.State); await dm.waitForTimeout(700);
   const t7 = await dm.evaluate(() => { const m = document.getElementById('prompt-modal'); return m && m.classList.contains('visible') ? document.getElementById('prompt-modal-title').textContent : ''; });
-  if (/Restore Last Session/.test(t7)) { await dm.click('#btn-prompt-confirm'); await dm.waitForTimeout(800); }
+  if (/Restore Last Session|Carry On from/.test(t7)) { await dm.click('#btn-prompt-confirm'); await dm.waitForTimeout(800); }
   await dm.evaluate(() => window.__T.OnlineRoom.openModal('host')); await dm.waitForTimeout(3500);
   const hasNew = !!(await dm.$('#cf-create-table'));
   const st7 = await dm.evaluate(() => window.__T.CharForge.status);

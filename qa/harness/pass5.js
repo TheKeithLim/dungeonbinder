@@ -120,7 +120,7 @@ const L = require('./lib.js'); const { check, setPass, open, shot } = L; const F
   { const s = await L.screenPos(pl, dmFx.x, dmFx.y); await pl.mouse.click(s.x, s.y); await pl.waitForTimeout(500); }
   const dmStill = await T((id) => !!window.__T.EffectsManager.getEffectById(id), dmFx.id);
   const plToast = await pl.evaluate(() => window.__toasts.join(' | '));
-  check('P5-16', 'Ground effects', 'Player in Erase mode clicks a DM effect', dmStill && /only remove terrain you placed/i.test(plToast), 'DM effect stays; "You can only remove terrain you placed"', `stays=${dmStill}; toast=${plToast}`, { severity: 'High', source: 'UI text' });
+  check('P5-16', 'Ground effects', 'Player in Erase mode clicks a DM effect', dmStill && /only take away what you placed/i.test(plToast), 'DM effect stays; "You can only take away what you placed"', `stays=${dmStill}; toast=${plToast}`, { severity: 'High', source: 'UI text' });
   await pl.evaluate(() => { window.__T.EffectsManager.terrainToolMode = 'place'; });
   { const s = await L.screenPos(pl, c(12), c(3)); await pl.mouse.click(s.x, s.y); await pl.waitForTimeout(700); }
   const plFx = await T(() => window.__T.State.groundEffects.filter(f => f.author === 'player').map(f => ({ id: f.id, x: f.x, y: f.y })));
@@ -304,8 +304,8 @@ const L = require('./lib.js'); const { check, setPass, open, shot } = L; const F
   let firstId = null; for (let i = 0; i < 18; i++) { const o = { x: c(1 + (i % 9) * 2), y: c(2 + Math.floor(i / 9) * 4) }; await drag(o, { x: o.x + 3, y: o.y + 3 }, { steps: 2 }); if (i === 0) firstId = await T(() => window.__T.AoEManager.templates[0]?.id); }
   const cap = await T(() => window.__T.AoEManager.templates.length);
   const capFirst = await T(() => window.__T.AoEManager.templates[0]?.id);
-  const capToast = await T(() => (window.__toasts || []).filter(t => /AoE limit reached/.test(t)).length);
-  check('P5-43', 'AoE', '18 templates placed: blocked at 16 with a toast, oldest kept', cap === 16 && capToast >= 1 && !!firstId && capFirst === firstId, '16; "AoE limit reached" toast; first template kept', `${cap}; toasts=${capToast}; first kept=${capFirst === firstId}`, { severity: 'Low', source: 'Decision (block at the limit)' });
+  const capToast = await T(() => (window.__toasts || []).filter(t => /the most there can be/.test(t)).length);
+  check('P5-43', 'AoE', '18 templates placed: blocked at 16 with a toast, oldest kept', cap === 16 && capToast >= 1 && !!firstId && capFirst === firstId, '16; "the most there can be" toast; first template kept', `${cap}; toasts=${capToast}; first kept=${capFirst === firstId}`, { severity: 'Low', source: 'Decision (block at the limit)' });
   // Esc cancels a draft mid-drag
   { const a = await sp(c(17), c(11)); await pg.mouse.move(a.x, a.y); await pg.mouse.down(); await pg.mouse.move(a.x + 60, a.y + 30); await pg.keyboard.press('Escape'); await pg.mouse.up(); await pg.waitForTimeout(200); }
   const esc = await T(() => ({ n: window.__T.AoEManager.templates.length, draft: !!window.__T.AoEManager.draft }));

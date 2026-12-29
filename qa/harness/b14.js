@@ -24,7 +24,7 @@ async function openPage(ctx, hash = '', label = 'page', { base = BASE, restore =
   await p.addInitScript(() => { window.open = () => null; });
   await p.goto(base + hash); await p.waitForFunction(() => window.__T && window.__T.State); await wait(p, 700);
   const t = await p.evaluate(() => { const m = document.getElementById('prompt-modal'); return m && m.classList.contains('visible') ? document.getElementById('prompt-modal-title').textContent : ''; });
-  if (/Restore Last Session/.test(t)) { await p.click(restore ? '#btn-prompt-confirm' : '#btn-prompt-cancel'); await wait(p, 1000); }
+  if (/Restore Last Session|Carry On from/.test(t)) { await p.click(restore ? '#btn-prompt-confirm' : '#btn-prompt-cancel'); await wait(p, 1000); }
   return p;
 }
 // The DM prepares a scene with its own door, wall and monster
@@ -212,9 +212,9 @@ async function sectionM(b) {
   const dark = near(await tokOf(dm, W), 175, 735) && !(await room(dm)).obs.find(o => o.type === 'door').open; await lit(false);
   await dm.evaluate(() => { delete window.__T.SceneManager.scenes.find(s => s.waitingRoom).waitingRoom; });
   const plainRoom = () => dm.evaluate(([d, w]) => { const T = window.__T; const sn = T.SceneManager.getLiveScene().snapshot; const t = sn.tokens.find(t => t.id === w); return [t.x, t.y, sn.obstacles.find(o => o.id === d).open]; }, [doorId, ids[W]]);
-  const p0 = await plainRoom(); const n0 = await count(A, 'preparing another scene');
-  await send(A, { kind: 'move-token', tokenId: ids[W], x: 105, y: 735 }); await wait(dm, 400); const n1 = await count(A, 'preparing another scene');
-  await send(A, { kind: 'toggle-portal', obstacleId: doorId, open: true }); await wait(dm, 400); const n2 = await count(A, 'preparing another scene');
+  const p0 = await plainRoom(); const n0 = await count(A, 'preparing another map');
+  await send(A, { kind: 'move-token', tokenId: ids[W], x: 105, y: 735 }); await wait(dm, 400); const n1 = await count(A, 'preparing another map');
+  await send(A, { kind: 'toggle-portal', obstacleId: doorId, open: true }); await wait(dm, 400); const n2 = await count(A, 'preparing another map');
   chk('B14-M5', 'With lighting on nothing moves or opens; an ordinary live scene still answers a move and a door with the notice', dark && JSON.stringify(await plainRoom()) === JSON.stringify(p0) && n1 === n0 + 1 && n2 === n1 + 1, { dark, p0, n: [n0, n1, n2] });
   await dm.evaluate(() => { window.__T.SceneManager.getLiveScene().waitingRoom = true; });
   // Players act in the very moment the DM switches onto the live room: nothing of the scene being left goes out
@@ -322,7 +322,7 @@ async function sectionT(b) {
 const readyBox = (dm) => dm.evaluate(() => {
   const e = document.getElementById('wr-ready'); if (!e || !e.offsetParent) return null;
   const a = e.getBoundingClientRect(), s = document.getElementById('btn-send-scene-live').getBoundingClientRect(), n = document.getElementById('wr-ready-n').getBoundingClientRect();
-  const bar = document.getElementById('scenebar').getBoundingClientRect();
+  const bar = (e.closest('#prep-bar') || document.getElementById('scenebar')).getBoundingClientRect();
   return { text: e.innerText.replace(/\s+/g, ' ').trim(), full: e.title, inView: a.left >= 0 && a.right <= innerWidth && n.width > 0 && a.top >= bar.top - 1 && a.bottom <= bar.bottom + 1, clear: s.width === 0 || a.right <= s.left + 1 || a.left >= s.right - 1, sendIn: s.width === 0 || s.right <= innerWidth };
 });
 const pressReady = async (p) => { await p.click('#btn-tavern-ready', { timeout: 1500 }).catch(() => {}); await wait(p, 700); };
@@ -456,11 +456,12 @@ async function sectionD(b) {
   await L.shot(dm, 'b14b-map-player-1440'); await dm.click('#btn-view-dm'); await wait(dm, 500);
   chk('B14-D1', 'A locked door, clear window or shutter looks exactly like an unlocked one, at four angles: joined player, Co-DM, pop-out, TV Mode, Player View, also when the DM opened it', Object.values(same).every(n => n === 0), same);
   chk('B14-D2', 'Shut doors carry a brass ring and shut windows silver pulls, in every player view', Object.values(looks).every(([d, w, s]) => d.brass > 15 && w.silver > 8 && s.silver > 8), looks);
-  // The DM's drawing against the build before the change
-  const ocx = await L.newContext(b, { plainStart: true, viewport: { width: 1440, height: 900 } }); const old = await openPage(ocx, '', 'old DM', { base: OLD }); await setPortals(old); await setPortals(dm); await wait(dm, 400);
-  const views = {}; for (const [k, set] of [['warm-up', { open: true }], ['shut', {}], ['locked', { locked: true }], ['open', { open: true }], ['secret', { secret: true }]]) { const u = []; for (const p of [old, dm]) { await p.evaluate((set) => { const T = window.__T; T.State.obstacles.forEach(o => Object.assign(o, { open: false, locked: false, secret: false }, set)); T.State.tokens[0].color = '#3fb97c'; T.FogEngine.markDirty(true); T.FogEngine.recompute(); }, set); u.push(await canvasUrl(p)); } views[k] = u[0] === u[1]; } delete views['warm-up'];   // all open once, so both pages remember the same parts of the map
-  chk('B14-D3', "The DM's drawing is pixel for pixel what it was: shut, locked, open and secret; a locked one is still marked there", Object.values(views).every(Boolean) && dmLock > 200 && dmBefore.length > 1000, { views, dmLock });
-  await ocx.close(); await setPortals(dm); await dm.evaluate(() => window.__T.SyncManager.broadcastNow({ includeMap: true })); await wait(tv, 900);
+  // The DM's own drawing: since the redesign the DM sees the same ring and pulls on shut ones, and a mark of its own
+  // for locked, secret and open ones
+  await setPortals(dm); await wait(dm, 400);
+  const views = {}, marks = {}; for (const [k, set] of [['warm-up', { open: true }], ['shut', {}], ['locked', { locked: true }], ['open', { open: true }], ['secret', { secret: true }]]) { await dm.evaluate((set) => { const T = window.__T; T.State.obstacles.forEach(o => Object.assign(o, { open: false, locked: false, secret: false }, set)); T.FogEngine.markDirty(true); T.FogEngine.recompute(); }, set); views[k] = await canvasUrl(dm); if (k === 'shut') marks.shut = [await px(dm, 210, 140, 9), await px(dm, 210, 350, 9), await px(dm, 210, 560, 9)]; } delete views['warm-up'];
+  chk('B14-D3', "The DM's drawing tells shut, locked, open and secret ones apart; shut ones carry the ring and the pulls there too", new Set(Object.values(views)).size === 4 && marks.shut[0].brass > 15 && marks.shut[1].silver > 8 && marks.shut[2].silver > 8 && dmLock > 200 && dmBefore.length > 1000, { different: new Set(Object.values(views)).size, marks, dmLock });
+  await setPortals(dm); await dm.evaluate(() => window.__T.SyncManager.broadcastNow({ includeMap: true })); await wait(tv, 900);
   // Hidden ones stay hidden, remembered ones stay faded with their mark, open ones keep the round marker
   const vis = await tv.evaluate(() => {
     const T = window.__T, c = document.getElementById('vtt-canvas'), g = c.getContext('2d'); T.Viewport.fitToMap(); const o = T.State.obstacles.find(x => x.id === 'door_0'); const real = T.FogEngine.getPortalVisibility; const s = T.Coords.worldToScreen(210, 140), k = c.width / T.Viewport.width;
@@ -518,7 +519,7 @@ async function sectionK(b) {
         T.Viewport.fitToMap(); R.draw(); const invZ = 1 / T.State.camera.zoom; const ticks = R._ticks || []; const bad = []; const hit = (c, x, y, w, h) => Math.hypot(Math.max(x - c.x, 0, c.x - x - w), Math.max(y - c.y, 0, c.y - y - h)) < c.r - 0.6;
         for (const c of ticks) {
           const tok = T.State.tokens.find(t => t.id === c.id); if (!tok) continue; if (Math.abs(c.x - tok.x) + c.r > 35.6 || Math.abs(c.y - tok.y) + c.r > 35.6) bad.push([tok.name, 'outside its square']);
-          const g = document.getElementById('vtt-canvas').getContext('2d'); g.save(); g.setTransform(1, 0, 0, 1, 0, 0); g.font = `700 ${Math.max(10, 30.8 * 0.72)}px -apple-system, BlinkMacSystemFont, Segoe UI, sans-serif`; const w = g.measureText(tok.label).width; g.restore(); if (hit(c, tok.x - w / 2, tok.y - 8, w, 17)) bad.push([tok.name, 'initials']);
+          const g = document.getElementById('vtt-canvas').getContext('2d'); g.save(); g.setTransform(1, 0, 0, 1, 0, 0); g.font = `700 ${Math.max(10, 30.8 * 0.72)}px "Barlow Semi Condensed", "Arial Narrow", Arial, sans-serif`; const w = g.measureText(tok.label).width; g.restore(); if (hit(c, tok.x - w / 2, tok.y - 8, w, 17)) bad.push([tok.name, 'initials']);
           for (const t of T.State.tokens) { const bw = Math.max(54.6, 36 * invZ), bh = Math.max(5 * invZ, Math.min(8 * invZ, 7.7)); if (hit(c, t.x - bw / 2, t.y - 30.8 - bh - 5 * invZ, bw, bh)) bad.push([tok.name, 'health bar of ' + t.name]); for (const q of R.statusSpots(t, t.x, t.y)) if (Math.hypot(q.x - c.x, q.y - c.y) < c.r + q.r - 0.6) bad.push([tok.name, 'condition of ' + t.name]); }
         }
         return { n: ticks.length, bad, px: ticks[0] ? Math.round(ticks[0].r * 2 * T.State.camera.zoom * 10) / 10 : 0 };

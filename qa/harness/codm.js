@@ -7,7 +7,7 @@ const ctl = async (name, body = {}) => (await fetch(`${CF}/__ctl/${name}`, { met
 const CODE = 'CODM-4821-K7QM';
 async function dismiss(p, restore) {
   const t = await p.evaluate(() => { const m = document.getElementById('prompt-modal'); return m && m.classList.contains('visible') ? document.getElementById('prompt-modal-title').textContent : ''; });
-  if (/Restore Last Session/.test(t)) { await p.click(restore ? '#btn-prompt-confirm' : '#btn-prompt-cancel'); await p.waitForTimeout(800); }
+  if (/Restore Last Session|Carry On from/.test(t)) { await p.click(restore ? '#btn-prompt-confirm' : '#btn-prompt-cancel'); await p.waitForTimeout(800); }
 }
 async function openPage(ctx, hash = '', label = 'page') {
   const p = await ctx.newPage(); p.__errs = [];
@@ -176,7 +176,7 @@ async function removeByClick(dm, num) {
   await A.click('#qbar-status-btn'); await wait(A, 300); await A.click('[data-qbar-status="Poisoned"]'); await wait(dm, 900);
   await send(A, { kind: 'codm-delete', tokenId: hero0.id }); await wait(dm, 700);
   const h7 = await tok(dm, 'Aldric (Fighter)');
-  L.check('CD-7', 'Hero', 'Co-DM on a hero: shows its HP, damage 5 and Poisoned apply, no Delete button, a forged delete is refused', pickH && !delVis && hpText === `${hero0.hp}/${hero0.maxHp}` && h7 && h7.hp === hero0.hp - 5 && /Poisoned/.test(h7.st), 'applied, not deleted', `pick=${pickH} del=${delVis} hpText=${hpText} hero=${JSON.stringify(h7)}`);
+  L.check('CD-7', 'Hero', 'Co-DM on a hero: shows its HP, damage 5 and Poisoned apply, no Delete button, a forged delete is refused', pickH && !delVis && hpText === `${hero0.hp} of ${hero0.maxHp}` && h7 && h7.hp === hero0.hp - 5 && /Poisoned/.test(h7.st), 'applied, not deleted', `pick=${pickH} del=${delVis} hpText=${hpText} hero=${JSON.stringify(h7)}`);
 
   // CD-8 delete Gob (asks first) then the DM's Undo restores it with its initiative entry
   await centreOn(A, 'Gob'); await wait(A, 300);
@@ -269,7 +269,7 @@ async function removeByClick(dm, num) {
   const snap13 = await dm.evaluate((ids) => { const T = window.__T; const s = T.SceneManager.getLiveScene().snapshot.tokens; const g = s.find(t => t.id === ids[0]); const h = s.find(t => t.id === ids[1]); return { g: g ? { x: Math.round(g.x), hp: g.hp } : null, h: h ? h.hp : null, prepHas: T.State.tokens.some(t => t.id === ids[0]) }; }, [gLive.id, heroLive.id]);
   await wait(B, 900);
   const bHero13 = await tok(B, 'Aldric (Fighter)');
-  L.check('CD-13', 'Prep', 'DM prepares another scene: monster move, damage and delete refused with the prep notice; hero damage applies to the live scene and reaches players', snap13.g && snap13.g.x === gLive.x && snap13.g.hp === gLive.hp && snap13.h === heroLive.hp - 2 && !snap13.prepHas && bHero13 && bHero13.hp === heroLive.hp - 2 && toasts.some(t => /preparing another scene/.test(t)), 'refused / applied', `${JSON.stringify(snap13)} B hero=${bHero13 && bHero13.hp} toasts=${toasts.join('|')}`);
+  L.check('CD-13', 'Prep', 'DM prepares another scene: monster move, damage and delete refused with the prep notice; hero damage applies to the live scene and reaches players', snap13.g && snap13.g.x === gLive.x && snap13.g.hp === gLive.hp && snap13.h === heroLive.hp - 2 && !snap13.prepHas && bHero13 && bHero13.hp === heroLive.hp - 2 && toasts.some(t => /preparing another map/.test(t)), 'refused / applied', `${JSON.stringify(snap13)} B hero=${bHero13 && bHero13.hp} toasts=${toasts.join('|')}`);
   await dm.evaluate(async () => { const T = window.__T; const live = T.SceneManager.getLiveScene(); await T.SceneManager.switchToScene(live.id); }).catch(() => {});
   await wait(dm, 1200);
 

@@ -6,7 +6,7 @@ const CODE = 'SELX-4821-K7QM';
 const wait = (p, ms = 900) => p.waitForTimeout(ms);
 async function dismiss(p) {
   const t = await p.evaluate(() => { const m = document.getElementById('prompt-modal'); return m && m.classList.contains('visible') ? document.getElementById('prompt-modal-title').textContent : ''; });
-  if (/Restore Last Session/.test(t)) { await p.click('#btn-prompt-cancel'); await wait(p, 800); }
+  if (/Restore Last Session|Carry On from/.test(t)) { await p.click('#btn-prompt-cancel'); await wait(p, 800); }
 }
 async function openPage(ctx, hash = '', label = 'page') {
   const p = await ctx.newPage(); p.__errs = [];
@@ -62,7 +62,7 @@ async function dmTouch(b, w, h, tag) {
   await wait(p, 3200);
   await t.drag(bx.x0, bx.y0, bx.x0 + 60, bx.y0 + 30); await wait(p, 300);
   const hint2 = await toast(p);
-  L.check(`SEL-${tag}2`, 'Touch pan', `${w}px: a one-finger drag on empty map moves the map, keeps the selection, and shows "Double-tap and drag to select tokens" only the first time`, (c1.x !== c0.x || c1.y !== c0.y) && sel2.length === 2 && /Double-tap and drag to select tokens/.test(hint1) && !/Double-tap and drag/.test(hint2), 'panned, kept, hint once', `cam ${JSON.stringify(c0)}->${JSON.stringify(c1)} sel=${sel2.length} hint1=${hint1} hint2=${hint2}`);
+  L.check(`SEL-${tag}2`, 'Touch pan', `${w}px: a one-finger drag on empty map moves the map, keeps the selection, and shows "Double-tap and drag to pick several" only the first time`, (c1.x !== c0.x || c1.y !== c0.y) && sel2.length === 2 && /Double-tap and drag to pick several/.test(hint1) && !/Double-tap and drag/.test(hint2), 'panned, kept, hint once', `cam ${JSON.stringify(c0)}->${JSON.stringify(c1)} sel=${sel2.length} hint1=${hint1} hint2=${hint2}`);
   // 3) a pinch interrupts a box: no change to the selection
   await centre(p, 'Aldric (Fighter)');
   const bx2 = await boxAround(p, ['Aldric (Fighter)', 'Lyra (Elf Ranger)', 'Goblin Boss']);
@@ -85,8 +85,10 @@ async function dmTouch(b, w, h, tag) {
   await t.drag(bx2.x0 + 40, bx2.y0 + 20, bx2.x1, bx2.y1, 6); await wait(p, 300);
   const sel4a = await names(p);
   await centre(p, 'Aldric (Fighter)');
-  await t.tap(bx2.x0, bx2.y0); await wait(p, 700);
-  await t.drag(bx2.x0, bx2.y0, bx2.x1, bx2.y1); await wait(p, 300);
+  // an empty spot of the map, clear of the quick bar of the hero still selected
+  const e4 = await p.evaluate((q) => { const T = window.__T; for (const [dx, dy] of [[0, 0], [-40, 0], [0, 120], [-40, 120], [0, 180], [0, -100]]) { const x = q.x0 + dx, y = q.y0 + dy; const r = document.getElementById('viewport').getBoundingClientRect(); const w = T.Coords.screenToWorld(x - r.left, y - r.top); if (document.elementFromPoint(x, y)?.id === 'vtt-canvas' && !T.TokenManager.hitTest(w.x, w.y)) return { x, y }; } return { x: q.x0, y: q.y0 }; }, bx2);
+  await t.tap(e4.x, e4.y); await wait(p, 700);
+  await t.drag(e4.x, e4.y, bx2.x1, bx2.y1); await wait(p, 300);
   const sel4b = await names(p);
   L.check(`SEL-${tag}4`, 'Touch box', `${w}px: two quick separate pans don't start a box (the selection stays); a slow second tap pans instead of boxing`, sel4a.join(',') === 'Lyra (Elf Ranger)' && sel4b.length === 0, 'no box', `afterPans=${sel4a} afterSlow=${sel4b} (the slow tap clears, as a single tap does)`);
   // 5) one finger on a token still drags it; a double tap starting on a token starts no box

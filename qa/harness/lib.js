@@ -1,5 +1,6 @@
 const { chromium } = require('playwright');
 const fs = require('fs');
+const { reachable, reach } = require('./reach');
 const S = process.env.QA_DIR || __dirname;
 const BASE = 'http://127.0.0.1:8765/' + (process.env.APP || 'app.html');
 const results = [];
@@ -37,28 +38,54 @@ const FAKE_PEER = `(() => {
 })();`;
 
 const peerRegistry = new Map();
-// Since B10 the DM's page starts with a blank scene. Tests written for the old start (the Sunken Keep loaded by
-// init()) get it back here, through the app's own loadSampleDungeon(), right after init() on the DM's page, and
-// the start state as init() used to leave it: one live scene of the sample, no undo step, nothing unsaved.
+// Since B10 the DM's page starts with a blank scene, and since the redesign the sample is another map. Tests written
+// for the first Sunken Keep get it from a table saved while it was the sample (old-sample.json, from 7293216), opened
+// through the app right after init() on the DM's page: one live scene of it, no undo step, nothing unsaved. So every
+// one of them also checks that such a table opens as it did.
 // New tests pass { plainStart: true } to see the app's own start.
+const OLD_SAMPLE = JSON.stringify(JSON.parse(fs.readFileSync(__dirname + '/old-sample.json', 'utf8')));
 async function addSampleStart(ctx) {
-  await ctx.addInitScript(() => {
+  await ctx.addInitScript((json) => {
     if (window.location.hash || /[?&]player\b/i.test(window.location.search)) return;
-    document.addEventListener('DOMContentLoaded', () => {
+    document.addEventListener('DOMContentLoaded', async () => {
       const T = window.__T; if (!T || !T.MapManager) return;
       if (T.State.map.isSample) return;            // a build from before B10 already loaded it
-      T.MapManager.loadSampleDungeon();
-      T.SceneManager.initFromCurrentState();
-      T.MapManager.undoStack = [];
-      if (T.UndoManager && T.UndoManager.clear) T.UndoManager.clear();
-      T.State.hasUnsavedChanges = false;
-      T.UI.updateQuickStartStrip();
+      const settle = () => {
+        T.SceneManager.initFromCurrentState();
+        T.MapManager.undoStack = [];
+        if (T.UndoManager && T.UndoManager.clear) T.UndoManager.clear();
+        T.State.hasUnsavedChanges = false;
+        T.Viewport.fitToMap();
+        T.UI.renderInspector();
+      };
+      if (!document.getElementById('more-tools')) { T.MapManager.loadSampleDungeon(); settle(); return; }   // a build from before the redesign
+      const d = JSON.parse(json);
+      d.tokens.forEach(t => { t.id = 'tok_' + Math.random().toString(36).slice(2, 10); });   // every table has its own
+      await T.SessionManager.importFromObject(d, { fromSync: true });
+      settle();
     });
-  });
+  }, OLD_SAMPLE);
+}
+// Every page of a context finds its controls (reach.js) and starts past the open book of a first visit, on the empty
+// grid that lies under it, unless the test wants the book ({ keepBook: true })
+function prepare(ctx, opts = {}, keepBook = false) {
+  const newPage = ctx.newPage.bind(ctx);
+  ctx.newPage = async (...a) => reachable(await newPage(...a), { touch: Boolean(opts.hasTouch) });
+  if (!keepBook) ctx.addInitScript(() => {
+    document.addEventListener('DOMContentLoaded', () => {
+      const book = document.getElementById('first-visit');
+      if (!book) return;
+      const shut = () => { if (!book.hidden) document.getElementById('fv-empty').click(); };
+      new MutationObserver(shut).observe(book, { attributes: true, attributeFilter: ['hidden'] });
+      shut();
+    });
+  }).catch(() => {});
+  return ctx;
 }
 async function newContext(browser, opts = {}) {
-  const { nameWindow = false, plainStart = false, ...ctxOpts } = opts;
+  const { nameWindow = false, plainStart = false, keepBook = false, ...ctxOpts } = opts;
   const ctx = await browser.newContext({ viewport: { width: 1400, height: 900 }, deviceScaleFactor: 1, ...ctxOpts });
+  prepare(ctx, ctxOpts, keepBook);
   await ctx.addInitScript(FAKE_PEER);
   if (!plainStart) await addSampleStart(ctx);
   // Room players without a hero get the "What do you call yourself?" window (B8). Tests written before it
@@ -86,7 +113,7 @@ async function open(ctx, hash = '', label = 'page', { keepRestorePrompt = false 
   if (!keepRestorePrompt) {
     // An autosave from an earlier page in this context offers "Restore Last Session?": skip it unless the test wants it
     const t = await page.evaluate(() => { const m = document.getElementById('prompt-modal'); return m && m.classList.contains('visible') ? document.getElementById('prompt-modal-title').textContent : ''; });
-    if (/Restore Last Session/.test(t)) { await page.click('#btn-prompt-cancel'); await page.waitForTimeout(150); }
+    if (/Restore Last Session|Carry On from/.test(t)) { await page.click('#btn-prompt-cancel'); await page.waitForTimeout(150); }
   }
   return page;
 }
@@ -94,4 +121,4 @@ const shot = (page, name) => page.screenshot({ path: `${S}/shots/${name}.png` })
 async function screenPos(page, wx, wy) {
   return page.evaluate(([x, y]) => { const T = window.__T; const s = T.Coords.worldToScreen(x, y); const r = document.querySelector('.viewport').getBoundingClientRect(); return { x: r.left + s.x, y: r.top + s.y }; }, [wx, wy]);
 }
-module.exports = { chromium, fs, S, BASE, results, check, save, setPass, newContext, addSampleStart, open, shot, screenPos };
+module.exports = { chromium, fs, S, BASE, results, check, save, setPass, newContext, addSampleStart, open, shot, screenPos, reachable, reach, prepare };

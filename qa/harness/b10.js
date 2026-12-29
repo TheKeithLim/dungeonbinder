@@ -63,16 +63,16 @@ async function typeName(p, name) {
   await dm2.close(); await dm.close();
   const dm3 = await L.open(ctx, '', 'DM3', { keepRestorePrompt: true });
   const prompt3 = await restorePrompt(dm3);
-  if (/Restore/.test(prompt3)) { await dm3.click('#btn-prompt-confirm'); await wait(dm3, 1800); }
+  if (/Restore Last Session|Carry On from/.test(prompt3)) { await dm3.click('#btn-prompt-confirm'); await wait(dm3, 1800); }
   const r3 = await st(dm3);
   await dm3.close();
   // "Not Now", then untouched: the 120 s autosave must not put a blank scene over the earlier work
   const dm4 = await L.open(ctx, '', 'DM4', { keepRestorePrompt: true });
   const prompt4 = await restorePrompt(dm4);
-  if (/Restore/.test(prompt4)) { await dm4.click('#btn-prompt-cancel'); await wait(dm4, 400); }
+  if (/Restore Last Session|Carry On from/.test(prompt4)) { await dm4.click('#btn-prompt-cancel'); await wait(dm4, 400); }
   await dm4.evaluate(() => window.__T.AutosaveManager.saveNow()); await wait(dm4, 500);
   const kept = await dm4.evaluate(() => window.__T.AutosaveManager.load().then(r => r ? JSON.parse(r.json).scenes.some(sc => (sc.snapshot.tokens || []).some(t => t.name === 'Earlier Work')) : false));
-  L.check('B10-S5a', 'Restore', '"Restore Last Session?" still appears after an untouched page ran its autosave, and restores the earlier work; after "Not Now" an untouched page\'s autosave keeps the earlier work stored', /Restore Last Session/.test(prompt2) && /Restore Last Session/.test(prompt3) && r3.toks.includes('Earlier Work') && /Restore/.test(prompt4) && kept, 'restored, kept', `prompt2=${prompt2} prompt3=${prompt3} toks=${r3.toks} prompt4=${prompt4} keptAfterNotNow=${kept}`, { severity: 'Critical' });
+  L.check('B10-S5a', 'Restore', '"Restore Last Session?" still appears after an untouched page ran its autosave, and restores the earlier work; after "Not Now" an untouched page\'s autosave keeps the earlier work stored', /Restore Last Session|Carry On from/.test(prompt2) && /Restore Last Session|Carry On from/.test(prompt3) && r3.toks.includes('Earlier Work') && /Restore Last Session|Carry On from/.test(prompt4) && kept, 'restored, kept', `prompt2=${prompt2} prompt3=${prompt3} toks=${r3.toks} prompt4=${prompt4} keptAfterNotNow=${kept}`, { severity: 'Critical' });
   errs.push(...dm4.__errs);
   errs.push(...dm3.__errs); await ctx.close();
 
@@ -108,19 +108,20 @@ async function typeName(p, name) {
   L.check('B10-C2', 'Undo', 'Ctrl+Z right after the start changes nothing: no sample comes back, the map keeps its picture', !c2.isSample && c2.blank && c2.img && c2.toks.length === 0 && c2.obs === 0, 'blank', JSON.stringify({ isSample: c2.isSample, blank: c2.blank, img: c2.img, toks: c2.toks.length, toast: c2.toast }));
   errs.push(...dm.__errs); await ctx.close();
 
-  // ---------- S4: Quick Start and the first view ----------
+  // ---------- S4: the first view. Quick Start became the open book of the first visit (December 2026) ----------
   const qs = [];
   for (const [w, h, mobile] of [[1440, 900, false], [1024, 768, false], [390, 844, true]]) {
-    const c = await L.newContext(b, { ...P, viewport: { width: w, height: h }, ...(mobile ? { hasTouch: true, isMobile: true } : {}) });
+    const c = await L.newContext(b, { ...P, keepBook: true, viewport: { width: w, height: h }, ...(mobile ? { hasTouch: true, isMobile: true } : {}) });
     const p = await L.open(c, '', 'DM' + w);
-    const q = await p.evaluate(() => { const s = document.getElementById('quickstart-strip'); const r = s.getBoundingClientRect(); const vp = document.querySelector('.viewport').getBoundingClientRect(); const T = window.__T; const m0 = T.Coords.worldToScreen(0, 0), m1 = T.Coords.worldToScreen(T.State.map.width, T.State.map.height);
-      return { visible: s.classList.contains('visible') && r.width > 0, inView: r.left >= 0 && r.right <= innerWidth + 0.5 && r.top >= 0, docW: document.documentElement.scrollWidth, vw: innerWidth, mapOnScreen: m1.x - m0.x > 50 && m1.y - m0.y > 50 && m0.x < vp.width && m0.y < vp.height }; });
+    const q = await p.evaluate(() => { const s = document.getElementById('first-visit'); const bs = [...s.querySelectorAll('button')].filter(x => x.getClientRects().length).map(x => x.getBoundingClientRect()); return { visible: !s.hidden && bs.length >= 3, inView: bs.every(r => r.left >= 0 && r.right <= innerWidth + 0.5 && r.top >= 0) }; });
+    await L.shot(p, `b10-first-${w}`); await p.click('#fv-empty'); await wait(p, 500);
+    Object.assign(q, await p.evaluate(() => { const vp = document.querySelector('.viewport').getBoundingClientRect(); const T = window.__T; const m0 = T.Coords.worldToScreen(0, 0), m1 = T.Coords.worldToScreen(T.State.map.width, T.State.map.height);
+      return { docW: document.documentElement.scrollWidth, vw: innerWidth, mapOnScreen: m1.x - m0.x > 50 && m1.y - m0.y > 50 && m0.x < vp.width && m0.y < vp.height }; }));
     await L.shot(p, `b10-start-${w}`);
-    // Phones (≤768 px) hide the strip by an older CSS rule, with or without the sample: unchanged here
-    qs.push({ w, ...q, ok: (mobile ? !q.visible : (q.visible && q.inView)) && q.docW <= q.vw && q.mapOnScreen });
+    qs.push({ w, ...q, ok: q.visible && q.inView && q.docW <= q.vw && q.mapOnScreen });
     errs.push(...p.__errs); await c.close();
   }
-  L.check('B10-S4', 'Start', 'Quick Start shows on the blank start inside the window at 1440 and 1024 px (phones hide it, as before); the blank map is fitted in view and nothing overflows at 1440, 1024 and 390 px', qs.every(x => x.ok), 'shown, fits', JSON.stringify(qs));
+  L.check('B10-S4', 'Start', 'The first visit shows on the blank start inside the window; after Start Empty the blank map is fitted in view and nothing overflows, at 1440, 1024 and 390 px', qs.every(x => x.ok), 'shown, fits', JSON.stringify(qs));
 
   // ---------- S3: Player TV and Room pages before the DM's snapshot ----------
   ctx = await L.newContext(b, P);
@@ -172,7 +173,7 @@ async function typeName(p, name) {
   await typeName(B, 'Kestrel'); await wait(B, 1500);
   const bSees = await st(B); const aNow = await st(A);
   const tvc = await L.newContext(b, P);
-  L.check('B10-S5b', 'Sample', 'A DM showing the sample sends it to players: the Room player already in and a late joiner (with the name window) see the Sunken Keep and its visible tokens', bWin && bSees.isSample && bSees.w === 1680 && bSees.toks.includes('Kestrel') && bSees.toks.some(n => /Aldric/.test(n)) && aNow.isSample && aNow.toks.some(n => /Aldric/.test(n)), 'sample to players', `late=${JSON.stringify({ win: bWin, s: bSees.isSample, w: bSees.w, toks: bSees.toks })} A=${JSON.stringify({ s: aNow.isSample, toks: aNow.toks })}`, { severity: 'High' });
+  L.check('B10-S5b', 'Sample', 'A DM showing the sample sends it to players: the Room player already in and a late joiner (with the name window) see the Sunken Keep and its visible tokens', bWin && bSees.isSample && bSees.w === 1512 && bSees.toks.includes('Kestrel') && bSees.toks.some(n => /Isaura/.test(n)) && aNow.isSample && aNow.toks.some(n => /Isaura/.test(n)), 'sample to players', `late=${JSON.stringify({ win: bWin, s: bSees.isSample, w: bSees.w, toks: bSees.toks })} A=${JSON.stringify({ s: aNow.isSample, toks: aNow.toks })}`, { severity: 'High' });
   errs.push(...dm.__errs, ...A.__errs, ...B.__errs); await tvc.close(); await bcx.close(); await pcx.close(); await ctx.close();
 
   // ---------- C4b: a Herobinder hero joining the blank start (Herobinder build, stand-in) ----------
@@ -203,7 +204,7 @@ async function typeName(p, name) {
   await dm.close();
   const dmR = await L.open(ctx, '', 'DMR', { keepRestorePrompt: true });
   const pr = await restorePrompt(dmR);
-  if (/Restore/.test(pr)) { await dmR.click('#btn-prompt-confirm'); await wait(dmR, 2000); }
+  if (/Restore Last Session|Carry On from/.test(pr)) { await dmR.click('#btn-prompt-confirm'); await wait(dmR, 2000); }
   const ra = await st(dmR);
   errs.push(...dmR.__errs); await ctx.close();
   ctx = await L.newContext(b, P);
@@ -214,7 +215,7 @@ async function typeName(p, name) {
   await dm.setInputFiles('#session-file-input', F + 'old-minimal.json'); await wait(dm, 1500);
   if (await dm.evaluate(() => document.getElementById('prompt-modal')?.classList.contains('visible'))) { await dm.click('#btn-prompt-confirm'); await wait(dm, 1500); }
   const ro = await st(dm);
-  L.check('B10-S5c', 'Saved', 'An autosave and a campaign file holding the sample (map.isSample) still open as the Sunken Keep on the blank start; an old scene file opens too', /Restore/.test(pr) && ra.isSample && ra.toks.includes('My Goblin') && ra.toks.length === 5 && rc.isSample && rc.toks.length === 5 && rc.obs > 0 && ro.toks.length > 0, 'all open', `autosave=${ra.isSample}/${ra.toks.length} campaign=${rc.isSample}/${rc.toks.length}/${rc.obs} old=${JSON.stringify({ name: ro.name, toks: ro.toks })}`, { severity: 'Critical' });
+  L.check('B10-S5c', 'Saved', 'An autosave and a campaign file holding the sample (map.isSample) still open as the Sunken Keep on the blank start; an old scene file opens too', /Restore Last Session|Carry On from/.test(pr) && ra.isSample && ra.toks.includes('My Goblin') && ra.toks.length === 5 && rc.isSample && rc.toks.length === 5 && rc.obs > 0 && ro.toks.length > 0, 'all open', `autosave=${ra.isSample}/${ra.toks.length} campaign=${rc.isSample}/${rc.toks.length}/${rc.obs} old=${JSON.stringify({ name: ro.name, toks: ro.toks })}`, { severity: 'Critical' });
   errs.push(...dm.__errs); await ctx.close();
 
   // ---------- C3: importing as the first action ----------

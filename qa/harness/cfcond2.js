@@ -7,7 +7,7 @@ const ctl = async (name, body = {}) => (await fetch(`${CF}/__ctl/${name}`, { met
 const condCalls = async () => (await ctl('log')).filter(x => x.name === 'cf_table_condition');
 async function dismiss(p, restore) {
   const t = await p.evaluate(() => { const m = document.getElementById('prompt-modal'); return m && m.classList.contains('visible') ? document.getElementById('prompt-modal-title').textContent : ''; });
-  if (/Restore Last Session/.test(t)) { await p.click(restore ? '#btn-prompt-confirm' : '#btn-prompt-cancel'); await p.waitForTimeout(800); }
+  if (/Restore Last Session|Carry On from/.test(t)) { await p.click(restore ? '#btn-prompt-confirm' : '#btn-prompt-cancel'); await p.waitForTimeout(800); }
 }
 const select = (p, hero) => p.evaluate((h) => { const T = window.__T; const t = T.State.tokens.find(t => t.cfHero === h); T.UI.setLayer('tokens'); T.SelectionManager.setSelection('tokens', [t.id]); T.State.selectedTokenId = t.id; T.UI.renderInspector(); T.UI.updateTokenQuickBar(); return t.id; }, hero);
 const statuses = (p, hero) => p.evaluate((h) => { const t = window.__T.State.tokens.find(t => t.cfHero === h); return t ? t.statuses.join(',') : 'missing'; }, hero);

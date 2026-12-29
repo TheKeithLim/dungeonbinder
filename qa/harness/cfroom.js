@@ -9,7 +9,7 @@ async function openPage(ctx, hash = '') {
   const p = await ctx.newPage(); p.__errs = []; p.on('pageerror', e => p.__errs.push(e.message));
   await p.goto(BASE + hash); await p.waitForFunction(() => window.__T && window.__T.State); await p.waitForTimeout(600);
   const t = await p.evaluate(() => { const m = document.getElementById('prompt-modal'); return m && m.classList.contains('visible') ? document.getElementById('prompt-modal-title').textContent : ''; });
-  if (/Restore Last Session/.test(t)) { await p.click('#btn-prompt-cancel'); await p.waitForTimeout(150); }
+  if (/Restore Last Session|Carry On from/.test(t)) { await p.click('#btn-prompt-cancel'); await p.waitForTimeout(150); }
   return p;
 }
 const heroTok = (p, id) => p.evaluate((id) => { const T = window.__T; const t = T.State.tokens.find(t => t.cfHero === id); return t ? { name: t.name, x: t.x, y: t.y, hp: t.hp, dv: t.darkvisionFt, av: (t.avatarDataUrl || '').slice(0, 15), avLen: (t.avatarDataUrl || '').length } : null; }, id);
@@ -68,7 +68,7 @@ const heroTok = (p, id) => p.evaluate((id) => { const T = window.__T; const t = 
   await guest.evaluate(() => { const T = window.__T; const t = T.State.tokens.find(t => t.name === 'Mira Vell'); T.SyncManager.postEnvelope({ type: 'player-action', action: { kind: 'move-token', tokenId: t.id, x: t.x + 70, y: t.y } }); });
   await guest.waitForTimeout(900);
   const gToast = await guest.evaluate(() => document.getElementById('toast').textContent);
-  L.check('CF-R11', 'Prep notice', 'A Room player moving while the DM preps is told the DM is preparing another scene', /preparing another scene/.test(gToast), 'notice', gToast);
+  L.check('CF-R11', 'Prep notice', 'A Room player moving while the DM preps is told the DM is preparing another map', /preparing another map/.test(gToast), 'notice', gToast);
   // R5: join during a scene switch waits for the switch to finish
   await dm.evaluate(() => { window.__T.SceneManager._switching = 1; });
   await ctl('join', { hero: 'h_tok' }); await dm.waitForTimeout(3800);
@@ -124,7 +124,7 @@ const heroTok = (p, id) => p.evaluate((id) => { const T = window.__T; const t = 
   const closed = (await calls('cf_table_close_room')).length;
   await dm.reload(); await dm.waitForFunction(() => window.__T && window.__T.State); await dm.waitForTimeout(700);
   const t10 = await dm.evaluate(() => { const m = document.getElementById('prompt-modal'); return m && m.classList.contains('visible') ? document.getElementById('prompt-modal-title').textContent : ''; });
-  if (/Restore Last Session/.test(t10)) { await dm.click('#btn-prompt-confirm'); await dm.waitForTimeout(800); }
+  if (/Restore Last Session|Carry On from/.test(t10)) { await dm.click('#btn-prompt-confirm'); await dm.waitForTimeout(800); }
   const closedAfterReload = (await calls('cf_table_close_room')).length;
   await dm.evaluate(() => window.__T.OnlineRoom.openModal('host')); await dm.waitForTimeout(300);
   const suggested = await dm.evaluate(() => document.getElementById('inp-host-code').value);

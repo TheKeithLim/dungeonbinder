@@ -11,7 +11,7 @@ const openDm = async (ctx, hash = '') => {
   p.on('request', r => { if (r.url().startsWith(CF)) p.__cf.push(r.url()); });
   await p.goto(BASE + hash); await p.waitForFunction(() => window.__T && window.__T.State); await p.waitForTimeout(600);
   const t = await p.evaluate(() => { const m = document.getElementById('prompt-modal'); return m && m.classList.contains('visible') ? document.getElementById('prompt-modal-title').textContent : ''; });
-  if (/Restore Last Session/.test(t)) { await p.click('#btn-prompt-cancel'); await p.waitForTimeout(150); }
+  if (/Restore Last Session|Carry On from/.test(t)) { await p.click('#btn-prompt-cancel'); await p.waitForTimeout(150); }
   return p;
 };
 const hero = async () => (await ctl('state')).heroes.h_brin;
@@ -66,7 +66,7 @@ const hero = async () => (await ctl('state')).heroes.h_brin;
   await ctl('fail', { name: 'cf_table_hp', mode: 'down', times: 0 });
   await dm.reload(); await dm.waitForFunction(() => window.__T && window.__T.State); await dm.waitForTimeout(600);
   const t6 = await dm.evaluate(() => { const m = document.getElementById('prompt-modal'); return m && m.classList.contains('visible') ? document.getElementById('prompt-modal-title').textContent : ''; });
-  if (/Restore Last Session/.test(t6)) { await dm.click('#btn-prompt-confirm').catch(() => {}); }
+  if (/Restore Last Session|Carry On from/.test(t6)) { await dm.click('#btn-prompt-confirm').catch(() => {}); }
   await dm.waitForTimeout(5000);
   await ctl('apply');
   const st6 = await ctl('state');

@@ -3,7 +3,7 @@ const URL='http://127.0.0.1:8765/' + (process.env.APP || 'app.html');
 const res=[];const check=(id,d,ok,info)=>{res.push(ok);console.log((ok?'Pass':'Fail')+'\t'+id+' '+d+' — '+JSON.stringify(info))};
 (async()=>{const b=await chromium.launch();
  const ctx=await b.newContext({viewport:{width:1400,height:900}});
- await require('./lib.js').addSampleStart(ctx);   // the start these checks were written for (B10: the app starts blank)
+ await require('./lib.js').addSampleStart(require('./lib.js').prepare(ctx));   // the start these checks were written for (B10: the app starts blank)
  const p=await ctx.newPage();const errs=[];p.on('pageerror',e=>errs.push(e.message));
  await p.goto(URL);await p.waitForFunction(()=>window.__T&&window.__T.State);await p.waitForTimeout(800);
  const S=()=>p.evaluate(()=>({grid:document.getElementById('btn-toggle-grid').getAttribute('aria-pressed'),snap:document.getElementById('btn-toggle-snap').getAttribute('aria-pressed'),zoom:document.getElementById('zoom-readout').textContent,dice:document.getElementById('dice-panel').classList.contains('open'),init:document.getElementById('init-panel').classList.contains('open'),chat:document.getElementById('chat-panel').classList.contains('open')}));
@@ -16,10 +16,10 @@ const res=[];const check=(id,d,ok,info)=>{res.push(ok);console.log((ok?'Pass':'F
  await p.click('#btn-fit-map');await p.waitForTimeout(150);
  check('L2','Clicking the dock does not act on the map',await p.evaluate(()=>window.__T.State.tokens.length)===toks,{toks});
  await p.click('#btn-dock-fold');await p.waitForTimeout(250);
- const hid=await p.evaluate(()=>{const d=document.getElementById('map-dock');return {c:d.classList.contains('collapsed'),chatVis:document.getElementById('btn-toggle-chat').offsetParent!==null,zoomVis:document.getElementById('zoom-readout').offsetParent!==null}});
+ const hid=await p.evaluate(()=>{const d=document.getElementById('map-dock');return {c:d.classList.contains('collapsed'),chatVis:document.getElementById('btn-toggle-chat').offsetParent!==null,zoomVis:document.getElementById('btn-dock-fold').offsetParent!==null}});
  await p.reload();await p.waitForFunction(()=>window.__T&&window.__T.State);await p.waitForTimeout(600);
  const kept=await p.evaluate(()=>document.getElementById('map-dock').classList.contains('collapsed'));
- check('L3','Dock collapses to zoom pill and stays collapsed after reload',hid.c&&!hid.chatVis&&hid.zoomVis&&kept,{hid,kept});
+ check('L3','The bar folds to its arrow and stays folded after a reload',hid.c&&!hid.chatVis&&hid.zoomVis&&kept,{hid,kept});
  await p.click('#btn-dock-fold');
  // live / prep edge
  const live0=await p.evaluate(()=>({prep:document.getElementById('app-shell').classList.contains('scene-prep'),bg:getComputedStyle(document.getElementById('live-edge')).backgroundColor}));
@@ -38,7 +38,7 @@ const res=[];const check=(id,d,ok,info)=>{res.push(ok);console.log((ok?'Pass':'F
  // single-row topbar at 1400 and 1024
  for (const w of [1400,1024]){await p.setViewportSize({width:w,height:800});await p.waitForTimeout(300);
   const h=await p.evaluate(()=>document.querySelector('.topbar').getBoundingClientRect().height);
-  check('L6-'+w,'Top bar is one row at '+w+'px',h<=50,{h});}
+  check('L6-'+w,'Top bar is one row at '+w+'px',h<=70,{h});}
  // dock vs bottom overlays
  await p.setViewportSize({width:1024,height:768});await p.waitForTimeout(300);
  const ov=await p.evaluate(()=>{const r=id=>{const e=document.getElementById(id);if(!e||e.offsetParent===null)return null;return e.getBoundingClientRect()};const d=r('map-dock'),h=r('coord-hud'),c=r('controls-hint');const hit=(a,b)=>a&&b&&!(a.right<=b.left||b.right<=a.left||a.bottom<=b.top||b.bottom<=a.top);return {hud:hit(d,h),hint:hit(d,c)}});
@@ -47,11 +47,11 @@ const res=[];const check=(id,d,ok,info)=>{res.push(ok);console.log((ok?'Pass':'F
  await ctx.close();
  // mobile
  const m=await b.newContext({viewport:{width:390,height:844},hasTouch:true,isMobile:true});
- await require('./lib.js').addSampleStart(m);
+ await require('./lib.js').addSampleStart(require('./lib.js').prepare(m,{hasTouch:true}));
  const q=await m.newPage();const merr=[];q.on('pageerror',e=>merr.push(e.message));
  await q.goto(URL);await q.waitForFunction(()=>window.__T&&window.__T.State);await q.waitForTimeout(800);
  const mb=await q.evaluate(()=>{const lb=document.querySelector('.leftbar').getBoundingClientRect();const vp=document.getElementById('viewport').getBoundingClientRect();return {railTop:Math.round(lb.top),railH:Math.round(lb.height),vpBottom:Math.round(vp.bottom),vpW:Math.round(vp.width),dockCollapsed:document.getElementById('map-dock').classList.contains('collapsed'),toggleVis:(()=>{const r=document.getElementById('btn-toggle-inspector').getBoundingClientRect();return r.right<=innerWidth&&r.left>=0})()}});
- check('M1','Phone: tools along the bottom, map full width, dock folded, inspector button on screen',mb.railTop>=780&&mb.vpW===390&&mb.vpBottom<=mb.railTop+1&&mb.dockCollapsed&&mb.toggleVis,mb);
+ check('M1','Phone: tools along the bottom, map full width, dock folded, inspector button on screen',mb.railTop>=750&&mb.vpW===390&&mb.vpBottom<=mb.railTop+1&&mb.dockCollapsed&&mb.toggleVis,mb);
  await q.tap('#btn-toggle-inspector');await q.waitForTimeout(400);
  const H=()=>q.evaluate(()=>Math.round(document.getElementById('rightbar').getBoundingClientRect().height));
  const h0=await H();

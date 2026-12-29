@@ -59,7 +59,7 @@ const toastHook = () => { window.__toasts = []; const el = document.getElementBy
   const lastCloseHidden = closeBtns.length === 0;
   await T(() => window.__T.SceneManager.deleteScene(window.__T.SceneManager.scenes[0].id));
   const lastToast = await T(() => window.__toasts.slice(-1)[0]);
-  check('P6-07', 'Scenes', 'The last scene has no ✕, and closing it is refused', lastCloseHidden && /Cannot close the last/.test(lastToast), 'no ✕; toast "Cannot close the last remaining scene."', `noX=${lastCloseHidden}; ${lastToast}`, { severity: 'Low', source: 'code' });
+  check('P6-07', 'Scenes', 'The last scene has no ✕, and closing it is refused', lastCloseHidden && /only map, so it stays/.test(lastToast), 'no ✕; toast "This is your only map, so it stays."', `noX=${lastCloseHidden}; ${lastToast}`, { severity: 'Low', source: 'code' });
 
   /* ---------- SESSION ROUND TRIP ---------- */
   const buildRich = async (page) => page.evaluate(() => {
@@ -225,7 +225,7 @@ const toastHook = () => { window.__toasts = []; const el = document.getElementBy
   const okP = persisted.chat && persisted.name === 'QA Keeper' && persisted.sets.includes('QA Set 1') && persisted.hint && nAfterPaste === nBeforePaste + 1 && !!wBefore && persisted.inspW === wBefore + 'px' && (!cardId || (persisted.collapsed || '').includes(cardId));
   check('P6-15', 'Persistence', 'After reload: chat log, display name, inspector width, collapsed card, token clipboard, monster set, dismissed hint all survive', okP, 'all restored; paste after reload adds a token', JSON.stringify({ ...persisted, wBefore, paste: `${nBeforePaste}→${nAfterPaste}`, cardId, keysBefore }), { severity: 'Medium', source: 'code (arcanetable_* keys)' });
   // scenes themselves are not autosaved
-  check('P6-16', 'Persistence', 'Reloading the DM page after an autosave offers "Restore Last Session?"', /Restore Last Session/.test(restoreOffered), 'restore prompt (decision: autosave every 2 min)', restoreOffered || 'no prompt', { severity: 'Medium', source: 'Decision (autosave)' });
+  check('P6-16', 'Persistence', 'Reloading the DM page after an autosave offers "Restore Last Session?"', /Restore Last Session|Carry On from/.test(restoreOffered), 'restore prompt (decision: autosave every 2 min)', restoreOffered || 'no prompt', { severity: 'Medium', source: 'Decision (autosave)' });
   // beforeunload warning with unsaved changes (needs a real user gesture first)
   await p4.mouse.click(700, 450);
   await p4.evaluate(() => { window.__T.State.hasUnsavedChanges = true; });

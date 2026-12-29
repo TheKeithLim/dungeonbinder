@@ -20,7 +20,7 @@ async function openPage(ctx, url, label) {
   await p.addInitScript(() => { window.open = () => null; });
   await p.goto(url); await p.waitForFunction(() => window.__T && window.__T.State); await wait(p, 700);
   const t = await p.evaluate(() => { const m = document.getElementById('prompt-modal'); return m && m.classList.contains('visible') ? document.getElementById('prompt-modal-title').textContent : ''; });
-  if (/Restore Last Session/.test(t)) { await p.click('#btn-prompt-cancel'); await wait(p, 600); }
+  if (/Restore Last Session|Carry On from/.test(t)) { await p.click('#btn-prompt-cancel'); await wait(p, 600); }
   return p;
 }
 // A fresh DM page with a monster (Gob, 30/30), an unowned hero (Pip, 20/20) and a played hero (Cara, 24/24, a room link)
@@ -345,7 +345,7 @@ const typeHp = async (p, txt, touch) => { if (touch) { await p.locator('#tok-hp'
     const queued7 = await dm.evaluate(() => window.__T.CharForge.queue.map(e => e.kind));
     await dm.reload(); await dm.waitForFunction(() => window.__T && window.__T.State); await wait(dm, 900);
     const t7 = await dm.evaluate(() => { const m = document.getElementById('prompt-modal'); return m && m.classList.contains('visible') ? document.getElementById('prompt-modal-title').textContent : ''; });
-    if (/Restore Last Session/.test(t7)) { await dm.click('#btn-prompt-confirm'); await wait(dm, 1200); }
+    if (/Restore Last Session|Carry On from/.test(t7)) { await dm.click('#btn-prompt-confirm'); await wait(dm, 1200); }
     await wait(dm, 12000); await readAgain();
     const st7 = await ctl('state'); const last7 = Object.values(st7.events).filter(e => e.kind === 'damage').slice(-1)[0];
     chk('B13-H7', 'Herobinder', 'An undo queued before a reload is sent after it, after the hit it undoes', queued7.includes('undo') && last7 && last7.status === 'cancelled' && (await dm.evaluate(() => window.__T.CharForge.queue.length)) === 0, 'cancelled after reload', { queued7, status: last7 && last7.status });
@@ -513,11 +513,11 @@ const typeHp = async (p, txt, touch) => { if (touch) { await p.locator('#tok-hp'
   if (run('G')) try {
     const cx = await L.newContext(b, { plainStart: true, viewport: { width: 1440, height: 900 } });
     const dm = await openPage(cx, APP, 'DM');
-    await dm.click('#btn-campaign-menu'); await wait(dm, 300);
+    await dm.click('#btn-more'); await wait(dm, 300);
     const g = await dm.evaluate(() => { const a = document.getElementById('link-guildbinder'); return a ? { href: a.href, target: a.target, rel: a.rel, shown: a.offsetParent !== null, text: a.textContent } : null; });
     const tv = await openPage(cx, APP + '#player', 'TV');
     const tvShown = await tv.evaluate(() => { const a = document.getElementById('link-guildbinder'); return Boolean(a && a.offsetParent !== null); });
-    chk('B13-G1', 'Guildbinder', 'The Campaign menu has a "Guildbinder" link to https://guildbinder.github.io/ in a new tab (noopener); not on the TV', g && g.href === 'https://guildbinder.github.io/' && g.target === '_blank' && /noopener/.test(g.rel) && g.shown && /Guildbinder/.test(g.text) && !tvShown, 'link', { g, tvShown });
+    chk('B13-G1', 'Guildbinder', 'More Tools has a "Back to Guildbinder" link to https://guildbinder.github.io/ in a new tab (noopener); not on the TV', g && g.href === 'https://guildbinder.github.io/' && g.target === '_blank' && /noopener/.test(g.rel) && g.shown && /Guildbinder/.test(g.text) && !tvShown, 'link', { g, tvShown });
     await cx.close();
   } catch (e) { chk('B13-G-section', 'Guildbinder', 'A section stopped early', false, 'ran', String(e.message || e).split('\n')[0].slice(0, 200)); }
 

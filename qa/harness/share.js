@@ -5,7 +5,7 @@ const L = require('./lib.js');
   const res = []; const ck = (id, d, ok, det) => res.push(`${ok?'Pass':'Fail'}\t${id} ${d} — ${det}`);
   const dm = await L.open(ctx, '', 'DM');
   const errs=[]; dm.on('pageerror', e=>errs.push('DM '+e.message));
-  const ui = () => dm.evaluate(() => ({ tv: document.getElementById('dm-sync-dot').classList.contains('connected'), share: document.getElementById('share-live-dot').classList.contains('connected'), stop: document.getElementById('btn-stop-sharing').style.display, count: document.getElementById('share-count-badge').textContent }));
+  const ui = () => dm.evaluate(() => ({ tv: document.getElementById('dm-sync-dot').classList.contains('connected'), share: document.getElementById('share-live-dot').classList.contains('connected'), stop: (e => e.hidden || e.style.display === 'none' ? 'none' : 'block')(document.getElementById('btn-stop-sharing')), count: document.getElementById('share-count-badge').textContent }));
   // S1 handle TV
   const [tv] = await Promise.all([ctx.waitForEvent('page'), dm.evaluate(() => window.__T.SyncManager.openPlayerWindow())]);
   await tv.waitForFunction(() => window.__T && window.__T.State); await tv.waitForTimeout(2500);

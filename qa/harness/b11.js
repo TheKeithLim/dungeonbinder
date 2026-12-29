@@ -49,7 +49,7 @@ async function sample(p) { await p.click('#btn-campaign-menu'); await wait(p, 20
   if (opened) await typeInModal(dm, 'Goblin Cave');
   const t1 = await tabs(dm);
   const after = await scenes(dm);
-  L.check('B11-K1', 'Button', 'Only the active tab has a rename button, labelled "Rename scene <name>"; it opens Rename Scene without switching or closing scenes, and the new name shows on the tab', t0.filter(t => t.rename).length === 1 && t0.find(t => t.rename)?.active && label === 'Rename scene Scene 2' && /Rename Scene/.test(opened) && after.length === before.length && activeBefore === 'Scene 2' && t1.find(t => t.active)?.name === 'Goblin Cave' && after[1].chosen, 'one button, rename', `tabs=${JSON.stringify(t0)} label=${label} modal=${opened} after=${JSON.stringify(t1)} scenes=${JSON.stringify(after)}`, { severity: 'High' });
+  L.check('B11-K1', 'Button', 'Only the active tab has a rename button, labelled "Rename map <name>"; it opens Rename This Map without switching or closing scenes, and the new name shows on the tab', t0.filter(t => t.rename).length === 1 && t0.find(t => t.rename)?.active && label === 'Rename map Scene 2' && /Rename This Map/.test(opened) && after.length === before.length && activeBefore === 'Scene 2' && t1.find(t => t.active)?.name === 'Goblin Cave' && after[1].chosen, 'one button, rename', `tabs=${JSON.stringify(t0)} label=${label} modal=${opened} after=${JSON.stringify(t1)} scenes=${JSON.stringify(after)}`, { severity: 'High' });
 
   // K2: keyboard: Tab reaches it, Enter opens the window
   await dm.focus('#btn-new-scene'); let reached = false;
@@ -59,7 +59,7 @@ async function sample(p) { await p.click('#btn-campaign-menu'); await wait(p, 20
   if (kOpen) await typeInModal(dm, 'Crypt Level 2');
   const kName = await activeName(dm);
   const kTabs = await tabs(dm);
-  L.check('B11-K2', 'Keyboard', 'The rename button is reached with Tab and opened with Enter; the name is changed with the keyboard alone', reached && /Rename Scene/.test(kOpen) && kName === 'Crypt Level 2' && kTabs.length === 2, 'reachable', `reached=${reached} modal=${kOpen} name=${kName}`);
+  L.check('B11-K2', 'Keyboard', 'The rename button is reached with Tab and opened with Enter; the name is changed with the keyboard alone', reached && /Rename This Map/.test(kOpen) && kName === 'Crypt Level 2' && kTabs.length === 2, 'reachable', `reached=${reached} modal=${kOpen} name=${kName}`);
 
   // K3: double-click still renames; a double-click on the button opens one window and keeps the scene
   await dm.dblclick('#scene-tabs-list .scene-tab:not(.active) span:not(.scene-live-pill)'); await wait(dm, 400);
@@ -71,7 +71,7 @@ async function sample(p) { await p.click('#btn-campaign-menu'); await wait(p, 20
   if (dOpen2) await dm.click('#btn-prompt-cancel');
   await wait(dm, 300);
   const stillOpen = await modalOpen(dm);
-  L.check('B11-K3', 'Double-click', 'Double-clicking a tab still renames it; double-clicking the button opens one window and leaves the scene as it was', /Rename Scene/.test(dOpen) && dScenes.some(s => s.name === 'Old Road' && s.chosen) && /Rename Scene/.test(dOpen2) && !stillOpen && dScenes.length === 2, 'rename', `dbl=${dOpen} scenes=${JSON.stringify(dScenes)} btnDbl=${dOpen2} afterCancel=${stillOpen}`);
+  L.check('B11-K3', 'Double-click', 'Double-clicking a tab still renames it; double-clicking the button opens one window and leaves the scene as it was', /Rename This Map/.test(dOpen) && dScenes.some(s => s.name === 'Old Road' && s.chosen) && /Rename This Map/.test(dOpen2) && !stillOpen && dScenes.length === 2, 'rename', `dbl=${dOpen} scenes=${JSON.stringify(dScenes)} btnDbl=${dOpen2} afterCancel=${stillOpen}`);
   errs.push(...dm.__errs); await ctx.close();
   }
 
@@ -133,11 +133,11 @@ async function sample(p) { await p.click('#btn-campaign-menu'); await wait(p, 20
   await dm.close({ runBeforeUnload: true }); await new Promise(r => setTimeout(r, 800));
   const r1 = await L.open(ctx, '', 'DM2', { keepRestorePrompt: true });
   const rp = await modalOpen(r1);
-  if (/Restore/.test(rp)) { await r1.click('#btn-prompt-confirm'); await wait(r1, 1800); }
+  if (/Restore Last Session|Carry On from/.test(rp)) { await r1.click('#btn-prompt-confirm'); await wait(r1, 1800); }
   const rs = await scenes(r1); const rt = await tabs(r1);
   await upload(r1, F + 'map.png');
   const rAfter = await activeName(r1);
-  L.check('B11-U1', 'Save', 'A rename counts as unsaved (leave warning) and as work: autosave keeps it on a blank scene, Restore brings the name and its mark back, and a map loaded afterwards keeps it', !u0 && u1 && warned && /Restore Last Session/.test(rp) && rs[0]?.name === 'Goblin Cave' && rs[0]?.chosen && rt[0]?.name === 'Goblin Cave' && rAfter === 'Goblin Cave', 'saved, restored, kept', `unsaved ${u0}→${u1} warned=${warned} prompt=${rp} restored=${JSON.stringify(rs)} afterUpload=${rAfter}`, { severity: 'High' });
+  L.check('B11-U1', 'Save', 'A rename counts as unsaved (leave warning) and as work: autosave keeps it on a blank scene, Restore brings the name and its mark back, and a map loaded afterwards keeps it', !u0 && u1 && warned && /Restore Last Session|Carry On from/.test(rp) && rs[0]?.name === 'Goblin Cave' && rs[0]?.chosen && rt[0]?.name === 'Goblin Cave' && rAfter === 'Goblin Cave', 'saved, restored, kept', `unsaved ${u0}→${u1} warned=${warned} prompt=${rp} restored=${JSON.stringify(rs)} afterUpload=${rAfter}`, { severity: 'High' });
   errs.push(...r1.__errs); await ctx.close();
 
   // ---------- R: campaign file round trip, scene switching, old files both ways ----------
@@ -186,7 +186,7 @@ async function sample(p) { await p.click('#btn-campaign-menu'); await wait(p, 20
   await renameByButton(dm, evil);
   await dm.click('#btn-new-scene'); await wait(dm, 900); await dm.click('#scene-tabs-list .scene-tab:not(.active)'); await wait(dm, 1200);
   const e = await dm.evaluate(() => { const b = document.querySelector('#scene-tabs-list .scene-tab.active .scene-tab-rename'); return { label: b?.getAttribute('aria-label'), text: document.querySelector('#scene-tabs-list .scene-tab.active span:not(.scene-live-pill)')?.textContent, imgs: document.querySelectorAll('#scene-tabs-list img').length, pwn: window.__pwn || 0, prep: document.getElementById('prep-mode-pill')?.title }; });
-  L.check('B11-E1', 'Escaping', 'A name with HTML and a quote shows as text on the tab and in the button label; nothing runs', e.label === 'Rename scene ' + evil.slice(0, 36) && e.text === evil.slice(0, 36) && e.imgs === 0 && !e.pwn, 'text only', JSON.stringify(e), { severity: 'High' });
+  L.check('B11-E1', 'Escaping', 'A name with HTML and a quote shows as text on the tab and in the button label; nothing runs', e.label === 'Rename map ' + evil.slice(0, 36) && e.text === evil.slice(0, 36) && e.imgs === 0 && !e.pwn, 'text only', JSON.stringify(e), { severity: 'High' });
   errs.push(...dm.__errs); await ctx.close();
 
   // ---------- W: a 36-character name with several scenes at 390 and 1440 ----------
@@ -199,11 +199,11 @@ async function sample(p) { await p.click('#btn-campaign-menu'); await wait(p, 20
     await wait(p, 600);
     const m = await p.evaluate(() => { const b = document.querySelector('#scene-tabs-list .scene-tab.active .scene-tab-rename').getBoundingClientRect(); const bar = document.getElementById('scene-tabs-list').getBoundingClientRect(); const t = document.querySelector('#scene-tabs-list .scene-tab.active').getBoundingClientRect();
       return { bw: Math.round(b.width), bh: Math.round(b.height), inBar: b.left >= bar.left - 0.5 && b.right <= bar.right + 0.5 && b.top >= bar.top - 0.5 && b.bottom <= bar.bottom + 0.5, tabInside: t.top >= bar.top - 0.5 && t.bottom <= bar.bottom + 0.5, docW: document.documentElement.scrollWidth, vw: innerWidth, name: document.querySelector('#scene-tabs-list .scene-tab.active span:not(.scene-live-pill)').textContent }; });
-    if (mobile) { await p.tap('#scene-tabs-list .scene-tab.active .scene-tab-rename'); await wait(p, 400); m.tapOpens = /Rename Scene/.test(await modalOpen(p)); if (m.tapOpens) await p.click('#btn-prompt-cancel'); await wait(p, 300);
+    if (mobile) { await p.tap('#scene-tabs-list .scene-tab.active .scene-tab-rename'); await wait(p, 400); m.tapOpens = /Rename This Map/.test(await modalOpen(p)); if (m.tapOpens) await p.click('#btn-prompt-cancel'); await wait(p, 300);
       // double tap on another tab's name still renames it
       const other = await p.$('#scene-tabs-list .scene-tab:not(.active)'); await other.scrollIntoViewIfNeeded(); const ob = await other.boundingBox();
       await p.touchscreen.tap(ob.x + 12, ob.y + ob.height / 2); await p.waitForTimeout(90); await p.touchscreen.tap(ob.x + 12, ob.y + ob.height / 2); await wait(p, 500);
-      m.doubleTap = /Rename Scene/.test(await modalOpen(p)); if (m.doubleTap) await p.click('#btn-prompt-cancel'); }
+      m.doubleTap = /Rename This Map/.test(await modalOpen(p)); if (m.doubleTap) await p.click('#btn-prompt-cancel'); }
     m.shot = await p.screenshot({ path: `${L.S}/shots/b11-long-${w}.png` }).then(() => `shots/b11-long-${w}.png`);
     m.ok = m.name === long && m.inBar && m.tabInside && m.docW <= m.vw && (mobile ? m.bw >= 32 && m.bh >= 32 && m.tapOpens && m.doubleTap : m.bw >= 16);
     wres.push({ w, ...m }); errs.push(...p.__errs); await c.close();

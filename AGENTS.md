@@ -1,6 +1,6 @@
 # Dungeonbinder: brief for agents that manage tasks and features
 
-Written 2026-12-24 at commit `c65d28b` (main); updated since, last for B15 (darts, and shut doors that hold, on `preview`). Read this before planning or changing anything, and keep it up to date when a change makes part of it wrong.
+Written 2026-12-24 at commit `c65d28b` (main); updated since, last for the redesign (on `preview`). Read this before planning or changing anything, and keep it up to date when a change makes part of it wrong.
 
 ## 1. What the product is
 
@@ -20,7 +20,7 @@ The app's main job is to show players exactly what their characters can see and 
 | Item | Value |
 |---|---|
 | Repo | `TheKeithLim/dungeonbinder` (GitHub), called `TheKeithLim/BMaps` until 2026-12. Never create a repository with the old name: that would break the forwarding. Fetch and push through the new address only; the old one only forwards to it. Set an old clone's remote with `git remote set-url origin https://github.com/TheKeithLim/dungeonbinder.git` |
-| App | `index.html`: all HTML, CSS and JS, about 31,200 lines and 3.1 MB |
+| App | `index.html`: all HTML, CSS and JS, about 29,600 lines and 3 MB, with fonts and pictures embedded |
 | Herobinder | https://thekeithlim.github.io/herobinder/ (the character app, its own repository and agent) |
 | Other files | `AGENTS.md` (this file); `qa/QA_PROMPT.md` and `qa/harness/` (browser test suite); `tests/storage-scope.test.js` (dependency-free node test); `README.md`; `.github/workflows/pages.yml`; `builds/` (old snapshots from 2026-12-08, now stale) |
 | Live | https://thekeithlim.github.io/dungeonbinder/ (built from `main`). The old /BMaps/ addresses return 404, with no forwarding pages; the owner accepted that |
@@ -67,7 +67,8 @@ Everything lives inside one IIFE in `index.html`. Nearly every module is a `cons
 |---|---|
 | `State` | The single mutable app state: map, tokens, obstacles, lights, effects, viewMode, activeLayer and so on |
 | `Coords` | World-to-screen conversion |
-| `SampleDungeon` | The built-in "Sunken Keep" sample: only from Campaign > Load Sample Dungeon or the Map inspector, never at start (B10) |
+| `SunkenKeep` / `SampleDungeon` | The Sunken Keep: a painted map (`SAMPLE_ART`, 14 x 8 squares of 108 px) with walls, a door, six fires, Isaura, Wren, a Goblin Boss and an Ogre. Loaded from the first visit or More Tools > Change the Map, never by itself. The river is unseen walls: it stops steps, not sight. Saved without its picture, as `isSample: true, sampleV: 2`. `SampleDungeon` draws the first Sunken Keep (`isSample` without `sampleV`) for older saves: keep it as it is, its drawing is checked to the last pixel (`redesign` RD-S5) |
+| `FirstVisit` | The open book a DM sees when nothing is saved: the sample, your own map, an empty grid, a saved table. It lies over the blank start and changes nothing by itself, so an untouched visit never autosaves |
 | `MapManager` | Image and video maps, `attachVideoElement`, `loadVideoFromFile`, `buildGrayscaleBuffer` (capped at 2048 px) |
 | `ObstacleManager` | Walls, doors, secret doors, windows; carries the `seen` flag for doors and windows |
 | `RulerMath` / `Movement` | 5/10/5 diagonals; difficult terrain counts double. `Movement.canTraverseSegment` is the one check behind every move: a step may not cross anything that blocks, nor end within half a pixel of it |
@@ -85,13 +86,13 @@ Everything lives inside one IIFE in `index.html`. Nearly every module is a `cons
 | `UVTTImporter`, `AutoWallTracer`, `FoundryImporter`, `UrlImporter` | Map importers |
 | `Viewport`, `Renderer` | Canvas render loop, `drawMapProps` (clipped per pixel to the vision masks in player POV), video loop |
 | `TapPath` | Touch tap-to-move |
-| `UI` | Every DOM panel, inspector, toolbar wiring and keyboard shortcut |
+| `UI` | Every DOM panel, the page, the tools, wiring and keyboard shortcuts (see "Layout") |
 | `CoDm` | Co-DM roles (see "Co-DM" below): player numbers, grants, the DM-side checks of every Co-DM action, the player-side quick bar controls |
 | `WaitingRoom` | The tavern where players wait (see "Waiting Room" below): its picture, walls, door and window, moves and doors while the DM is on another scene, things to tap, who is ready, and Send to players |
 | `CharForge` | The CharForge link (see "CharForge link" below): linked hero tokens, the `cf_table_*` calls, the queue of unsent HP changes, the invite panel in the Online Room window, placing joined heroes |
 
 ### Views and routes
-- **Start (B10):** the DM's page starts with one blank scene, "Scene 1", the same as "+ New Scene" (`MapManager.loadBlankMap`, built from `SceneManager.makeBlankSnapshot`): no undo step, nothing unsaved, not counted as work (`describeSceneContent`), so an untouched page never autosaves over earlier work. The Player TV and Room pages show the same empty map, unnamed, until the DM's first snapshot. `MapManager.isBlankMap()` tells that map from a picture the DM chose (a Foundry import replaces it rather than drawing on it). "Reset Sample Walls" shows only on the sample.
+- **Start (B10; since the redesign under the first visit's open book):** the DM's page starts with one blank scene, "Scene 1", the same as "+ New Scene" (`MapManager.loadBlankMap`, built from `SceneManager.makeBlankSnapshot`): no undo step, nothing unsaved, not counted as work (`describeSceneContent`), so an untouched page never autosaves over earlier work. The Player TV and Room pages show the same empty map, unnamed, until the DM's first snapshot. `MapManager.isBlankMap()` tells that map from a picture the DM chose (a Foundry import replaces it rather than drawing on it). "Reset Sample Walls" shows only on the sample.
 - **Scene names (B11):** the active tab has a pencil button (`.scene-tab-rename`, "Rename scene <name>") that opens the same Rename Scene window as a double-click. A renamed scene carries `nameChosen: true` (scene object, autosave, campaign file; older files have none and older builds ignore it). Loaders name a scene through `SceneManager.autoName()`, which never replaces a chosen name: image, video and URL loads only replace automatic names ("Scene n", the sample's), the UVTT and Foundry imports and undo replace any unchosen name. A rename sets `hasUnsavedChanges` and counts as work for autosave. On phones (≤768 px) the scene bar is 40 px tall, the pencil comes first on the tab (36×32), the scroll arrows and the Prepping pill are hidden, and the buttons read "Send", "+" and "Import" (with full aria-labels). The prompt window ignores a backdrop click within 400 ms of opening, so a double-click on the pencil doesn't close it again.
 - No hash: the **DM view**, which can toggle into a Player View preview.
 - `#player`: the **Player TV**. It pairs with one DM tab (`boundDmId`, `dm-alive`/`dm-bye`).
@@ -196,7 +197,7 @@ The keys below are the base names (DM-side, per browser):
 - `arcanetable_inspector_w`, `arcanetable_inspector_order_v1`, `arcanetable_inspector_collapsed_v1`
 - `arcanetable_token_clipboard_v1`
 - `arcanetable_monster_sets_v1`
-- `arcanetable_controls_hint_dismissed`, `arcanetable_quickstart_dismissed`
+- `arcanetable_controls_hint_dismissed`, `arcanetable_getting_ready_v1` (steps hidden)
 - `arcanetable_charforge_table_v1` (table key, table, remembered room code, deleted hero tokens) and `arcanetable_charforge_queue_v1` (unsent HP changes, each with its table id). The table key never goes into exports, autosaves, chat, the clipboard or anything sent to players.
 - `arcanetable_codm_v1` (DM: room code, player numbers by device, Co-DM grants as hashes); on room players' devices `arcanetable_room_device_v1` and `arcanetable_codm_secret_v1`. The secret never goes into broadcasts, chat, exports, autosaves or links.
 - `arcanetable_room_players_v1` (DM: room code, hero links with secret hashes only, self-made token devices, used ticket hashes); on room players' devices `arcanetable_room_link_v1`.
@@ -204,12 +205,21 @@ The keys below are the base names (DM-side, per browser):
 - `arcanetable.dockCollapsed`, `arcanetable.sheetSnap`: from the layout work. They use a dot where every other key uses an underscore; see 8.4.
 - The legacy `arcanetable_assistant_settings_v1` is removed on load.
 
-### Layout (since 2026-12-18)
-- **Top bar:** one row from 769 px up.
-- **Map dock:** a floating bar inside `.viewport` (`#map-dock`) holding Chat, Dice, Initiative, Grid, Snap and zoom. It folds into a zoom pill. Its pointer events are isolated from the canvas: any new overlay inside `.viewport` must be added to the stopPropagation list in `bindCanvasEvents()`, or clicks on it reach the map.
-- **Live/prep edge:** `#live-edge` is 2 px red when the DM views the live scene. While prepping it is dashed grey, controlled by the `scene-prep` class on `#app-shell`, which `renderSceneBar()` sets.
-- **Phones (≤768 px):** the tool rail runs along the bottom, and the inspector (`.rightbar`) is a bottom sheet with peek, half and full heights (`#sheet-grab`).
-- **Palette:** slate panels with a verdigris accent (`--accent #5fa89a`) for active state and a signal red (`--signal #e0604f`) for live. Amber belongs to walls and light on the canvas only.
+### Layout (the redesign, since 2026-12-29)
+`qa/controls.md` lists every control with its old and new place and its id. Keep it true: `redesign` RD-C1 checks its ids.
+- **The look:** green leather for the strap, the rail and the bottom bar; paper for the page and windows; brass for what's picked. Red (`--red`) only for harm, green for the main step, blue for rolls and turns, violet for "only the DM sees this". All colors are CSS variables at the top of the stylesheet. Grenze Gotisch only for the name, Spectral for headings and names, Barlow Semi Condensed for the rest. Nothing under 15 px, contrast 4.5:1, 44 px targets on phones, line icons (`#i-*` sprite, `ic()`), no emoji on buttons: RD-L checks all of it on every page at 1440, 1024 and 390.
+- **Words:** main words of buttons and headings are capitalised; questions and descriptions are sentences; "Player", "DM", US spelling. Never "layer", "inspector", "PC/NPC", "LoS" or "spawn" in what people read. Scenes are "maps", Send to players is "Show Players", props are "furniture", AoE templates are "spell shapes", initiative is "the fight". Code names stay.
+- **Tools and layers:** the rail (`[data-rail]`) has Move, Add, Walls and Doors, Light and Fog, Measure, Draw and Mark, More Tools and Help. A tool sets the layer by itself: `UI.go(where)` is the way to any page. `State.activeLayer` still exists and works as before.
+- **The page (`.rightbar`):** `UI.renderPage()` shows only the parts (`[data-pg]`) of `UI.currentPage()`. With Move it is Getting Ready and On the Map, or the one who is picked. Tool settings (`#terrain-banner` and so on) sit on the page for a DM's computer, and on the map for Players, phones and a hidden page (`hostBanners`).
+- **Move opens things:** a tap on a light, door, note, furniture or ground effect opens its page (`openThingAt`); a tap on an empty spot goes back; a token can be dragged from any page.
+- **Getting Ready (`UI.steps()`):** three steps, ticked off from the table itself. Hide them on the page, bring them back from Help (`arcanetable_getting_ready_v1`).
+- **The fight:** `#fight-strip` over the map with the order and Next Turn; a tap on the round opens the full list (`#init-panel`). Players get a line (`#turn-banner`) with whose turn it is.
+- **Bottom bar (`#map-dock`):** Roll Dice, Chat, Undo, Start or End the Fight, zoom, Fit Map; it folds. Dice and Chat are one page (`#dicechat`): pick a die, then roll it.
+- **Maps:** the name in the strap opens the list (`#scenebar`). While preparing, or while someone waits in the tavern, `#prep-bar` says which map Players see and holds Show Players. `#live-edge` as before.
+- **Overlays:** anything new inside `.viewport` must be added to the stopPropagation list in `bindCanvasEvents()`, or presses on it reach the map.
+- **Phones (≤768 px):** tools at the bottom (Move, Add, Dice, Fight, More; Players: Move, Point, Dice, Chat, My Hero). The page is a sheet with peek, half and full heights (`#sheet-grab`); a tap on someone opens theirs a moment later, so a drag right after the tap still works.
+- **Players:** their own hero's hit points (`#hero-slip`, from data they already had), Leave in the strap, the rest under My Hero.
+- **Doors and windows:** the DM sees the same ring and pulls on shut ones as Players, and a round mark on locked, secret and open ones.
 
 ## 5. Product rules (don't break these)
 
@@ -235,7 +245,7 @@ cd qa/harness && ./run-all.sh
 - **What `run-all.sh` does:** builds `app.html`, a copy of `index.html` with a `window.__T = { State, ... }` hook added before `init()` and the CharForge URL pointed at a dead local port (127.0.0.1:8767), and `app-cf.html`, the same with the switch on and pointed at `cf-standin.js`. It serves them on `127.0.0.1:8765` (use http, not file://, so BroadcastChannel works), starts the stand-in on `127.0.0.1:8766`, and runs every script.
 - **CharForge tests never touch the real database.** `cf-standin.js` is an in-memory copy of the `cf_table_*` contract with test controls under `/__ctl/` (join, leave, player heal, sheet apply, failures).
 - **Online Room tests:** `lib.js` fakes PeerJS between browser contexts, so these run without the internet. A **real** two-device Online Room has never been tested from the agent environment; ask the owner to check one after any sync change.
-- **Expected result for B14:** 44 scripts, no new failures. Known results that aren't a pass:
+- **Expected result:** no new failures. Known results that aren't a pass:
   - Unknown: P1-PopOut-mapimg, P1-Room-mapimg, P2-21, P7-05.
   - Blocked: P8-D1 where the network is limited (it fetches the deployed site).
   - Come and go between runs: P7-22, P7-24.
@@ -275,7 +285,10 @@ cd qa/harness && ./run-all.sh
   - `b14` B14-R1–R5 the room (joining, arrivals, saving, a plain room from an older session, a map loaded into it); M1–M7 moves and doors with the DM on another scene and on the room, by touch and mouse, sent by hand, locked, secret and covered doors, a Co-DM's group move, an ordinary scene, the moment the DM switches; T1–T8 things to tap (390 touch, 1440 mouse, drags and pinches, a hero on a mug, limits, made-up requests, late joiner, TV, less motion, extras off); Y1–Y8 I'm ready; V1–V2 a page from before B14 on either side (`old14-app-cf.html`, built by `run-all.sh` from `OLD14_REV`, default c4bb736); H1–H2 a Herobinder hero, and 1024. D1–D6 shut doors and windows in every player view (pixels: locked against unlocked, the DM's view against c4bb736), fading, the locked message; S1–S3 the signs; K1 where the tick goes; F1–F2 the first view; B15-W1–W4 random walks in a sealed room (drags, requests, group moves, prep) and what must still pass; B15-P1–P7 darts. `B14_ONLY=RMTYVHDSKFWP` runs only those sections.
   - `pass11` P11-06 reads the two-tab notice in both tabs after waiting for it (it used to listen for a toast that may already have shown).
   - `b9` B9-U1–U4, T1, W1, M1, F1–F3: a browser used with 117c56c (autosave, monster sets, folder store, Herobinder table, room code, a Co-DM, a player link) keeps everything on the new build; an old player page with a new DM and a new player page with an old DM (name, token, Co-DM, damage); old and new files open in both; no old name in visible text; the names fit at 320/390/768/1100/1200/1440. `run-all.sh` builds `old-app*.html` from `OLD_REV` (default 117c56c) for it.
+  - `redesign` RD-C the controls list and all shortcuts; RD-F the first visit, an untouched one, the question about the last table; RD-G Getting Ready; RD-S the Sunken Keep (no light leaks, nobody through walls, door or river, the bridge, saving, a table with the first one drawn as before); RD-M Move; RD-T the fight; RD-L sizes, contrast, targets, words and icons on every page at 1440, 1024 and 390; RD-P a Player's phone, what is sent, the TV. `RD_ONLY=CFGSMTLP` runs only those sections.
   - `cfoff` CF-O1–O3: the shipped build (switch as in `index.html`) has the link on, and with no table the DM, Player TV and Room player make no CharForge calls.
+- **Reaching a control:** `reach.js` wraps `click`, `tap`, `fill` and the like: it first opens the page, menu or part a control sits in, by the app's own buttons. So older tests kept their checks. `old-sample.json` is the first Sunken Keep, which older tests start on (`lib.js`).
+- **Speed:** `JOBS=3 ./run-all.sh [names]` runs scripts side by side, each with its own 127.0.0.1 (Linux, root).
 - **Harness traps:**
   - `page.evaluate()` counts as a user gesture.
   - On the fog layer, lights win clicks.
@@ -294,7 +307,8 @@ cd qa/harness && ./run-all.sh
 
 ## 7. History of shipped work (newest first)
 
-- **B15** (preview): a move can't end within half a pixel of anything that blocks, so nobody slips through a shut door, window or wall on any map; darts in the tavern, with the best score on the slate.
+- **The redesign** (preview): a new look, plain words, a page that shows only what the open tool needs, a first visit, Getting Ready, a turn strip, Player and phone views, and a painted Sunken Keep. No feature was removed, and nothing in what is saved or sent changed except the new sample's `sampleV`. The floating dice and chat panels, the Quick Start strip and the tool tips on the rail made way for their new places.
+- **B15** (live): a move can't end within half a pixel of anything that blocks, so nobody slips through a shut door, window or wall on any map; darts in the tavern, with the best score on the slate.
 - **B14** (live): the Waiting Room is a tavern: a back room with a door and window that work while the DM prepares, a fire, a bell and mugs to tap, and "I'm ready" with a count for the DM. Also: players are no longer sent the scene the DM is leaving if they act during a scene switch. B14b: handles on shut doors and windows on every map, locked ones no longer show it to players, two signs in the tavern, a clearer ready tick, and a first view that shows the whole room.
 - **B13** (live): an Undo message after HP changes and deletes (also on phones and for a Co-DM's own changes); Herobinder heroes undone by event (`cf_table_undo`); the quick bar's ✕ is a bin, and played heroes ask before they are removed; a lasting notice in both DM tabs while two are open; a Guildbinder link in the Campaign menu.
 - **B12** (live): the Waiting Room for players who join while the DM prepares; Send to players brings the party along; prep moves are refused for real outside the Waiting Room.
@@ -339,11 +353,11 @@ Ordered by priority. None of these is committed work; propose them to the coordi
 2. **Room players can move any visible hero token**, not only their own. Since B8 the room knows who plays which hero (`RoomPlayers.ownsHero`), so this is a choice, not a technical limit; the owner accepted it for now.
 3. **The CharForge link is on for the live site.** Watch the first real sessions; the off switch is `CHARFORGE_ON_LIVE = false`.
 4. **Inconsistent storage key names:** `arcanetable.dockCollapsed` and `arcanetable.sheetSnap` should be `arcanetable_dock_collapsed_v1` and `arcanetable_sheet_snap_v1`. Rename with a one-time migration so nobody loses their setting, and keep going through the scoped `localStorage` wrapper.
-5. **Partial colour sweep:** about 800 hard-coded hex colours remain in inline styles and JS-built HTML. Some panels still show the old amber or blue accents.
+5. **Pictures of ground effects and furniture** are still the old ones; the redesign left them.
 6. **Phone sheet peek** shows only the inspector header, not a quick HP row. The token quick bar on the map covers HP for now.
 7. **Doors and props from old saves** count as seen. The owner can reset a door by switching it Wall → Door.
 8. **A Player TV opened without a window handle** shows "stopped" after Stop Sharing, but comes back to life when sharing resumes. This is known and was accepted.
-9. **Mixed text case:** inspector strings are Title Case ("Hit Points & Status"). The style direction is sentence case, but changing it means a text sweep across many strings.
+9. **Automatic names** still say "Scene n" although people read "map": saved files and `SceneManager.autoName()` know those names.
 10. **`builds/`** holds 2026-12-08 snapshots. Ask the owner whether to delete or refresh it.
 
 ## 9. Definition of done for any change

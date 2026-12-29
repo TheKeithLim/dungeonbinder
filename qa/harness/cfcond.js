@@ -14,7 +14,7 @@ async function openDm(ctx, { restore = false } = {}) {
 }
 async function dismiss(p, restore) {
   const t = await p.evaluate(() => { const m = document.getElementById('prompt-modal'); return m && m.classList.contains('visible') ? document.getElementById('prompt-modal-title').textContent : ''; });
-  if (/Restore Last Session/.test(t)) { await p.click(restore ? '#btn-prompt-confirm' : '#btn-prompt-cancel'); await p.waitForTimeout(800); }
+  if (/Restore Last Session|Carry On from/.test(t)) { await p.click(restore ? '#btn-prompt-confirm' : '#btn-prompt-cancel'); await p.waitForTimeout(800); }
 }
 const select = (p, pred) => p.evaluate((pred) => { const T = window.__T; const t = T.State.tokens.find(t => pred.hero ? t.cfHero === pred.hero : t.name === pred.name); T.UI.setLayer('tokens'); T.SelectionManager.setSelection('tokens', [t.id]); T.State.selectedTokenId = t.id; T.UI.renderInspector(); T.UI.updateTokenQuickBar(); return t.id; }, pred);
 const statuses = (p, hero) => p.evaluate((h) => { const t = window.__T.State.tokens.find(t => t.cfHero === h); return t ? t.statuses.join(',') : 'missing'; }, hero);
@@ -188,6 +188,7 @@ const settle = (p) => p.waitForTimeout(3800);
     await p.waitForTimeout(300);
     const chip = '[data-tok-status="Unconscious"]';
     if (touch) { await p.tap('#btn-toggle-inspector'); await p.waitForTimeout(500); }
+    if (await p.$('#btn-more-chips')) { if (touch) await p.tap('#btn-more-chips'); else await p.click('#btn-more-chips'); await p.waitForTimeout(150); }   // the rest of the list
     await p.$eval(chip, el => el.scrollIntoView({ block: 'center' }));
     if (touch) await p.tap(chip); else await p.click(chip);
     await p.waitForTimeout(300);

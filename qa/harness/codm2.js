@@ -8,7 +8,7 @@ const calls = async (n) => (await ctl('log')).filter(x => x.name === n);
 const CODE = 'COTW-4821-K7QM';
 async function dismiss(p) {
   const t = await p.evaluate(() => { const m = document.getElementById('prompt-modal'); return m && m.classList.contains('visible') ? document.getElementById('prompt-modal-title').textContent : ''; });
-  if (/Restore Last Session/.test(t)) { await p.click('#btn-prompt-cancel'); await p.waitForTimeout(500); }
+  if (/Restore Last Session|Carry On from/.test(t)) { await p.click('#btn-prompt-cancel'); await p.waitForTimeout(500); }
 }
 async function openPage(ctx, hash = '', label = 'page') {
   const p = await ctx.newPage(); p.__errs = [];

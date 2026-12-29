@@ -7,7 +7,7 @@ const CF = 'http://127.0.0.1:8766';
 const ctl = async (name, body = {}) => (await fetch(`${CF}/__ctl/${name}`, { method: 'POST', body: JSON.stringify(body) })).json();
 const dismissRestore = async (p, accept) => {
   const t = await p.evaluate(() => { const m = document.getElementById('prompt-modal'); return m && m.classList.contains('visible') ? document.getElementById('prompt-modal-title').textContent : ''; });
-  if (/Restore Last Session/.test(t)) { await p.click(accept ? '#btn-prompt-confirm' : '#btn-prompt-cancel'); await p.waitForTimeout(800); }
+  if (/Restore Last Session|Carry On from/.test(t)) { await p.click(accept ? '#btn-prompt-confirm' : '#btn-prompt-cancel'); await p.waitForTimeout(800); }
 };
 const select = (p, id) => p.evaluate((id) => { const T = window.__T; const t = T.State.tokens.find(t => t.cfHero === id); T.UI.setLayer('tokens'); T.SelectionManager.setSelection('tokens', [t.id]); T.State.selectedTokenId = t.id; T.UI.renderInspector(); T.UI.updateTokenQuickBar(); T.Renderer.requestRender(); }, id);
 const info = (p) => p.evaluate(() => (document.getElementById('tok-cf-info') || {}).textContent || '');

@@ -19,8 +19,8 @@ const modalTitle = (p) => p.evaluate(() => { const m = document.querySelector('.
     await p.keyboard.press('5'); const l5 = await p.evaluate(() => window.__T.State.activeLayer);
     await p.keyboard.press('1'); await p.keyboard.press('6'); const l6 = await p.evaluate(() => window.__T.State.activeLayer);
     check('P9-03', 'Layers', 'Key 5 = Effects; key 6 does nothing', l5 === 'effects' && l6 !== 'assistant', 'effects / not assistant', `${l5} / ${l6}`);
-    const tip = await p.evaluate(() => [...document.querySelectorAll('[data-layer="effects"]')].map(e => e.dataset.tooltip || e.title).join('|') + ' || ' + (document.body.innerText.match(/Switch Layers[^\n]*/) || [''])[0]);
-    check('P9-04', 'Layers', 'Effects tooltip says (5)', /\(5\)/.test(tip), '(5)', tip);
+    const tip = await p.evaluate(() => [...document.querySelectorAll('#shortcuts-modal .shortcut-row')].map(e => e.textContent).filter(t => /1 to 5/.test(t)).join('|'));
+    check('P9-04', 'Layers', 'The keys window names 1 to 5 (tool tips went with the redesign: the tools carry their names)', /light, notes\s*1 to 5/.test(tip), '1 to 5', tip);
     const bt = await p.evaluate(() => window.__T.Bestiary5e && window.__T.Bestiary5e.BESTIARY.length);
     check('P9-05', 'Tokens', 'Bestiary still available after assistant removal', bt > 50, '>50 entries', bt);
     check('P9-06', 'Console', 'No page errors', p.__errs.length === 0, '0', p.__errs.join(' | ') || '0');
@@ -72,7 +72,7 @@ const modalTitle = (p) => p.evaluate(() => { const m = document.querySelector('.
     check('P9-14', 'Autosave', 'Edited table saved to IndexedDB with all scenes', saved && saved.has && saved.n.length >= 2, 'record with mark, ≥2 scenes', JSON.stringify(saved));
     const p2 = await L.open(ctx, '', 'P9c2', { keepRestorePrompt: true });
     const t2 = await modalTitle(p2); const ev = await shot(p2, 'p9-restore-prompt');
-    check('P9-15', 'Autosave', 'Next load offers "Restore Last Session?"', /Restore Last Session/.test(t2 || ''), 'Restore Last Session?', t2, { evidence: ev });
+    check('P9-15', 'Autosave', 'Next load offers "Restore Last Session?"', /Restore Last Session|Carry On from/.test(t2 || ''), 'Restore Last Session?', t2, { evidence: ev });
     // shortcuts blocked behind this modal
     const lBefore = await p2.evaluate(() => window.__T.State.activeLayer); await p2.keyboard.press('3'); const lAfter = await p2.evaluate(() => window.__T.State.activeLayer);
     check('P9-16', 'Keyboard', 'Layer shortcut does nothing while a modal is open', lBefore === lAfter, lBefore, lAfter);
@@ -112,7 +112,7 @@ const modalTitle = (p) => p.evaluate(() => { const m = document.querySelector('.
       return out;
     });
     check('P9-21', 'Scenes', 'Empty scene closes without a prompt', r.emptyClosedNoPrompt, 'closed', JSON.stringify(r.emptyClosedNoPrompt));
-    check('P9-22', 'Scenes', 'Scene with content asks "Close Scene?" before closing', /Close Scene/.test(r.prompt || '') && r.stillThere, 'prompt, not closed yet', `${r.prompt} | ${r.label}`);
+    check('P9-22', 'Scenes', 'Scene with content asks "Close This Map?" before closing', /Close This Map/.test(r.prompt || '') && r.stillThere, 'prompt, not closed yet', `${r.prompt} | ${r.label}`);
     await p.click('#btn-prompt-confirm'); await p.waitForTimeout(300);
     const after = await p.evaluate(() => window.__T.SceneManager.scenes.map(s => s.name));
     check('P9-23', 'Scenes', 'Confirm closes it', !after.includes('Full Fixture'), 'gone', after.join(','));
@@ -127,7 +127,7 @@ const modalTitle = (p) => p.evaluate(() => { const m = document.querySelector('.
       await p.setInputFiles('#session-file-input', fx);
       await p.waitForTimeout(500);
       const t = await modalTitle(p);
-      check('P9-25', 'Import', 'Importing a session over a scene with content asks first', /Replace This Scene/.test(t || ''), 'Replace This Scene?', t);
+      check('P9-25', 'Import', 'Importing a session over a scene with content asks first', /Replace This Map/.test(t || ''), 'Replace This Map?', t);
       await p.keyboard.press('Escape');
     }
     check('P9-26', 'Console', 'No page errors', p.__errs.length === 0, '0', p.__errs.join(' | ') || '0');

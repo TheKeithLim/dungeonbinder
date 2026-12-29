@@ -177,22 +177,24 @@ const toastHook = () => { window.__toasts = []; const el = document.getElementBy
   const wReset = await T(() => ({ v: document.documentElement.style.getPropertyValue('--rightbar-w'), ls: localStorage.getItem('arcanetable_inspector_w') }));
   check('P7-27', 'Inspector', 'Resizer clamps (max 60% of 1400 = 680? / min 240) and double-click resets', parseInt(wMax) <= 680 && parseInt(wMin) === 240 && (!wReset.v || wReset.v !== wMin), 'max ≤ 680px, min 240px, reset clears', JSON.stringify({ w0, wMax, wMin, wReset }), { severity: 'Low', source: 'code limits / tooltip "double-click to reset"' });
   // collapse + toggle all + reorder (drag)
-  const card = await pg.$eval('[data-collapse-card]', e => e.dataset.collapseCard);
+  await T(() => { const T = window.__T; T.UI.go('home'); T.SelectionManager.setSelection('tokens', [T.State.tokens[0].id]); T.UI.renderInspector(); });
+  const card = await pg.$eval('#inspector-body [data-collapse-card]', e => e.dataset.collapseCard);
+  const was = await T((c) => !!window.__T.UI.collapsedCards[c], card);   // some parts start folded now
   await pg.click(`[data-collapse-card="${card}"]`); await pg.waitForTimeout(100);
   const col = await T((c) => window.__T.UI.collapsedCards && window.__T.UI.collapsedCards[c], card);
   await pg.click('#btn-inspector-toggle-all').catch(() => {}); await pg.waitForTimeout(100);
   const allCol = await T(() => Object.values(window.__T.UI.collapsedCards || {}).filter(Boolean).length);
   await pg.click('#btn-inspector-reset-layout').catch(() => {}); await pg.waitForTimeout(100);
   const reset = await T((c) => ({ cardCollapsed: !!window.__T.UI.collapsedCards[c], visibleCollapsed: [...document.querySelectorAll('#inspector-body .card')].filter(x => x.classList.contains('collapsed')).length }), card);
-  check('P7-28', 'Inspector', 'Collapse a card, Collapse/Expand all, Reset layout', !!col && allCol >= 1 && !reset.cardCollapsed, 'collapsed; toggled; reset expands the token-layer card', JSON.stringify({ card, col, allCol, reset }), { severity: 'Low', source: 'UI buttons' });
+  check('P7-28', 'Inspector', 'Collapse a card, Collapse/Expand all, Reset layout', !!col !== was && allCol >= 1 && reset.cardCollapsed === was, 'a tap folds or opens it; toggled; reset puts it back as it started', JSON.stringify({ card, col, allCol, reset }), { severity: 'Low', source: 'UI buttons' });
   const handles = await pg.$$eval('[data-card-drag], .card-drag-handle, [draggable="true"]', els => els.length);
   check('P7-29', 'Inspector', 'Inspector cards can be reordered (drag handle present)', handles > 0, 'drag handles present', `${handles} handles`, { severity: 'Low', source: 'Prompt (reorder)', status: handles > 0 ? 'Pass' : 'Unknown' });
-  // quick-start strip on an empty scene & dismissal
-  await pg.click('#btn-new-scene'); await pg.waitForTimeout(700);
-  const qsVis = await T(() => { const e = document.getElementById('quickstart-strip') || document.querySelector('[data-qs-action]')?.closest('div[id]'); return e ? getComputedStyle(e).display !== 'none' && e.offsetParent !== null : null; });
-  await T(() => document.getElementById('btn-dismiss-quickstart')?.click());
-  const qsAfter = await T(() => { const e = document.querySelector('[data-qs-action]'); return e ? e.offsetParent !== null : false; });
-  check('P7-30', 'Quick-start', 'Quick-start strip shows on a blank scene and hides when dismissed', qsVis === true && qsAfter === false, 'shown then hidden', JSON.stringify({ qsVis, qsAfter }), { severity: 'Low', source: 'UI' });
+  // the first steps on an empty map (Getting Ready took the place of the quick-start strip), and hiding them
+  await pg.click('#btn-new-scene'); await pg.waitForTimeout(700); await T(() => window.__T.UI.go('home'));
+  const qsVis = await T(() => { const e = document.querySelector('.gr [data-step="map"]'); return Boolean(e && e.offsetParent); });
+  await pg.click('#btn-hide-steps'); await pg.waitForTimeout(150);
+  const qsAfter = await T(() => { const e = document.querySelector('.gr'); return Boolean(e && e.offsetParent); });
+  check('P7-30', 'Quick-start', 'The first steps show on a blank map and go when hidden', qsVis === true && qsAfter === false, 'shown then hidden', JSON.stringify({ qsVis, qsAfter }), { severity: 'Low', source: 'UI' });
   await shot(pg, 'p7-chrome');
 
   const errs = [...pg.__errs, ...pl.__errs];

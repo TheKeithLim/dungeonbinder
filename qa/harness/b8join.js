@@ -11,7 +11,7 @@ async function openPage(ctx, hash = '', label = 'page') {
   await p.addInitScript(() => { window.open = () => null; });
   await p.goto(BASE + hash); await p.waitForFunction(() => window.__T && window.__T.State); await wait(p, 700);
   const t = await p.evaluate(() => { const m = document.getElementById('prompt-modal'); return m && m.classList.contains('visible') ? document.getElementById('prompt-modal-title').textContent : ''; });
-  if (/Restore Last Session/.test(t)) { await p.click('#btn-prompt-cancel'); await wait(p, 800); }
+  if (/Restore Last Session|Carry On from/.test(t)) { await p.click('#btn-prompt-cancel'); await wait(p, 800); }
   return p;
 }
 // What players have: explored pixels and the monsters they can see (on the DM's page, which decides, and on a player's page)

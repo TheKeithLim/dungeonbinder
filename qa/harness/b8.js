@@ -9,7 +9,7 @@ const CODE = 'HERO-4821-K7QM';
 const wait = (p, ms = 900) => p.waitForTimeout(ms);
 async function dismiss(p) {
   const t = await p.evaluate(() => { const m = document.getElementById('prompt-modal'); return m && m.classList.contains('visible') ? document.getElementById('prompt-modal-title').textContent : ''; });
-  if (/Restore Last Session/.test(t)) { await p.click('#btn-prompt-cancel'); await wait(p, 800); }
+  if (/Restore Last Session|Carry On from/.test(t)) { await p.click('#btn-prompt-cancel'); await wait(p, 800); }
 }
 async function openPage(ctx, hash = '', label = 'page') {
   const p = await ctx.newPage(); p.__errs = []; p.__log = [];
@@ -260,7 +260,7 @@ const initCalls = async () => (await calls('cf_table_initiative')).map(c => c.ar
   await wait(dm, 800);
   await dm.reload(); await dm.waitForFunction(() => window.__T && window.__T.State); await wait(dm, 900);
   const rt = await dm.evaluate(() => { const m = document.getElementById('prompt-modal'); return m && m.classList.contains('visible') ? document.getElementById('prompt-modal-title').textContent : ''; });
-  if (/Restore/.test(rt)) { await dm.click('#btn-prompt-confirm'); await wait(dm, 1500); }
+  if (/Restore Last Session|Carry On from/.test(rt)) { await dm.click('#btn-prompt-confirm'); await wait(dm, 1500); }
   await dm.evaluate((c) => window.__T.OnlineRoom.hostRoom(c), CODE);
   // A player notices the old page is gone when its link has been silent for 12 s (sooner if the link closes), then
   // rejoins within a retry gap: wait until Mira's player is really connected to the reloaded page (limit 45 s).
@@ -304,7 +304,7 @@ const initCalls = async () => (await calls('cf_table_initiative')).map(c => c.ar
   const n8 = (await dmInit(dm)).length;
   await dm.click('#btn-init-roll-sel'); await wait(dm, 600);
   const toast8 = await dm.evaluate(() => [...document.querySelectorAll('.toast, #toast, .toast-msg')].map(t => t.textContent).join('|'));
-  L.check('B8-I9', 'Initiative', 'Nothing selected: Roll for initiative adds and rerolls nothing and says to select the tokens first', (await dmInit(dm)).length === n8 && /Select the tokens in the fight first/.test(toast8), 'nothing', `n=${n8} toast=${toast8.slice(0, 120)}`);
+  L.check('B8-I9', 'Initiative', 'Nothing selected: Roll for initiative adds and rerolls nothing and says to select the tokens first', (await dmInit(dm)).length === n8 && /Tap who is in the fight first/.test(toast8), 'nothing', `n=${n8} toast=${toast8.slice(0, 120)}`);
 
   // Old database: initiative inside BMaps only, no calls, no errors
   await dm.evaluate(() => window.__T.InitiativeTracker.clear()); await wait(dm, 3000);

@@ -19,7 +19,7 @@ async function openPage(ctx, hash = '', label = 'page', { keepRestore = false } 
   await p.goto(BASE + hash); await p.waitForFunction(() => window.__T && window.__T.State); await wait(p, 700);
   if (!keepRestore) {
     const t = await p.evaluate(() => { const m = document.getElementById('prompt-modal'); return m && m.classList.contains('visible') ? document.getElementById('prompt-modal-title').textContent : ''; });
-    if (/Restore Last Session/.test(t)) { await p.click('#btn-prompt-cancel'); await wait(p, 800); }
+    if (/Restore Last Session|Carry On from/.test(t)) { await p.click('#btn-prompt-cancel'); await wait(p, 800); }
   }
   return p;
 }
@@ -111,7 +111,7 @@ async function partyRun(b, vp, touch) {
   const wr = i1.scenes.filter(s => s.wr);
   const wrToks = wr[0] ? wr[0].toks.map(t => t.name).sort() : [];
   chk(`B12-A1${tag}`, 'New players with no heroes on the live scene go to one Waiting Room, made live', (wr.length === 1 && i1.live === wr[0].name && JSON.stringify(wrToks) === '["Lux","Wren"]') ? 'Pass' : 'Fail', JSON.stringify({ wr: wr.map(s => s.name), live: i1.live, wrToks }));
-  const toldWait = await A.evaluate(() => JSON.stringify(window.__rx || []).includes('preparing another scene'));
+  const toldWait = await A.evaluate(() => JSON.stringify(window.__rx || []).includes('preparing another map'));
   chk(`B12-A2-notice${tag}`, 'A waiting player is not told they must wait to move', !toldWait ? 'Pass' : 'Fail', `prep notice received: ${toldWait}`);
   chk(`B12-A2${tag}`, "The DM's unfinished scene never reaches a waiting player's device", (!pa.leak && !pb.leak && pa.obs === 6 && !pa.light && pa.toks.some(t => t.name === 'Wren') && !pa.toks.some(t => t.name === MONSTER)) ? 'Pass' : 'Fail', JSON.stringify({ a: pa.leak, b: pb.leak, obs: pa.obs, light: pa.light, toks: pa.toks.map(t => t.name) }));
   const ogre = sceneBy(i1, SECRET);
@@ -321,7 +321,7 @@ async function partyRun(b, vp, touch) {
     const w3 = await wrTok('Wren');
     await forge(A, { kind: 'move-group', moves: [{ tokenId: w3.id, x: 420, y: 420 }, { tokenId: imp.id, x: 560, y: 560 }, { tokenId: ghost.id, x: 630, y: 630 }] }); await wait(dm, 900);
     const w4 = await wrTok('Wren'), i4 = await wrTok('Imp'), g4 = await wrTok('Ghost');
-    const notice = await A.evaluate(() => JSON.stringify(window.__rx || []).includes('preparing another scene'));
+    const notice = await A.evaluate(() => JSON.stringify(window.__rx || []).includes('preparing another map'));
     chk('B12-B2-codm', "A Co-DM's group move in the Waiting Room during prep moves heroes only", (w4.x === 420 && w4.y === 420 && i4.x === imp.x && g4.x === ghost.x) ? 'Pass' : 'Fail', JSON.stringify({ wren: [w4.x, w4.y], imp: i4.x, ghost: g4.x, notice }));
     // C8: a Co-DM has no Send to players; a made-up action changes nothing
     const coSend = await A.evaluate(() => { const b = document.getElementById('btn-send-scene-live'); return Boolean(b && b.offsetParent); });
@@ -412,7 +412,7 @@ async function partyRun(b, vp, touch) {
     const A = await join(b, 'BACK-4821-K7QM', 'Wren', PHONE);
     await dm.evaluate(async () => { await window.__T.AutosaveManager.saveNow(); }); await wait(dm, 600);
     await dm.reload(); await dm.waitForFunction(() => window.__T && window.__T.State); await wait(dm, 900);
-    const hasRestore = await dm.evaluate(() => /Restore/.test(document.getElementById('prompt-modal-title')?.textContent || ''));
+    const hasRestore = await dm.evaluate(() => /Restore Last Session|Carry On from/.test(document.getElementById('prompt-modal-title')?.textContent || ''));
     if (hasRestore) { await dm.click('#btn-prompt-confirm'); await wait(dm, 1500); }
     await host(dm, 'BACK-4821-K7QM'); await wait(dm, 1200);
     // The player's page reconnects by itself

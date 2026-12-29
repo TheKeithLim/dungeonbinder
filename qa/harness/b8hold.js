@@ -7,7 +7,7 @@ const BASE = 'http://127.0.0.1:8765/' + (process.env.CF_APP || 'app-cf.html');
 const wait = (p, ms = 900) => p.waitForTimeout(ms);
 async function dismiss(p, restore) {
   const t = await p.evaluate(() => { const m = document.getElementById('prompt-modal'); return m && m.classList.contains('visible') ? document.getElementById('prompt-modal-title').textContent : ''; });
-  if (/Restore Last Session/.test(t)) { await p.click(restore ? '#btn-prompt-confirm' : '#btn-prompt-cancel'); await wait(p, 1500); }
+  if (/Restore Last Session|Carry On from/.test(t)) { await p.click(restore ? '#btn-prompt-confirm' : '#btn-prompt-cancel'); await wait(p, 1500); }
 }
 async function openPage(ctx, hash = '', label = 'page', restore = false) {
   const p = await ctx.newPage(); p.__errs = [];
