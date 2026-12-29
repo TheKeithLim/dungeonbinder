@@ -530,6 +530,14 @@
     .controls-hint { font-size: 16px; line-height: 1.6; color: var(--ink-2); display: flex; gap: 8px; }
     .controls-hint.dismissed { display: none; }
     .controls-hint-close { flex: none; width: 44px; height: 44px; border: 0; border-radius: 6px; background: none; cursor: pointer; font-size: 18px; }
+    /* The key beside a function's name (HotKeys) */
+    .key-cap { display: inline-block; margin-left: 7px; padding: 0 5px; border: 1px solid var(--edge-dark); border-radius: 4px; background: none; color: var(--ink-2); font-size: 15px; font-weight: 500; line-height: 17px; white-space: nowrap; text-shadow: none; vertical-align: 1px; pointer-events: none; }
+    .leather .key-cap { margin-left: 0; border-color: rgba(217, 171, 88, 0.42); background: rgba(0, 0, 0, 0.28); color: #cdc19f; }
+    .btn .key-cap { border-color: currentColor; color: inherit; }
+    .tool-btn .key-cap { position: absolute; top: 4px; right: 4px; }
+    .dock-part .bar-btn:has(.key-cap) { gap: 5px; padding: 0 6px; }
+    @media (max-width: 1240px) { .dock-part .bar-btn:has(.key-cap) { gap: 4px; padding: 0 4px; } .dock-part .key-cap { padding: 0 3px; } }
+    .more-item strong { white-space: nowrap; }
     kbd { display: inline-block; font-family: inherit; font-size: 15px; font-weight: 600; padding: 0 7px; border-radius: 4px; border: 1px solid var(--edge-dark); background: var(--btn-paper); color: var(--ink); white-space: nowrap; }
 
     /* The bar beside a picked token (a Co-DM's, a Player's, and the DM's while the page is closed) */
@@ -966,13 +974,13 @@
 
     <!-- The tool rail (the dock at the bottom of a phone) -->
     <aside class="leftbar leather" aria-label="Tools">
-      <button type="button" class="tool-btn active" data-rail="move" title="Move (V)"><svg class="ic" aria-hidden="true"><use href="#i-move"/></svg><span>Move</span></button>
-      <button type="button" class="tool-btn player-only" data-rail="ping" title="Point at Something (Q)"><svg class="ic" aria-hidden="true"><use href="#i-pin"/></svg><span>Point</span></button>
+      <button type="button" class="tool-btn active" data-rail="move"><svg class="ic" aria-hidden="true"><use href="#i-move"/></svg><span>Move</span></button>
+      <button type="button" class="tool-btn player-only" data-rail="ping" title="Point at Something"><svg class="ic" aria-hidden="true"><use href="#i-pin"/></svg><span>Point</span></button>
       <button type="button" class="tool-btn dm-only" data-rail="add"><svg class="ic" aria-hidden="true"><use href="#i-add"/></svg><span>Add</span></button>
-      <button type="button" class="tool-btn dm-only desk-only" data-rail="walls" title="Walls and Doors (W)"><svg class="ic" aria-hidden="true"><use href="#i-walls"/></svg><span>Walls and Doors</span></button>
+      <button type="button" class="tool-btn dm-only desk-only" data-rail="walls"><svg class="ic" aria-hidden="true"><use href="#i-walls"/></svg><span>Walls and Doors</span></button>
       <button type="button" class="tool-btn dm-only desk-only" data-rail="light"><svg class="ic" aria-hidden="true"><use href="#i-light"/></svg><span>Light and Fog</span></button>
-      <button type="button" class="tool-btn desk-only" data-rail="measure" title="Measure (R)"><svg class="ic" aria-hidden="true"><use href="#i-measure"/></svg><span>Measure</span></button>
-      <button type="button" class="tool-btn desk-only" data-rail="draw" title="Draw and Mark (B)"><svg class="ic" aria-hidden="true"><use href="#i-draw"/></svg><span>Draw and Mark</span></button>
+      <button type="button" class="tool-btn desk-only" data-rail="measure"><svg class="ic" aria-hidden="true"><use href="#i-measure"/></svg><span>Measure</span></button>
+      <button type="button" class="tool-btn desk-only" data-rail="draw"><svg class="ic" aria-hidden="true"><use href="#i-draw"/></svg><span>Draw and Mark</span></button>
       <button type="button" class="tool-btn phone-only" data-rail="dice"><svg class="ic" aria-hidden="true"><use href="#i-dice"/></svg><span>Dice</span></button>
       <button type="button" class="tool-btn player-only phone-only" data-rail="chat"><svg class="ic" aria-hidden="true"><use href="#i-chat"/></svg><span>Chat</span></button>
       <button type="button" class="tool-btn dm-only phone-only" data-rail="fight"><svg class="ic" aria-hidden="true"><use href="#i-fight"/></svg><span>Fight</span></button>
@@ -1062,15 +1070,15 @@
       <div class="map-dock" id="map-dock" role="toolbar" aria-label="Table">
         <div class="dock-part main leather">
           <button type="button" class="bar-btn" id="btn-toggle-dice" aria-pressed="false"><svg class="ic" aria-hidden="true"><use href="#i-dice"/></svg>Roll Dice</button>
-          <button type="button" class="bar-btn" id="btn-toggle-chat" title="Chat (C)" aria-pressed="false"><svg class="ic" aria-hidden="true"><use href="#i-chat"/></svg>Chat<span class="chat-unread-badge" id="chat-unread-badge" aria-label="Unread messages">0</span></button>
-          <button type="button" class="bar-btn dm-only" id="btn-undo" title="Undo (Ctrl+Z)"><svg class="ic" aria-hidden="true"><use href="#i-undo"/></svg>Undo</button>
+          <button type="button" class="bar-btn" id="btn-toggle-chat" title="Chat" aria-pressed="false"><svg class="ic" aria-hidden="true"><use href="#i-chat"/></svg>Chat<span class="chat-unread-badge" id="chat-unread-badge" aria-label="Unread messages">0</span></button>
+          <button type="button" class="bar-btn dm-only" id="btn-undo" title="Undo"><svg class="ic" aria-hidden="true"><use href="#i-undo"/></svg>Undo</button>
           <button type="button" class="bar-btn" id="btn-toggle-init" aria-pressed="false"><svg class="ic" aria-hidden="true"><use href="#i-fight"/></svg><span class="lbl">Start a Fight</span></button>
           <button type="button" class="bar-btn dm-only" id="btn-end-fight" hidden><svg class="ic" aria-hidden="true"><use href="#i-fight"/></svg>End the Fight</button>
         </div>
         <div class="dock-part leather">
-          <button type="button" class="bar-btn slim" id="btn-zoom-out" title="Zoom Out (-)" aria-label="Zoom Out"><svg class="ic" aria-hidden="true"><use href="#i-minus"/></svg></button>
-          <button type="button" class="bar-btn slim" id="btn-fit-map" title="Fit the whole map (0)">Fit Map</button>
-          <button type="button" class="bar-btn slim" id="btn-zoom-in" title="Zoom In (+)" aria-label="Zoom In"><svg class="ic" aria-hidden="true"><use href="#i-plus"/></svg></button>
+          <button type="button" class="bar-btn slim" id="btn-zoom-out" title="Zoom Out" aria-label="Zoom Out"><svg class="ic" aria-hidden="true"><use href="#i-minus"/></svg></button>
+          <button type="button" class="bar-btn slim" id="btn-fit-map" title="Fit the whole map">Fit Map</button>
+          <button type="button" class="bar-btn slim" id="btn-zoom-in" title="Zoom In" aria-label="Zoom In"><svg class="ic" aria-hidden="true"><use href="#i-plus"/></svg></button>
           <button type="button" class="bar-btn slim dock-fold" id="btn-dock-fold" title="Fold this bar" aria-label="Fold this bar" aria-expanded="true"><svg class="ic ic-s" aria-hidden="true"><use href="#i-chev"/></svg></button>
         </div>
       </div>
@@ -1320,7 +1328,7 @@
           <button type="button" class="btn" data-go="save">Save or Open</button>
         </div>
         <div class="card plain controls-hint" id="controls-hint" style="flex-direction:row">
-          <span>Drag a hero or monster to move it. Drag an empty spot with the right button, or hold <kbd>Space</kbd>, to slide the map. Hold <kbd>Ctrl</kbd> and click to point at something. While you drag someone, <kbd>Space</kbd> or a right click turns a corner. <kbd>Esc</kbd> cancels. To put tokens and walls anywhere, turn off Snap to Squares in More Tools.</span>
+          <span>Drag a hero or monster to move it. Drag an empty spot with the right button, or hold <kbd>Space</kbd>, to slide the map. Hold <kbd>Ctrl</kbd> and click to point at something. While you drag someone, <kbd>Space</kbd> or a right click turns a corner. <kbd>Esc</kbd> cancels. To put tokens and walls anywhere, turn off Snap to Squares in More Tools (<kbd>X</kbd>).</span>
           <button type="button" class="controls-hint-close" id="btn-dismiss-controls-hint" title="Hide these tips" aria-label="Hide these tips">×</button>
         </div>
         <div class="card plain">
@@ -1401,43 +1409,43 @@
         <div class="shortcuts-grid">
           <div class="shortcut-group">
             <h4>The View</h4>
-            <div class="shortcut-row"><span>Slide the map</span><span><kbd>Space</kbd> <kbd>H</kbd> <kbd>right button</kbd></span></div>
-            <div class="shortcut-row"><span>Zoom</span><span><kbd>wheel</kbd> <kbd>+</kbd> <kbd>-</kbd></span></div>
-            <div class="shortcut-row"><span>Fit Map</span><span><kbd>0</kbd></span></div>
+            <div class="shortcut-row"><span>Slide the map</span><span><kbd>Space</kbd> <span data-keys="pan"></span> <kbd>right button</kbd></span></div>
+            <div class="shortcut-row"><span>Zoom</span><span><kbd>wheel</kbd> <span data-keys="zoomIn zoomOut"></span></span></div>
+            <div class="shortcut-row"><span>Fit Map</span><span><span data-keys="fit"></span></span></div>
             <div class="shortcut-row"><span>Point at something</span><span><kbd>Ctrl</kbd></span></div>
-            <div class="shortcut-row"><span>Point, by tapping</span><span><kbd>Q</kbd></span></div>
-            <div class="shortcut-row"><span>Dice and Chat</span><span><kbd>C</kbd></span></div>
-            <div class="shortcut-row"><span>This list</span><span><kbd>?</kbd></span></div>
+            <div class="shortcut-row"><span>Point, by tapping</span><span><span data-keys="point"></span></span></div>
+            <div class="shortcut-row"><span>Dice and Chat</span><span><span data-keys="chat"></span></span></div>
+            <div class="shortcut-row"><span>This list</span><span><span data-keys="keys"></span></span></div>
           </div>
           <div class="shortcut-group">
             <h4>Tools</h4>
-            <div class="shortcut-row"><span>Move</span><span><kbd>V</kbd></span></div>
-            <div class="shortcut-row"><span>Plan a Route</span><span><kbd>P</kbd></span></div>
-            <div class="shortcut-row"><span>Measure</span><span><kbd>R</kbd></span></div>
-            <div class="shortcut-row"><span>Spell Shapes</span><span><kbd>T</kbd></span></div>
-            <div class="shortcut-row"><span>Fire, Ice and Webs</span><span><kbd>E</kbd></span></div>
-            <div class="shortcut-row"><span>Notes</span><span><kbd>A</kbd></span></div>
-            <div class="shortcut-row"><span>Draw and Mark</span><span><kbd>B</kbd></span></div>
+            <div class="shortcut-row"><span>Move</span><span><span data-keys="move"></span></span></div>
+            <div class="shortcut-row"><span>Plan a Route</span><span><span data-keys="route"></span></span></div>
+            <div class="shortcut-row"><span>Measure</span><span><span data-keys="measure"></span></span></div>
+            <div class="shortcut-row"><span>Spell Shapes</span><span><span data-keys="shapes"></span></span></div>
+            <div class="shortcut-row"><span>Fire, Ice and Webs</span><span><span data-keys="ground"></span></span></div>
+            <div class="shortcut-row"><span>Notes</span><span><span data-keys="notes"></span></span></div>
+            <div class="shortcut-row"><span>Draw and Mark</span><span><span data-keys="draw"></span></span></div>
             <div class="shortcut-row"><span>Turn a corner while you drag</span><span><kbd>Space</kbd> <kbd>right click</kbd></span></div>
           </div>
           <div class="shortcut-group">
             <h4>Changing Things</h4>
-            <div class="shortcut-row"><span>Undo</span><span><kbd>Ctrl</kbd> <kbd>Z</kbd></span></div>
+            <div class="shortcut-row"><span>Undo</span><span><span data-keys="undo"></span></span></div>
             <div class="shortcut-row"><span>Copy, paste</span><span><kbd>Ctrl</kbd> <kbd>C</kbd> <kbd>V</kbd></span></div>
             <div class="shortcut-row"><span>Pick everything</span><span><kbd>Ctrl</kbd> <kbd>A</kbd></span></div>
             <div class="shortcut-row"><span>Pick one more</span><span><kbd>Shift</kbd></span></div>
             <div class="shortcut-row"><span>Delete</span><span><kbd>Del</kbd></span></div>
             <div class="shortcut-row"><span>Move a little</span><span><kbd>arrows</kbd></span></div>
-            <div class="shortcut-row"><span>Line Up the Grid</span><span><kbd>G</kbd></span></div>
-            <div class="shortcut-row"><span>Snap to Squares</span><span>in More Tools</span></div>
+            <div class="shortcut-row"><span>Line Up the Grid</span><span><span data-keys="align"></span></span></div>
+            <div class="shortcut-row"><span>Snap to Squares</span><span><span data-keys="snap"></span></span></div>
             <div class="shortcut-row"><span>Stop, let go</span><span><kbd>Esc</kbd></span></div>
           </div>
           <div class="shortcut-group">
             <h4>Walls and Doors</h4>
-            <div class="shortcut-row"><span>Wall</span><span><kbd>W</kbd></span></div>
-            <div class="shortcut-row"><span>Unseen Wall</span><span><kbd>I</kbd></span></div>
-            <div class="shortcut-row"><span>Door, Secret Door</span><span><kbd>D</kbd> <kbd>S</kbd></span></div>
-            <div class="shortcut-row"><span>Window, Shuttered Window</span><span><kbd>N</kbd> <kbd>M</kbd></span></div>
+            <div class="shortcut-row"><span>Wall</span><span><span data-keys="wall"></span></span></div>
+            <div class="shortcut-row"><span>Unseen Wall</span><span><span data-keys="unseen"></span></span></div>
+            <div class="shortcut-row"><span>Door, Secret Door</span><span><span data-keys="door secret"></span></span></div>
+            <div class="shortcut-row"><span>Window, Shuttered Window</span><span><span data-keys="window shutter"></span></span></div>
             <div class="shortcut-row"><span>A straight line</span><span><kbd>Shift</kbd></span></div>
             <div class="shortcut-row"><span>Open or lock the picked door</span><span><kbd>O</kbd> <kbd>L</kbd></span></div>
             <div class="shortcut-row"><span>Finish a fog shape</span><span><kbd>Enter</kbd> <kbd>right click</kbd></span></div>
@@ -24391,6 +24399,8 @@
             UI.setTool(State.activeTool === "draw" ? "select" : "draw");
           } else if (e.key.toLowerCase() === "h") {
             UI.setTool("pan");
+          } else if (e.key.toLowerCase() === "x") {
+            if (!e.repeat) UI.toggleSnapEnabled();
           } else if (e.key.toLowerCase() === "r") {
             UI.setTool(State.activeTool === "ruler" ? "select" : "ruler");
           } else if (State.viewMode === "dm" && e.key.toLowerCase() === "w") {
@@ -24629,6 +24639,65 @@
       /* =====================================================================
          8. UI & INSPECTOR CONTROLLER
          ===================================================================== */
+      /* =====================================================================
+         HOTKEYS: which key does what (the keydown handler above does it). Draws the keycaps beside the names, where
+         there's a mouse and room, and fills in the Keyboard Keys list. `when`: a key that does the same as its button
+         only then.
+         ===================================================================== */
+      const HotKeys = {
+        LIST: {
+          move: { key: "V", at: '[data-rail="move"]', when: () => State.viewMode !== "dm" || (State.activeLayer === "tokens" && UI.section !== "add") },
+          pickWall: { key: "V", at: "#btn-obs-select" },
+          walls: { key: "W", at: '[data-rail="walls"]', when: () => State.activeTool !== "draw-wall" },   // then it puts the tool away
+          light: { key: "4", at: '[data-rail="light"]', when: () => !["ruler", "pan", "ping", "tap-path"].includes(State.activeTool) },
+          measure: { key: "R", at: '[data-rail="measure"]' },
+          draw: { key: "B", at: '[data-rail="draw"]' },
+          point: { key: "Q", at: '[data-rail="ping"], [data-go="point"]' },
+          shapes: { key: "T", at: '[data-go="shapes"]' },
+          ground: { key: "E", at: '[data-go="ground"]' },
+          notes: { key: "A", at: '[data-go="notes"]' },
+          route: { key: "P", at: '[data-go="route"]' },
+          pan: { key: "H", at: '[data-go="pan"]' },
+          align: { key: "G", at: "#btn-start-align" },
+          snap: { key: "X", at: "#btn-toggle-snap, #chk-snap-walls, #chk-snap-grid" },
+          keys: { key: "?", at: "#btn-shortcuts-help" },
+          wall: { key: "W", at: '[data-draw-tool="draw-wall"]' },
+          unseen: { key: "I", at: '[data-draw-tool="draw-invisible-wall"]' },
+          door: { key: "D", at: '[data-draw-tool="draw-door"]' },
+          secret: { key: "S", at: '[data-draw-tool="draw-secret-door"]' },
+          window: { key: "N", at: '[data-draw-tool="draw-window"]' },
+          shutter: { key: "M", at: '[data-draw-tool="draw-opaque-window"]' },
+          chat: { key: "C", at: "#btn-toggle-chat" },
+          undo: { key: "Ctrl Z", aria: "Control+Z", at: "#btn-undo" },
+          fit: { key: "0", at: "#btn-fit-map" },
+          zoomIn: { key: "+", aria: "Plus", at: "#btn-zoom-in" },
+          zoomOut: { key: "-", at: "#btn-zoom-out" }
+        },
+        mouse: window.matchMedia("(hover: hover) and (pointer: fine) and (min-width: 769px)"),
+        init() {
+          document.querySelectorAll("[data-keys]").forEach((el) => { el.innerHTML = el.dataset.keys.split(" ").flatMap(id => this.LIST[id].key.split(" ")).map(k => `<kbd>${k}</kbd>`).join(" "); });
+          this.mouse.addEventListener?.("change", () => this.draw());
+          this.draw();
+        },
+        draw() {
+          for (const { key, aria, at, when } of Object.values(this.LIST)) {
+            const works = !when || when();
+            for (const el of document.querySelectorAll(at)) {
+              if (works) el.setAttribute("aria-keyshortcuts", aria || key); else el.removeAttribute("aria-keyshortcuts");
+              const host = el.matches("input") ? el.closest("label").querySelector("span") : el.querySelector("strong") || el;
+              const cap = host.querySelector(".key-cap"), show = works && this.mouse.matches;
+              if (cap && !show) cap.remove();
+              if (cap || !show) continue;
+              const k = document.createElement("kbd");
+              k.className = "key-cap";
+              k.setAttribute("aria-hidden", "true");
+              k.textContent = key;
+              host.append(k);
+            }
+          }
+        }
+      };
+
       /* =====================================================================
          FIRST VISIT: the open book on the table, shown when there is nothing to restore.
          It changes nothing by itself: the blank map underneath is still untouched.
@@ -24894,6 +24963,7 @@
             b.setAttribute("aria-pressed", String(on));
           });
           document.querySelectorAll("#more-tools [data-go]").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.go === (State.activeTool === "pan" ? "pan" : page))));
+          HotKeys.draw();
         },
 
         toggleMore(force = null) {
@@ -27714,19 +27784,19 @@
 
             const hasObsSel = Boolean(selObs || multiObsCount >= 2);
             const kinds = [
-              ["draw-wall", "wall", "Wall", "Blocks sight and movement", "W"],
-              ["draw-door", "door", "Door", "Players tap the ring to open it", "D"],
-              ["draw-window", "window", "Window", "See through it, but not walk", "N"],
-              ["draw-opaque-window", "shutter", "Shuttered Window", "Blocks sight until it's open", "M"],
-              ["draw-secret-door", "secret", "Secret Door", "Looks like a wall to Players", "S"],
-              ["draw-invisible-wall", "unseen", "Unseen Wall", "Blocks movement only", "I"]
+              ["draw-wall", "wall", "Wall", "Blocks sight and movement"],
+              ["draw-door", "door", "Door", "Players tap the ring to open it"],
+              ["draw-window", "window", "Window", "See through it, but not walk"],
+              ["draw-opaque-window", "shutter", "Shuttered Window", "Blocks sight until it's open"],
+              ["draw-secret-door", "secret", "Secret Door", "Looks like a wall to Players"],
+              ["draw-invisible-wall", "unseen", "Unseen Wall", "Blocks movement only"]
             ];
             body.innerHTML = `
               ${hasObsSel ? selHtml : ""}
 
               <div class="slip obs-tool-grid">
-                ${kinds.map(([tool, pic, name, what, key]) => `
-                  <button type="button" class="obs-tool-btn ${State.activeTool === tool ? "active" : ""}" data-draw-tool="${tool}" aria-pressed="${State.activeTool === tool}" title="${name} (${key})">
+                ${kinds.map(([tool, pic, name, what]) => `
+                  <button type="button" class="obs-tool-btn ${State.activeTool === tool ? "active" : ""}" data-draw-tool="${tool}" aria-pressed="${State.activeTool === tool}" title="${what}">
                     <svg aria-hidden="true"><use href="#w-${pic}"/></svg><span><strong>${name}</strong><small>${what}</small></span>
                   </button>`).join("")}
                 <label class="toggle-row snap-row"><span>Snap to Squares</span><input type="checkbox" id="chk-snap-walls" ${State.grid.snapToGrid ? "checked" : ""} /></label>
@@ -27742,7 +27812,7 @@
               </div>
               <div class="card join${this.collapsedCards["walls-edit"] ? " collapsed" : ""}">
                 <div class="card-title" data-collapse-card="walls-edit"><span>Move or Delete a Wall</span></div>
-                <button type="button" class="btn ${State.activeTool === "select" ? "is-on" : ""}" id="btn-obs-select" aria-pressed="${State.activeTool === "select"}" title="Pick a wall (V)">Pick a Wall</button>
+                <button type="button" class="btn ${State.activeTool === "select" ? "is-on" : ""}" id="btn-obs-select" aria-pressed="${State.activeTool === "select"}" title="Pick a wall">Pick a Wall</button>
                 <p class="phase-note">Tap a wall to pick it. Drag its ends to change it, drag its middle to move it, or press Del. Drag a box<span class="desk-only">, or hold Shift and tap,</span> to pick several. ${wallsCount + invisCount} wall${wallsCount + invisCount === 1 ? "" : "s"} here.</p>
                 ${hasObsSel ? "" : selHtml}
               </div>
@@ -29235,6 +29305,7 @@
           document.getElementById("btn-view-player").addEventListener("click", () => this.setViewMode("player"));
           document.getElementById("btn-toggle-grid").addEventListener("click", () => this.toggleGridVisible());
           document.getElementById("btn-toggle-snap").addEventListener("click", () => this.toggleSnapEnabled());
+          HotKeys.init();
 
           // The table: the TV, the room, saving
           document.getElementById("btn-popout-player").addEventListener("click", () => { this.toggleMore(false); SyncManager.openPlayerWindow(); });

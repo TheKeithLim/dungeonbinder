@@ -210,4 +210,4 @@ They kept their fields and buttons: Online Room (host, join, Herobinder, Co-DM, 
 
 ## Keyboard
 
-All as before: V Move, P route, R measure, Q or Ctrl point, T spell shapes, E fire and ice, A notes, B draw, H slide, G grid, W I D S N M walls and doors, O and L open and lock the picked door, 1 to 5 layers, C Dice and Chat, 0 + − zoom, ? the list, Ctrl+Z, C, V, A, Del, arrows, Shift, Space, Enter, Esc.
+As before, and X Snap to Squares. On a computer each key shows beside its name. V Move, P route, R measure, Q or Ctrl point, T spell shapes, E fire and ice, A notes, B draw, H slide, G grid, W I D S N M walls and doors, O and L open and lock the picked door, 1 to 5 layers, C Dice and Chat, 0 + − zoom, ? the list, Ctrl+Z, C, V, A, Del, arrows, Shift, Space, Enter, Esc.

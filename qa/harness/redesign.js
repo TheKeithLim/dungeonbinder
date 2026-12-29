@@ -193,6 +193,36 @@ async function snapping(b) {
   }
 }
 
+// ---------- K: the key beside a function's name ----------
+async function keycaps(b) {
+  const p = await fresh(b); await keep(p);
+  const sig = () => p.evaluate(() => { const T = window.__T, S = T.State; return JSON.stringify({ tool: S.activeTool, page: S.viewMode === 'dm' ? T.UI.currentPage() : '', chat: document.getElementById('dicechat').classList.contains('open'), keys: document.getElementById('shortcuts-modal').classList.contains('visible'), zoom: Math.round(S.camera.zoom * 1000), snap: T.Coords.isSnapEnabled(), toks: S.tokens.length }); });
+  // Every keycap in sight on Move, Walls and Doors, Line Up the Grid and More Tools: the button, then the key, from the same start
+  const run = async (where) => {
+    const start = async () => { await p.evaluate((w) => { const T = window.__T, S = T.State, U = T.UI; document.activeElement?.blur?.(); U.toggleShortcutsModal(false); U.setDiceChat(false); U.toggleMore(false); if (S.viewMode === 'dm') { if (S.tokens.length < 5) T.TokenManager.createToken({ type: 'monster', name: 'ZZ Extra', x: 594, y: 270 }); T.TokenManager.requestDelete([S.tokens.find(t => t.name === 'ZZ Extra').id]); U.go(w === 'more' ? 'move' : w); } else U.setTool('select'); T.Viewport.fitToMap(); S.camera.zoom *= 0.9; (S.viewMode === 'dm') ? S.grid.snapToGrid = true : S.grid.playerSnapOverride = true; U.syncTopbarLighting(); if (w === 'more') U.toggleMore(true); }, where); await wait(p, 60); };
+    await start(); const caps = await p.evaluate((w) => [...document.querySelectorAll('.key-cap')].filter(k => k.getClientRects().length && (w !== 'more' || k.closest('#more-tools'))).map(k => { const e = k.closest('button') || k.closest('label').querySelector('input'); return [e.id ? '#' + e.id : e.dataset.rail ? `[data-rail="${e.dataset.rail}"]` : e.dataset.drawTool ? `[data-draw-tool="${e.dataset.drawTool}"]` : `#more-tools [data-go="${e.dataset.go}"]:not(.${document.getElementById('app-shell').classList.contains('player-mode') ? 'dm' : 'player'}-only)`, k.textContent, e.getAttribute('aria-keyshortcuts')]; }), where);
+    const out = []; for (const [sel, key, aria] of caps) { await start(); const s0 = await sig(); await p.evaluate((s) => document.querySelector(s).click(), sel); await wait(p, 40); const s1 = await sig(); await start(); await p.keyboard.press(key === 'Ctrl Z' ? 'Control+z' : key); await wait(p, 40); const s2 = await sig(); out.push({ sel, key, aria, same: s1 === s2, did: s0 !== s1, s1, s2 }); }
+    return out;
+  };
+  const dm = [...await run('move'), ...await run('walls'), ...await run('grid'), ...await run('more')], uniq = (l) => [...new Set(l.map(c => c.key))].sort().join(' ');
+  await p.evaluate(() => { const U = window.__T.UI; U.toggleMore(false); U.go('move'); }); const names = []; for (const n of ['Move', 'Measure', 'Draw and Mark', 'Undo', 'Fit Map', 'Zoom In']) names.push(await p.getByRole('button', { name: n, exact: true }).count());
+  const idle = (c) => c.did || ['[data-rail="move"]', '[data-rail="walls"]'].includes(c.sel);   // already there
+  chk('RD-K1', "Every keycap the DM sees does what its button does; the buttons keep their plain names", uniq(dm) === '+ - 0 4 ? A B C Ctrl Z D E G H I M N P Q R S T V W X' && dm.every(c => c.same && idle(c) && c.aria) && names.every(n => n >= 1), { keys: uniq(dm), names, bad: dm.filter(c => !c.same || !idle(c)) });
+  const list = await p.evaluate(() => { const all = [...document.querySelectorAll('#shortcuts-modal [data-keys]')]; return { n: all.length, empty: all.filter(e => !e.querySelector('kbd')).length, snap: [...document.querySelectorAll('#shortcuts-modal .shortcut-row')].find(r => /Snap to Squares/.test(r.textContent))?.querySelector('kbd').textContent }; });
+  chk('RD-K2', 'Keyboard Keys is filled in from the same table, Snap to Squares with X', list.n > 18 && !list.empty && list.snap === 'X', list);
+  await p.evaluate(() => { const U = window.__T.UI; U.toggleShortcutsModal(false); U.setDiceChat(false); }); await p.click('#btn-view-player'); await wait(p, 300); const pl = [...await run('move'), ...await run('more')];
+  chk('RD-K3', "A Player's keycaps work too, and none is the DM's", uniq(pl) === '+ - 0 ? A B C E H P Q R T V X' && pl.every(c => c.same && idle(c)), { keys: uniq(pl), bad: pl.filter(c => !c.same || !idle(c)) });
+  await p.evaluate(() => { const U = window.__T.UI; U.toggleShortcutsModal(false); U.toggleMore(false); U.setTvCleanMode(true); }); const tv = await p.evaluate(() => [...document.querySelectorAll('.key-cap')].filter(k => k.getClientRects().length).length); await p.__ctx.close();
+  const none = {}; for (const [n, o] of [['phone', PHONE], ['tablet', { viewport: { width: 1024, height: 768 }, hasTouch: true, isMobile: true }]]) { const t = await fresh(b, o); await keep(t); await openPage(t, 'walls'); await t.evaluate(() => window.__T.UI.toggleMore(true)); none[n] = await t.evaluate(() => document.querySelectorAll('.key-cap').length); await t.__ctx.close(); }
+  chk('RD-K4', 'No keycap on a phone, on a tablet by touch or in TV Mode', tv === 0 && none.phone === 0 && none.tablet === 0, { tv, ...none });
+  // Room: with a fight and twelve unread messages the bar still fits on one line, and no tile of the rail grew
+  const fit = {}; for (const w of [1024, 1280, 1920]) { const q = await fresh(b, { viewport: { width: w, height: 800 } }); await keep(q); await q.evaluate(() => { const T = window.__T; T.InitiativeTracker.setAutoRoll(true); T.InitiativeTracker.addTokens(T.State.tokens, { start: true }); T.TableChat.unreadCount = 12; T.TableChat.updateUnreadBadge(); T.UI.go('move'); });
+    const size = () => q.evaluate(() => { const box = (e) => e.getBoundingClientRect(); const d = box(document.getElementById('map-dock')), v = box(document.getElementById('viewport')); return { bar: Math.round(d.height), inside: d.right <= v.right && d.left >= v.left, over: [...document.querySelectorAll('.dock-part, .leftbar')].some(e => e.scrollWidth > e.clientWidth), rail: [...document.querySelectorAll('.leftbar .tool-btn')].map(e => Math.round(box(e).height)).join() }; });
+    const more = () => q.evaluate(() => { window.__T.UI.toggleMore(true); const r = [...document.querySelectorAll('.more-item')].filter(e => e.offsetParent).map(e => [Math.round(e.getBoundingClientRect().height), e.scrollWidth > e.clientWidth]); window.__T.UI.toggleMore(false); return JSON.stringify(r); });
+    const a = await size(), am = await more(); await q.addStyleTag({ content: '.key-cap{display:none!important}' }); const z = await size(), zm = await more(); fit[w] = { a, ok: a.bar === z.bar && a.rail === z.rail && a.inside && !a.over && am === zm && !/true/.test(am) }; await q.__ctx.close(); }
+  chk('RD-K5', 'At 1024, 1280 and 1920 the bar stays one line inside the map, and nothing in the rail or More Tools grows or runs over', Object.values(fit).every(f => f.ok), fit);
+}
+
 // ---------- T: the fight ----------
 async function fight(b) {
   const p = await fresh(b); await keep(p);
@@ -325,7 +355,7 @@ async function windows(b) {
 
 (async () => {
   const b = await L.chromium.launch(); L.setPass('redesign');
-  const S = { C: controls, F: first, G: ready, S: sample, M: move, N: snapping, T: fight, L: looks, P: players, W: windows };
+  const S = { C: controls, F: first, G: ready, S: sample, M: move, N: snapping, K: keycaps, T: fight, L: looks, P: players, W: windows };
   // Side by side, two at a time: each has its own browser context
   const q = Object.entries(S).filter(([k]) => !ONLY || ONLY.includes(k));
   await Promise.all([0, 1, 2].map(async () => { while (q.length) { const [k, f] = q.shift(); try { await f(b); } catch (e) { chk(`RD-${k}-crash`, 'Section ran to its end', false, String(e.message).slice(0, 500)); } } }));
