@@ -29,6 +29,6 @@ Tests: `node --test tests/storage-scope.test.js` (no dependencies).
 ## Pictures and fonts
 Everything is embedded in `index.html`.
 
-- Isaura: *Joan of Arc* by John Everett Millais, 1865. Wren: *The Cardsharps* by Caravaggio, about 1594. The Goblin Boss and the Ogre: trolls by John Bauer. All public domain.
+- Isaura: *Joan of Arc* by John Everett Millais, 1865. Tamsin: *The Cardsharps* by Caravaggio, about 1594. The Goblin Boss and the Ogre: trolls by John Bauer. All public domain.
 - The Sunken Keep map and the leather, paper and wood were made for Guildbinder.
 - Fonts: Grenze Gotisch, Spectral and Barlow Semi Condensed, under the SIL Open Font License.

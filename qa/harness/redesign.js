@@ -70,7 +70,7 @@ async function first(b) {
   chk('RD-F1', 'With nothing saved the open book comes first; left alone it saves nothing', shown.open && /on the table tonight/.test(shown.title) && shown.pic > 500 && !saved, { shown, saved });
   await p.click('[data-fv="just"]'); await wait(p, 900);
   const s = await p.evaluate(() => { const S = window.__T.State; return { open: !document.getElementById('first-visit').hidden, toks: S.tokens.map(t => t.name), lights: S.lights.length, fit: (() => { const T = window.__T, a = T.Coords.worldToScreen(0, 0), z = T.Coords.worldToScreen(S.map.width, S.map.height); return a.x >= 0 && a.y >= 0 && z.x <= T.Viewport.width && z.y <= T.Viewport.height; })(), name: document.getElementById('map-name').textContent, page: document.getElementById('inspector-title').textContent }; });
-  chk('RD-F2', 'Play the Sunken Keep: the whole map in view, two heroes, two monsters, six fires, and the page says Getting Ready', !s.open && s.fit && JSON.stringify(s.toks) === '["Isaura","Wren","Goblin Boss","Ogre"]' && s.lights === 6 && s.name === 'The Sunken Keep' && s.page === 'Getting Ready', s);
+  chk('RD-F2', 'Play the Sunken Keep: the whole map in view, two heroes, two monsters, six fires, and the page says Getting Ready', !s.open && s.fit && JSON.stringify(s.toks) === '["Isaura","Tamsin","Goblin Boss","Ogre"]' && s.lights === 6 && s.name === 'The Sunken Keep' && s.page === 'Getting Ready', s);
   await p.evaluate(() => { const T = window.__T; T.State.tokens[0].name = 'Isaura of Kell'; T.State.tokens[0].isSample = false; return T.AutosaveManager.saveNow(); }); await wait(p, 400);
   const q = await p.__ctx.newPage(); await q.goto(L.BASE); await q.waitForFunction(() => window.__T); await wait(q, 900);
   const ask = await q.evaluate(() => ({ on: document.getElementById('prompt-modal').classList.contains('visible') && document.getElementById('prompt-modal').classList.contains('on-table'), book: !document.getElementById('first-visit').hidden, t: document.getElementById('prompt-modal-title').textContent }));
@@ -110,7 +110,7 @@ async function sample(b) {
     const T = window.__T, S = T.State, c = S.grid.cellSize; const out = {};
     // Light: from a grid of eyes in the left hall with the door shut, nothing right of the door is seen, and nothing outside the rock
     const inLeft = (x, y) => x > 0.74 * c && x < 4.92 * c && y > 0.94 * c && y < 7.06 * c, inRight = (x, y) => x > 4.88 * c && x < 13.62 * c && y > -0.02 * c && y < 8.02 * c;
-    const wren = S.tokens[1]; const leak = [];
+    const tamsin = S.tokens[1]; const leak = [];
     const seenAt = (x, y) => { T.FogEngine.markDirty(true); T.FogEngine.recompute(); return T.FogEngine.getPointVisibility ? T.FogEngine.getPointVisibility(x, y) : null; };
     void seenAt;
     const see = (x0, y0, x1, y1) => !S.obstacles.some(o => { if (!T.ObstacleManager.blocksVision(o)) return false; const d = (x1 - x0) * (o.y2 - o.y1) - (y1 - y0) * (o.x2 - o.x1); if (!d) return false; const t = ((o.x1 - x0) * (o.y2 - o.y1) - (o.y1 - y0) * (o.x2 - o.x1)) / d, u = ((o.x1 - x0) * (y1 - y0) - (o.y1 - y0) * (x1 - x0)) / d; return t >= 0 && t <= 1 && u >= 0 && u <= 1; });

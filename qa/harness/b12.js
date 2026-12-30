@@ -105,15 +105,15 @@ async function partyRun(b, vp, touch) {
   if (!i0.has) console.log('(this build has no Waiting Room)');
 
   // A1-A4: two players join at once; one Waiting Room, one token each, nothing of the DM's scene reaches them
-  const [A, B] = await Promise.all([join(b, code, 'Wren', touch ? PHONE : {}), join(b, code, 'Lux', touch ? PHONE : {})]);
+  const [A, B] = await Promise.all([join(b, code, 'Tamsin', touch ? PHONE : {}), join(b, code, 'Lux', touch ? PHONE : {})]);
   await wait(dm, 1500);
   const i1 = await dmInfo(dm); const pa = await playerInfo(A), pb = await playerInfo(B);
   const wr = i1.scenes.filter(s => s.wr);
   const wrToks = wr[0] ? wr[0].toks.map(t => t.name).sort() : [];
-  chk(`B12-A1${tag}`, 'New players with no heroes on the live scene go to one Waiting Room, made live', (wr.length === 1 && i1.live === wr[0].name && JSON.stringify(wrToks) === '["Lux","Wren"]') ? 'Pass' : 'Fail', JSON.stringify({ wr: wr.map(s => s.name), live: i1.live, wrToks }));
+  chk(`B12-A1${tag}`, 'New players with no heroes on the live scene go to one Waiting Room, made live', (wr.length === 1 && i1.live === wr[0].name && JSON.stringify(wrToks) === '["Lux","Tamsin"]') ? 'Pass' : 'Fail', JSON.stringify({ wr: wr.map(s => s.name), live: i1.live, wrToks }));
   const toldWait = await A.evaluate(() => JSON.stringify(window.__rx || []).includes('preparing another map'));
   chk(`B12-A2-notice${tag}`, 'A waiting player is not told they must wait to move', !toldWait ? 'Pass' : 'Fail', `prep notice received: ${toldWait}`);
-  chk(`B12-A2${tag}`, "The DM's unfinished scene never reaches a waiting player's device", (!pa.leak && !pb.leak && pa.obs === 6 && !pa.light && pa.toks.some(t => t.name === 'Wren') && !pa.toks.some(t => t.name === MONSTER)) ? 'Pass' : 'Fail', JSON.stringify({ a: pa.leak, b: pb.leak, obs: pa.obs, light: pa.light, toks: pa.toks.map(t => t.name) }));
+  chk(`B12-A2${tag}`, "The DM's unfinished scene never reaches a waiting player's device", (!pa.leak && !pb.leak && pa.obs === 6 && !pa.light && pa.toks.some(t => t.name === 'Tamsin') && !pa.toks.some(t => t.name === MONSTER)) ? 'Pass' : 'Fail', JSON.stringify({ a: pa.leak, b: pb.leak, obs: pa.obs, light: pa.light, toks: pa.toks.map(t => t.name) }));
   const ogre = sceneBy(i1, SECRET);
   chk(`B12-A3${tag}`, 'The DM stays on their scene, unchanged, and is told players are in the Waiting Room', (i1.active === SECRET && ogre && ogre.toks.length === 1 && ogre.toks[0].name === MONSTER && i1.notice) ? 'Pass' : 'Fail', JSON.stringify({ active: i1.active, toks: ogre && ogre.toks.map(t => t.name), notice: i1.notice }));
   const blankUrl = await dm.evaluate(() => { const T = window.__T, S = T.SceneManager; const w = S.scenes.find(s => s.waitingRoom); return { same: w ? w.snapshot.map.dataUrl === S._blankMapUrl : null, lighting: w && w.snapshot.lighting.enabled, obs: w && w.snapshot.obstacles.length }; });
@@ -123,11 +123,11 @@ async function partyRun(b, vp, touch) {
 
   // B2: while the DM prepares, players move (real drag), chat, ping and roll in the Waiting Room
   if (!wr.length) { chk(`B12-party${tag}`, 'The rest of the party run needs a Waiting Room', 'Fail', 'no Waiting Room'); await dmCtx.close(); return; }
-  const before = (await dmInfo(dm)).scenes.find(s => s.wr).toks.find(t => t.name === 'Wren');
-  await dragToken(A, 'Wren', 140, 0, touch);
+  const before = (await dmInfo(dm)).scenes.find(s => s.wr).toks.find(t => t.name === 'Tamsin');
+  await dragToken(A, 'Tamsin', 140, 0, touch);
   const i2 = await dmInfo(dm);
-  const after = i2.scenes.find(s => s.wr).toks.find(t => t.name === 'Wren');
-  const sawB = await B.evaluate(() => (window.__T.State.tokens.find(t => t.name === 'Wren') || {}).x);
+  const after = i2.scenes.find(s => s.wr).toks.find(t => t.name === 'Tamsin');
+  const sawB = await B.evaluate(() => (window.__T.State.tokens.find(t => t.name === 'Tamsin') || {}).x);
   const prepToks = sceneBy(i2, SECRET).toks.map(t => t.name);
   chk(`B12-B2-move${tag}`, 'A player moves their token in the Waiting Room while the DM prepares', (after && before && after.x > before.x + 60 && Math.abs(sawB - after.x) < 1 && JSON.stringify(prepToks) === JSON.stringify([MONSTER]) && i2.active === SECRET) ? 'Pass' : 'Fail', JSON.stringify({ before: before && before.x, after: after && after.x, sawB, prepToks }));
   // Chat, ping and dice while the DM prepares
@@ -142,12 +142,12 @@ async function partyRun(b, vp, touch) {
     const pt = await screenOf(A, 400, 500); await A.mouse.click(pt.x, pt.y); await wait(A, 900);
     const chat = await dm.evaluate(() => JSON.stringify(window.__T.TableChat.entries || []));
     const pings1 = await pingCount(dm);
-    chk(`B12-B2-table${tag}`, 'Chat, dice and pings from a waiting player reach the DM while they prepare', (/hello from the waiting room/.test(chat) && /Wren/.test(chat) && /d20/i.test(chat) && pings1 > pings0) ? 'Pass' : 'Fail', JSON.stringify({ chat: /hello from the waiting room/.test(chat), roll: /d20/i.test(chat), pings0, pings1 }));
+    chk(`B12-B2-table${tag}`, 'Chat, dice and pings from a waiting player reach the DM while they prepare', (/hello from the waiting room/.test(chat) && /Tamsin/.test(chat) && /d20/i.test(chat) && pings1 > pings0) ? 'Pass' : 'Fail', JSON.stringify({ chat: /hello from the waiting room/.test(chat), roll: /d20/i.test(chat), pings0, pings1 }));
     await A.evaluate(() => document.querySelector('[data-tool="select"]')?.click());
   }
 
   // C1: Send to players asks where the party starts; Esc cancels and nothing changes
-  await setTok(dm, i2.scenes.find(s => s.wr).name, 'Wren', { hp: 6, statuses: ['poisoned'] });
+  await setTok(dm, i2.scenes.find(s => s.wr).name, 'Tamsin', { hp: 6, statuses: ['poisoned'] });
   await setTok(dm, i2.scenes.find(s => s.wr).name, 'Lux', { hidden: true });
   await clickSend(dm);
   const i3 = await dmInfo(dm);
@@ -162,12 +162,12 @@ async function partyRun(b, vp, touch) {
   await clickSend(dm);
   await pickSpot(dm, 700, 420, touch);
   const i5 = await dmInfo(dm); const o5 = sceneBy(i5, SECRET); const w5 = i5.scenes.find(s => s.wr);
-  const wren = o5.toks.find(t => t.name === 'Wren'), lux = o5.toks.find(t => t.name === 'Lux');
+  const tamsin = o5.toks.find(t => t.name === 'Tamsin'), lux = o5.toks.find(t => t.name === 'Lux');
   const owners = await dm.evaluate(() => { const T = window.__T; return T.State.tokens.filter(t => t.type === 'player').map(t => Boolean(T.RoomPlayers.ownerOf(t))); });
-  chk(`B12-C2${tag}`, 'The party is placed around the chosen spot, not through the wall, vision on, not held', (wren && lux && wren.y < 490 && lux.y < 490 && Math.hypot(wren.x - 700, wren.y - 420) < 200 && Math.hypot(lux.x - 700, lux.y - 420) < 200 && wren.vision && lux.vision && !wren.hold && !lux.hold && Math.hypot(wren.x - lux.x, wren.y - lux.y) > 30) ? 'Pass' : 'Fail', JSON.stringify({ wren, lux }));
-  chk(`B12-C3${tag}`, 'HP, conditions, hidden state and player ownership come along; the scene went live after', (i5.live === SECRET && wren && wren.hp === 6 && wren.st.includes('poisoned') && lux && lux.hidden && owners.length === 2 && owners.every(Boolean) && w5.toks.length === 0) ? 'Pass' : 'Fail', JSON.stringify({ live: i5.live, wren: wren && [wren.hp, wren.st], luxHidden: lux && lux.hidden, owners, left: w5.toks.map(t => t.name) }));
+  chk(`B12-C2${tag}`, 'The party is placed around the chosen spot, not through the wall, vision on, not held', (tamsin && lux && tamsin.y < 490 && lux.y < 490 && Math.hypot(tamsin.x - 700, tamsin.y - 420) < 200 && Math.hypot(lux.x - 700, lux.y - 420) < 200 && tamsin.vision && lux.vision && !tamsin.hold && !lux.hold && Math.hypot(tamsin.x - lux.x, tamsin.y - lux.y) > 30) ? 'Pass' : 'Fail', JSON.stringify({ tamsin, lux }));
+  chk(`B12-C3${tag}`, 'HP, conditions, hidden state and player ownership come along; the scene went live after', (i5.live === SECRET && tamsin && tamsin.hp === 6 && tamsin.st.includes('poisoned') && lux && lux.hidden && owners.length === 2 && owners.every(Boolean) && w5.toks.length === 0) ? 'Pass' : 'Fail', JSON.stringify({ live: i5.live, tamsin: tamsin && [tamsin.hp, tamsin.st], luxHidden: lux && lux.hidden, owners, left: w5.toks.map(t => t.name) }));
   const pa5 = await playerInfo(A);
-  chk(`B12-C3-player${tag}`, 'The player now sees the live scene with their token; no hero link or hold in their data', (pa5.toks.some(t => t.name === 'Wren') && !pa5.toks.some(t => t.name === 'Lux') && !pa5.rxHeroLink && !pa5.rxHold && pa5.obs > 0) ? 'Pass' : 'Fail', JSON.stringify({ toks: pa5.toks.map(t => t.name), link: pa5.rxHeroLink, hold: pa5.rxHold, obs: pa5.obs }));
+  chk(`B12-C3-player${tag}`, 'The player now sees the live scene with their token; no hero link or hold in their data', (pa5.toks.some(t => t.name === 'Tamsin') && !pa5.toks.some(t => t.name === 'Lux') && !pa5.rxHeroLink && !pa5.rxHold && pa5.obs > 0) ? 'Pass' : 'Fail', JSON.stringify({ toks: pa5.toks.map(t => t.name), link: pa5.rxHeroLink, hold: pa5.rxHold, obs: pa5.obs }));
 
   // C5/C6: a break: sending the Waiting Room needs no click; the scene keeps its tokens for later
   await setTok(dm, SECRET, 'Lux', { hidden: false });
@@ -176,11 +176,11 @@ async function partyRun(b, vp, touch) {
   const i6 = await dmInfo(dm);
   chk(`B12-C5${tag}`, 'Sending the Waiting Room places everyone there without a click', (!i6.banner && i6.live === w5.name && i6.scenes.find(s => s.wr).toks.filter(t => t.type === 'player').length === 2 && sceneBy(i6, SECRET).toks.filter(t => t.type === 'player').length === 2) ? 'Pass' : 'Fail', JSON.stringify({ banner: i6.banner, live: i6.live, wr: i6.scenes.find(s => s.wr).toks.map(t => t.name), ogre: sceneBy(i6, SECRET).toks.map(t => t.name) }));
   // C4: back to the scene: no click, same positions, current HP
-  await setTok(dm, w5.name, 'Wren', { hp: 4, statuses: [] });
+  await setTok(dm, w5.name, 'Tamsin', { hp: 4, statuses: [] });
   await switchTo(dm, SECRET); await clickSend(dm);
   const i7 = await dmInfo(dm);
   const posAfter = sceneBy(i7, SECRET).toks.filter(t => t.type === 'player').map(t => [t.name, t.x, t.y]);
-  const w7 = sceneBy(i7, SECRET).toks.find(t => t.name === 'Wren');
+  const w7 = sceneBy(i7, SECRET).toks.find(t => t.name === 'Tamsin');
   chk(`B12-C4${tag}`, 'After a break the party is back where it stood, with its current HP and conditions', (!i7.banner && i7.live === SECRET && JSON.stringify(posAfter) === JSON.stringify(posBefore) && w7.hp === 4 && !w7.st.includes('poisoned') && i7.scenes.find(s => s.wr).toks.length === 0) ? 'Pass' : 'Fail', JSON.stringify({ banner: i7.banner, posBefore, posAfter, hp: w7.hp, st: w7.st }));
   await A.__ctx.close(); await B.__ctx.close(); await dmCtx.close();
 }
@@ -299,48 +299,48 @@ async function partyRun(b, vp, touch) {
     const cx = await L.newContext(b, { plainStart: true }); const dm = await openPage(cx, '', 'DM');
     await prepSecret(dm);
     await host(dm, 'MARK-4821-K7QM'); await wait(dm, 1200);
-    const A = await join(b, 'MARK-4821-K7QM', 'Wren');
+    const A = await join(b, 'MARK-4821-K7QM', 'Tamsin');
     const wrName = (await dmInfo(dm)).scenes.find(s => s.wr).name;
     const forge = (p, act) => p.evaluate(a => window.__T.SyncManager.sendPlayerAction(a), act);
     const wrTok = (name) => dm.evaluate(([w, n]) => { const S = window.__T.SceneManager; const sc = S.scenes.find(s => s.name === w); return (sc.snapshot.tokens || []).find(t => t.name === n) || null; }, [wrName, name]);
     // A hidden player token and a monster in the Waiting Room: players can't move them in prep
     await dm.evaluate((w) => { const T = window.__T, S = T.SceneManager; const sc = S.scenes.find(s => s.name === w); const h = T.TokenManager.makeTokenObject({ type: 'player', name: 'Ghost', x: 210, y: 210 }); h.hidden = true; sc.snapshot.tokens.push(h, T.TokenManager.makeTokenObject({ type: 'monster', name: 'Imp', x: 350, y: 210 })); }, wrName);
-    const ghost = await wrTok('Ghost'), imp = await wrTok('Imp'), wren = await wrTok('Wren');
+    const ghost = await wrTok('Ghost'), imp = await wrTok('Imp'), tamsin = await wrTok('Tamsin');
     await forge(A, { kind: 'move-token', tokenId: ghost.id, x: 900, y: 500 });
     await forge(A, { kind: 'move-token', tokenId: imp.id, x: 900, y: 500 });
-    await forge(A, { kind: 'move-token', tokenId: wren.id, x: 'NaN', y: 100 });
-    await forge(A, { kind: 'move-token', tokenId: wren.id, x: 99999, y: -500 }); await wait(dm, 900);
-    const g2 = await wrTok('Ghost'), i2 = await wrTok('Imp'), w2 = await wrTok('Wren');
+    await forge(A, { kind: 'move-token', tokenId: tamsin.id, x: 'NaN', y: 100 });
+    await forge(A, { kind: 'move-token', tokenId: tamsin.id, x: 99999, y: -500 }); await wait(dm, 900);
+    const g2 = await wrTok('Ghost'), i2 = await wrTok('Imp'), w2 = await wrTok('Tamsin');
     const wrMap = await dm.evaluate((w) => window.__T.SceneManager.scenes.find(s => s.name === w).snapshot.map, wrName);
-    chk('B12-B2-forged', 'In prep, hidden and monster tokens stay put, bad positions are refused, the rest is clamped to the map', (g2.x === ghost.x && i2.x === imp.x && w2.x <= wrMap.width && w2.x > wrMap.width - 70 && w2.y >= 35 && w2.y < 70) ? 'Pass' : 'Fail', JSON.stringify({ ghost: [g2.x, ghost.x], imp: [i2.x, imp.x], wren: [w2.x, w2.y], map: [wrMap.width, wrMap.height] }));
+    chk('B12-B2-forged', 'In prep, hidden and monster tokens stay put, bad positions are refused, the rest is clamped to the map', (g2.x === ghost.x && i2.x === imp.x && w2.x <= wrMap.width && w2.x > wrMap.width - 70 && w2.y >= 35 && w2.y < 70) ? 'Pass' : 'Fail', JSON.stringify({ ghost: [g2.x, ghost.x], imp: [i2.x, imp.x], tamsin: [w2.x, w2.y], map: [wrMap.width, wrMap.height] }));
     // Co-DM group move in prep: heroes move, the monster doesn't
     await dm.evaluate(() => window.__T.OnlineRoom.openModal('host')); await wait(dm, 300);
     const key = await dm.evaluate(() => { const c = window.__T.OnlineRoom.connections[0]; return c ? c.__key : null; });
     await dm.click(`[data-codm-make="${key}"]`).catch(() => {}); await wait(dm, 900);
     await dm.evaluate(() => window.__T.OnlineRoom.closeModal());
-    const w3 = await wrTok('Wren');
+    const w3 = await wrTok('Tamsin');
     await forge(A, { kind: 'move-group', moves: [{ tokenId: w3.id, x: 420, y: 420 }, { tokenId: imp.id, x: 560, y: 560 }, { tokenId: ghost.id, x: 630, y: 630 }] }); await wait(dm, 900);
-    const w4 = await wrTok('Wren'), i4 = await wrTok('Imp'), g4 = await wrTok('Ghost');
+    const w4 = await wrTok('Tamsin'), i4 = await wrTok('Imp'), g4 = await wrTok('Ghost');
     const notice = await A.evaluate(() => JSON.stringify(window.__rx || []).includes('preparing another map'));
-    chk('B12-B2-codm', "A Co-DM's group move in the Waiting Room during prep moves heroes only", (w4.x === 420 && w4.y === 420 && i4.x === imp.x && g4.x === ghost.x) ? 'Pass' : 'Fail', JSON.stringify({ wren: [w4.x, w4.y], imp: i4.x, ghost: g4.x, notice }));
+    chk('B12-B2-codm', "A Co-DM's group move in the Waiting Room during prep moves heroes only", (w4.x === 420 && w4.y === 420 && i4.x === imp.x && g4.x === ghost.x) ? 'Pass' : 'Fail', JSON.stringify({ tamsin: [w4.x, w4.y], imp: i4.x, ghost: g4.x, notice }));
     // C8: a Co-DM has no Send to players; a made-up action changes nothing
     const coSend = await A.evaluate(() => { const b = document.getElementById('btn-send-scene-live'); return Boolean(b && b.offsetParent); });
     await forge(A, { kind: 'send-scene', sceneId: (await dmInfo(dm)).scenes.find(s => s.name === SECRET).id }); await wait(dm, 600);
     chk('B12-C8', 'Only the DM sends a scene: no Send button for a Co-DM, a forged request does nothing', (!coSend && (await dmInfo(dm)).live === wrName) ? 'Pass' : 'Fail', JSON.stringify({ coSend }));
     // Since B14 moves are checked against the room's walls: across one is refused. Lighting still ends the exception
     await dm.evaluate((w) => { const sc = window.__T.SceneManager.scenes.find(s => s.name === w); sc.snapshot.obstacles.push({ id: 'w_x', type: 'wall', x1: 300, y1: 400, x2: 400, y2: 300 }); }, wrName);
-    const w5 = await wrTok('Wren');
+    const w5 = await wrTok('Tamsin');
     await forge(A, { kind: 'move-token', tokenId: w5.id, x: 280, y: 280 }); await wait(dm, 900);
-    const w6 = await wrTok('Wren');
+    const w6 = await wrTok('Tamsin');
     await dm.evaluate((w) => { const sc = window.__T.SceneManager.scenes.find(s => s.name === w); sc.snapshot.obstacles = []; sc.snapshot.lighting.enabled = true; }, wrName);
     await forge(A, { kind: 'move-token', tokenId: w5.id, x: 280, y: 280 }); await wait(dm, 900);
-    const w7 = await wrTok('Wren');
+    const w7 = await wrTok('Tamsin');
     await dm.evaluate((w) => { const sc = window.__T.SceneManager.scenes.find(s => s.name === w); sc.snapshot.lighting.enabled = false; }, wrName);
     chk('B12-B2-walls', 'In the Waiting Room a prep move across a wall is refused, and any move with lighting on', (w6.x === w5.x && w7.x === w5.x) ? 'Pass' : 'Fail', JSON.stringify({ before: w5.x, wall: w6.x, light: w7.x }));
     // Prep moves on an ordinary live scene are still refused
     await dm.evaluate(async (w) => { const T = window.__T, S = T.SceneManager; const sc = S.scenes.find(s => s.name === w); delete sc.waitingRoom; }, wrName);
     await forge(A, { kind: 'move-token', tokenId: w5.id, x: 280, y: 280 }); await wait(dm, 900);
-    const w8 = await wrTok('Wren');
+    const w8 = await wrTok('Tamsin');
     chk('B12-B2-other', 'On a live scene without the mark, prep moves stay refused', (w8.x === w5.x) ? 'Pass' : 'Fail', JSON.stringify({ before: w5.x, after: w8.x }));
     await dm.evaluate((w) => { window.__T.SceneManager.scenes.find(s => s.name === w).waitingRoom = true; }, wrName);
     // B3: renamed, it's still the Waiting Room; the mark survives a campaign round trip; an invalid mark is refused
@@ -379,7 +379,7 @@ async function partyRun(b, vp, touch) {
     const cx = await L.newContext(b, { plainStart: true }); const dm = await openPage(cx, '', 'DM');
     await prepSecret(dm);
     await host(dm, 'PICK-4821-K7QM'); await wait(dm, 1200);
-    const A = await join(b, 'PICK-4821-K7QM', 'Wren');
+    const A = await join(b, 'PICK-4821-K7QM', 'Tamsin');
     const wrName = (await dmInfo(dm)).scenes.find(s => s.wr).name;
     await clickSend(dm);
     await dm.click('#btn-new-scene'); await wait(dm, 1200);
@@ -400,7 +400,7 @@ async function partyRun(b, vp, touch) {
     await pickSpot(dm, 500, 300);
     const s3 = await dmInfo(dm);
     const names = sceneBy(s3, target).toks.filter(t => t.type === 'player').map(t => t.name).sort();
-    chk('B12-W-joinpick', 'A player who joins while the DM chooses waits in the Waiting Room, then comes along', (!pb.leak && s3.live === target && JSON.stringify(names) === '["Lux","Wren"]') ? 'Pass' : 'Fail', JSON.stringify({ leak: pb.leak, live: s3.live, names }));
+    chk('B12-W-joinpick', 'A player who joins while the DM chooses waits in the Waiting Room, then comes along', (!pb.leak && s3.live === target && JSON.stringify(names) === '["Lux","Tamsin"]') ? 'Pass' : 'Fail', JSON.stringify({ leak: pb.leak, live: s3.live, names }));
     await A.__ctx.close(); await B.__ctx.close(); await cx.close();
   } catch (e) { chk('B12-section', 'A section stopped early', 'Fail', String(e.message || e).split('\n')[0].slice(0, 200)); }
 
@@ -409,21 +409,21 @@ async function partyRun(b, vp, touch) {
     const cx = await L.newContext(b, { plainStart: true }); const dm = await openPage(cx, '', 'DM');
     await prepSecret(dm);
     await host(dm, 'BACK-4821-K7QM'); await wait(dm, 1200);
-    const A = await join(b, 'BACK-4821-K7QM', 'Wren', PHONE);
+    const A = await join(b, 'BACK-4821-K7QM', 'Tamsin', PHONE);
     await dm.evaluate(async () => { await window.__T.AutosaveManager.saveNow(); }); await wait(dm, 600);
     await dm.reload(); await dm.waitForFunction(() => window.__T && window.__T.State); await wait(dm, 900);
     const hasRestore = await dm.evaluate(() => /Restore Last Session|Carry On from/.test(document.getElementById('prompt-modal-title')?.textContent || ''));
     if (hasRestore) { await dm.click('#btn-prompt-confirm'); await wait(dm, 1500); }
     await host(dm, 'BACK-4821-K7QM'); await wait(dm, 1200);
     // The player's page reconnects by itself
-    await A.waitForFunction(() => /BACK-4821-K7QM/.test(document.getElementById('player-sync-text')?.textContent || '') && window.__T.State.tokens.some(t => t.name === 'Wren'), null, { timeout: 45000 }).catch(() => {});
+    await A.waitForFunction(() => /BACK-4821-K7QM/.test(document.getElementById('player-sync-text')?.textContent || '') && window.__T.State.tokens.some(t => t.name === 'Tamsin'), null, { timeout: 45000 }).catch(() => {});
     await wait(A, 2500);
     const r = await dmInfo(dm); const pa = await playerInfo(A); const wr = r.scenes.filter(s => s.wr);
-    chk('B12-W-dmreload', 'A DM reload while players wait: still one Waiting Room, live, one token, nothing leaked', (hasRestore && wr.length === 1 && r.live === wr[0].name && wr[0].toks.filter(t => t.name === 'Wren').length === 1 && !pa.leak && pa.toks.filter(t => t.name === 'Wren').length === 1) ? 'Pass' : 'Fail', JSON.stringify({ hasRestore, wr: wr.map(s => s.toks.map(t => t.name)), live: r.live, leak: pa.leak, ptoks: pa.toks.map(t => t.name) }));
+    chk('B12-W-dmreload', 'A DM reload while players wait: still one Waiting Room, live, one token, nothing leaked', (hasRestore && wr.length === 1 && r.live === wr[0].name && wr[0].toks.filter(t => t.name === 'Tamsin').length === 1 && !pa.leak && pa.toks.filter(t => t.name === 'Tamsin').length === 1) ? 'Pass' : 'Fail', JSON.stringify({ hasRestore, wr: wr.map(s => s.toks.map(t => t.name)), live: r.live, leak: pa.leak, ptoks: pa.toks.map(t => t.name) }));
     // The phone locks (the page goes away) and comes back
     await A.reload(); await A.waitForFunction(() => window.__T && window.__T.State); await wait(A, 4000);
     const r2 = await dmInfo(dm); const pa2 = await playerInfo(A);
-    chk('B12-W-phone', 'A phone that locks and returns: back in the Waiting Room with the same single token', (r2.scenes.filter(s => s.wr).length === 1 && r2.scenes.find(s => s.wr).toks.filter(t => t.name === 'Wren').length === 1 && pa2.toks.filter(t => t.name === 'Wren').length === 1 && !pa2.leak) ? 'Pass' : 'Fail', JSON.stringify({ wr: r2.scenes.find(s => s.wr)?.toks.map(t => t.name), ptoks: pa2.toks.map(t => t.name), leak: pa2.leak }));
+    chk('B12-W-phone', 'A phone that locks and returns: back in the Waiting Room with the same single token', (r2.scenes.filter(s => s.wr).length === 1 && r2.scenes.find(s => s.wr).toks.filter(t => t.name === 'Tamsin').length === 1 && pa2.toks.filter(t => t.name === 'Tamsin').length === 1 && !pa2.leak) ? 'Pass' : 'Fail', JSON.stringify({ wr: r2.scenes.find(s => s.wr)?.toks.map(t => t.name), ptoks: pa2.toks.map(t => t.name), leak: pa2.leak }));
     await A.__ctx.close(); await cx.close();
   } catch (e) { chk('B12-section', 'A section stopped early', 'Fail', String(e.message || e).split('\n')[0].slice(0, 200)); }
 
@@ -440,10 +440,10 @@ async function partyRun(b, vp, touch) {
     const w0 = await dmInfo(dm);
     await clickSend(dm);   // nobody in the party yet: straight live
     const w1 = await dmInfo(dm);
-    await P.fill('#rp-name-input', 'Wren'); await P.click('#rp-join'); await wait(P, 2500);
+    await P.fill('#rp-name-input', 'Tamsin'); await P.click('#rp-join'); await wait(P, 2500);
     const w2 = await dmInfo(dm); const wr = w2.scenes.find(s => s.wr); const pw = await playerInfo(P);
-    const tok = wr && wr.toks.find(t => t.name === 'Wren');
-    chk('B12-F1', 'A slow name after the DM sent a scene with no heroes: the player goes to the Waiting Room, not into the dark', (w0.scenes.some(s => s.wr) && w1.live === SECRET && wr && w2.live === wr.name && tok && !tok.hold && !sceneBy(w2, SECRET).toks.some(t => t.name === 'Wren') && pw.toks.some(t => t.name === 'Wren') && pw.light === false) ? 'Pass' : 'Fail', JSON.stringify({ wrFirst: w0.scenes.some(s => s.wr), sentLive: w1.live, live: w2.live, tok, ogre: sceneBy(w2, SECRET).toks.map(t => t.name) }));
+    const tok = wr && wr.toks.find(t => t.name === 'Tamsin');
+    chk('B12-F1', 'A slow name after the DM sent a scene with no heroes: the player goes to the Waiting Room, not into the dark', (w0.scenes.some(s => s.wr) && w1.live === SECRET && wr && w2.live === wr.name && tok && !tok.hold && !sceneBy(w2, SECRET).toks.some(t => t.name === 'Tamsin') && pw.toks.some(t => t.name === 'Tamsin') && pw.light === false) ? 'Pass' : 'Fail', JSON.stringify({ wrFirst: w0.scenes.some(s => s.wr), sentLive: w1.live, live: w2.live, tok, ogre: sceneBy(w2, SECRET).toks.map(t => t.name) }));
     await pcx.close(); await cx.close();
   } catch (e) { chk('B12-section', 'A section stopped early', 'Fail', String(e.message || e).split('\n')[0].slice(0, 200)); }
   try {
@@ -452,9 +452,9 @@ async function partyRun(b, vp, touch) {
     await prepSecret(dm);
     await dm.evaluate(() => { const T = window.__T; const m = T.State.tokens.find(t => t.type === 'monster'); T.InitiativeTracker.entries.push({ id: 'ie_1', tokenId: m.id, name: m.name, init: 12, roll: 12 }); });
     await host(dm, 'SLOF-4821-K7QM'); await wait(dm, 1200);
-    const P = await join(b, 'SLOF-4821-K7QM', 'Wren');
+    const P = await join(b, 'SLOF-4821-K7QM', 'Tamsin');
     const f = await dmInfo(dm);
-    chk('B12-F1-fight', 'A named join during a running fight stays on the live scene, no Waiting Room', (!f.scenes.some(s => s.wr) && sceneBy(f, SECRET).toks.some(t => t.name === 'Wren')) ? 'Pass' : 'Fail', JSON.stringify(f.scenes.map(s => [s.name, s.toks.map(t => t.name)])));
+    chk('B12-F1-fight', 'A named join during a running fight stays on the live scene, no Waiting Room', (!f.scenes.some(s => s.wr) && sceneBy(f, SECRET).toks.some(t => t.name === 'Tamsin')) ? 'Pass' : 'Fail', JSON.stringify(f.scenes.map(s => [s.name, s.toks.map(t => t.name)])));
     await P.__ctx.close(); await cx.close();
   } catch (e) { chk('B12-section', 'A section stopped early', 'Fail', String(e.message || e).split('\n')[0].slice(0, 200)); }
 
@@ -463,10 +463,10 @@ async function partyRun(b, vp, touch) {
     const cx = await L.newContext(b, { plainStart: true }); let dm = await openPage(cx, '', 'DM1');
     const CODE = 'AGAIN-4821-K7QM';
     await host(dm, CODE); await wait(dm, 1200);
-    const P = await join(b, CODE, 'Wren');
+    const P = await join(b, CODE, 'Tamsin');
     const s1 = await dmInfo(dm);
     await dm.close();
-    const reconnected = (p) => p.waitForFunction((c) => /connected|Online Room/i.test(document.getElementById('player-sync-text')?.textContent || '') && window.__T.State.tokens.some(t => t.name === 'Wren') && (window.__rxMark === undefined || window.__rx.length > window.__rxMark), CODE, { timeout: 50000 }).catch(() => {});
+    const reconnected = (p) => p.waitForFunction((c) => /connected|Online Room/i.test(document.getElementById('player-sync-text')?.textContent || '') && window.__T.State.tokens.some(t => t.name === 'Tamsin') && (window.__rxMark === undefined || window.__rx.length > window.__rxMark), CODE, { timeout: 50000 }).catch(() => {});
     const again = async (label) => {
       await P.evaluate(() => { window.__rx = []; window.__rxMark = 0; });
       const d = await openPage(cx, '', label);
@@ -479,16 +479,16 @@ async function partyRun(b, vp, touch) {
     dm = await again('DM2');
     const s2 = await dmInfo(dm); const wr = s2.scenes.find(s => s.wr); const p2 = await playerInfo(P);
     const asked = await P.evaluate(() => document.getElementById('rp-name-modal')?.classList.contains('visible'));
-    chk('B12-F2', 'A new DM session with the same code: the player goes to the Waiting Room, gets their token again, is not asked for a name', (s1.scenes.some(s => s.wr) && wr && s2.live === wr.name && wr.toks.filter(t => t.name === 'Wren').length === 1 && !sceneBy(s2, SECRET).toks.some(t => t.name === 'Wren') && !p2.leak && p2.toks.some(t => t.name === 'Wren') && !asked) ? 'Pass' : 'Fail', JSON.stringify({ live: s2.live, wr: wr && wr.toks.map(t => t.name), leak: p2.leak, ptoks: p2.toks.map(t => t.name), asked }));
+    chk('B12-F2', 'A new DM session with the same code: the player goes to the Waiting Room, gets their token again, is not asked for a name', (s1.scenes.some(s => s.wr) && wr && s2.live === wr.name && wr.toks.filter(t => t.name === 'Tamsin').length === 1 && !sceneBy(s2, SECRET).toks.some(t => t.name === 'Tamsin') && !p2.leak && p2.toks.some(t => t.name === 'Tamsin') && !asked) ? 'Pass' : 'Fail', JSON.stringify({ live: s2.live, wr: wr && wr.toks.map(t => t.name), leak: p2.leak, ptoks: p2.toks.map(t => t.name), asked }));
     // The DM deletes that token: a further new session doesn't bring it back by itself
     await dm.evaluate(() => { const T = window.__T, S = T.SceneManager; const w = S.scenes.find(s => s.waitingRoom); S.switchToScene(w.id); });
     await wait(dm, 900);
-    await dm.evaluate(() => { const T = window.__T; const t = T.State.tokens.find(t => t.name === 'Wren'); T.TokenManager.deleteToken(t.id); });
+    await dm.evaluate(() => { const T = window.__T; const t = T.State.tokens.find(t => t.name === 'Tamsin'); T.TokenManager.deleteToken(t.id); });
     await wait(dm, 500);
     await dm.close();
     dm = await again('DM3');
     const s3 = await dmInfo(dm);
-    const anyWren = s3.scenes.some(s => s.toks.some(t => t.name === 'Wren'));
+    const anyWren = s3.scenes.some(s => s.toks.some(t => t.name === 'Tamsin'));
     chk('B12-F2-deleted', 'A token the DM deleted is not brought back by a later session', (!anyWren) ? 'Pass' : 'Fail', JSON.stringify(s3.scenes.map(s => [s.name, s.toks.map(t => t.name)])));
     await P.__ctx.close(); await cx.close();
   } catch (e) { chk('B12-section', 'A section stopped early', 'Fail', String(e.message || e).split('\n')[0].slice(0, 200)); }
@@ -501,7 +501,7 @@ async function partyRun(b, vp, touch) {
       await prepSecret(dm);
       const code = `GEST-${vp}-K7QM`;
       await host(dm, code); await wait(dm, 1200);
-      const A = await join(b, code, 'Wren', touch ? PHONE : {});
+      const A = await join(b, code, 'Tamsin', touch ? PHONE : {});
       const wrName = (await dmInfo(dm)).scenes.find(s => s.wr).name;
       await clickSend(dm);
       await centreOn(dm, 700, 300); await wait(dm, 300);
@@ -536,7 +536,7 @@ async function partyRun(b, vp, touch) {
         await dm.mouse.click(c2.x, c2.y); await wait(dm, 1500);
       }
       const fin = await dmInfo(dm);
-      chk(`B12-F3@${vp}`, 'Only a short tap or left click picks the spot; pans, pinches, wheel, other buttons and long presses keep choosing', (tries.every(([, ok]) => ok) && !fin.banner && fin.live === SECRET && sceneBy(fin, SECRET).toks.some(t => t.name === 'Wren')) ? 'Pass' : 'Fail', JSON.stringify({ tries, live: fin.live }));
+      chk(`B12-F3@${vp}`, 'Only a short tap or left click picks the spot; pans, pinches, wheel, other buttons and long presses keep choosing', (tries.every(([, ok]) => ok) && !fin.banner && fin.live === SECRET && sceneBy(fin, SECRET).toks.some(t => t.name === 'Tamsin')) ? 'Pass' : 'Fail', JSON.stringify({ tries, live: fin.live }));
       await A.__ctx.close(); await cx.close();
     } catch (e) { chk('B12-section', 'A section stopped early', 'Fail', String(e.message || e).split('\n')[0].slice(0, 200)); }
   }
@@ -546,7 +546,7 @@ async function partyRun(b, vp, touch) {
     const cx = await L.newContext(b, { plainStart: true }); const dm = await openPage(cx, '', 'DM');
     await prepSecret(dm);
     await host(dm, 'STAY-4821-K7QM'); await wait(dm, 1200);
-    const A = await join(b, 'STAY-4821-K7QM', 'Wren'); const B = await join(b, 'STAY-4821-K7QM', 'Lux');
+    const A = await join(b, 'STAY-4821-K7QM', 'Tamsin'); const B = await join(b, 'STAY-4821-K7QM', 'Lux');
     const wrName = (await dmInfo(dm)).scenes.find(s => s.wr).name;
     await clickSend(dm); await pickSpot(dm, 700, 300);
     await switchTo(dm, wrName); await clickSend(dm);
@@ -582,7 +582,7 @@ async function partyRun(b, vp, touch) {
       await prepSecret(dm);
       const code = `TOOL-${vp}-K7QM`;
       await host(dm, code); await wait(dm, 1200);
-      const A = await join(b, code, 'Wren', touch ? PHONE : {});
+      const A = await join(b, code, 'Tamsin', touch ? PHONE : {});
       const wrName = (await dmInfo(dm)).scenes.find(s => s.wr).name;
       const cdp = touch ? await dm.context().newCDPSession(dm) : null;
       const tp = (type, pts) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints: pts.map((p, i) => ({ x: p.x, y: p.y, id: i + 1 })) });
@@ -600,7 +600,7 @@ async function partyRun(b, vp, touch) {
       cases.push({ layer: 'tokens', tool: 'select', on: 'token' });
       for (const layer of ['walls', 'fog', 'map', 'effects']) cases.push({ layer, tool: 'select', on: 'empty' });
       for (const c of cases) { try {
-        // back to: the Waiting Room live with Wren in it, the DM on the Ogre Lair without her
+        // back to: the Waiting Room live with Tamsin in it, the DM on the Ogre Lair without her
         await dm.evaluate(([layer, tool]) => {
           document.querySelector(`[data-layer="${layer}"]`)?.click();
           document.querySelector(`[data-tool="${tool}"]`)?.click();
@@ -636,7 +636,7 @@ async function partyRun(b, vp, touch) {
         if (p2 !== p0) left.push('ping');
         if (!touch && (s2.cam[0] !== s1.cam[0] || s2.cam[1] !== s1.cam[1])) left.push('cam moved with no button');
         if (touch && s2.cam[0] === s1.cam[0] && c.layer === 'tokens' && c.tool === 'select') left.push('one-finger pan did not pan');
-        const placed = info.live === SECRET && sceneBy(info, SECRET).toks.some(t => t.name === 'Wren');
+        const placed = info.live === SECRET && sceneBy(info, SECRET).toks.some(t => t.name === 'Tamsin');
         if (diff.length || left.length || !placed || info.banner) bad.push([`${c.layer}/${c.tool}/${c.on}`, diff, left, placed]);
         } catch (e) { bad.push([`${c.layer}/${c.tool}/${c.on}`, 'stopped: ' + String(e.message || e).split('\n')[0].slice(0, 80)]); }
         // reset for the next case (a choice still open is cancelled first)
@@ -644,7 +644,7 @@ async function partyRun(b, vp, touch) {
         await dm.evaluate(() => { const T = window.__T; T.WaitingRoom.cancelChoose && T.WaitingRoom.cancelChoose(); document.querySelectorAll('.modal-backdrop.visible').forEach(m => m.classList.remove('visible')); });
         if ((await dmInfo(dm)).live !== wrName) { await switchTo(dm, wrName); await clickSend(dm); }
         await switchTo(dm, SECRET);
-        await dm.evaluate(() => { const T = window.__T; T.State.tokens = T.State.tokens.filter(t => t.name !== 'Wren'); T.SceneManager.captureCurrentIntoActive(); });
+        await dm.evaluate(() => { const T = window.__T; T.State.tokens = T.State.tokens.filter(t => t.name !== 'Tamsin'); T.SceneManager.captureCurrentIntoActive(); });
       }
       chk(`B12-F5@${vp}`, 'While choosing the spot no tool acts: nothing drawn, placed, selected, moved, pinged or opened, and no press, pan, box, stroke or touch left over', !bad.length ? 'Pass' : 'Fail', JSON.stringify(bad).slice(0, 900));
       // Esc in the middle of a drag: nothing left over, nothing picked

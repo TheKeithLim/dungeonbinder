@@ -70,7 +70,7 @@ const campaign = (dm) => dm.evaluate(async () => {
 async function sectionR(b) {
   const dm = await dmPage(b, 'TAVR-4821-K7QM');
   const before = await secretScene(dm);
-  const A = await join(b, 'TAVR-4821-K7QM', 'ZZ Test Wren', PHONE);
+  const A = await join(b, 'TAVR-4821-K7QM', 'ZZ Test Tamsin', PHONE);
   const r = await room(dm);
   const p = await A.evaluate(() => { const S = window.__T.State; return { w: S.map.width, h: S.map.height, obs: S.obstacles.length, light: S.lighting.enabled, img: Boolean(S.map.image) }; });
   const doors = r ? r.obs.filter(o => o.type !== 'wall') : [];
@@ -143,7 +143,7 @@ const put = (dm, name, x, y) => dm.evaluate(([n, x, y]) => { const T = window.__
 const setObs = (dm, type, f) => dm.evaluate(([type, f]) => { const T = window.__T, S = T.SceneManager; const sc = S.scenes.find(s => s.waitingRoom); const l = sc.id === S.activeSceneId ? T.State.obstacles : sc.snapshot.obstacles; Object.assign(l.find(o => o.type === type), f); T.SyncManager.broadcastNow({ includeMap: false, includeFog: false }); }, [type, f]);
 const near = (t, x, y) => Boolean(t) && Math.hypot(t.x - x, t.y - y) < 3;
 const count = (p, text) => p.evaluate(t => (window.__rx || []).filter(m => JSON.stringify(m).includes(t)).length, text);
-const W = 'ZZ Test Wren', LUX = 'ZZ Test Lux';
+const W = 'ZZ Test Tamsin', LUX = 'ZZ Test Lux';
 
 async function doorsAndMoves(dm, A, B, tag) {
   const door = { x: 175, y: 770 }, win = { x: 280, y: 875 }, front = { x: 175, y: 735 }, inside = { x: 175, y: 805 }, side = { x: 245, y: 875 }, out = { x: 315, y: 875 };
@@ -220,11 +220,11 @@ async function sectionM(b) {
   // Players act in the very moment the DM switches onto the live room: nothing of the scene being left goes out
   await A.evaluate(() => { window.__rx = []; }); await put(dm, W, 385, 595); await wait(dm, 300);
   const still = await secretScene(dm);
-  await dm.evaluate(async ([wren, door]) => {
+  await dm.evaluate(async ([tamsin, door]) => {
     const T = window.__T, S = T.SceneManager; const sc = S.scenes.find(s => s.waitingRoom); const conn = T.OnlineRoom.connections[0];
     const act = (action) => T.SyncManager.handleIncoming({ type: 'player-action', action, __vttSync: true, senderId: 'zz' }, null, conn);
     const going = S.switchToScene(sc.id);
-    act({ kind: 'move-token', tokenId: wren, x: 385, y: 525 }); act({ kind: 'toggle-portal', obstacleId: door, open: true }); T.SyncManager.broadcastNow({ includeMap: true, includeFog: true });
+    act({ kind: 'move-token', tokenId: tamsin, x: 385, y: 525 }); act({ kind: 'toggle-portal', obstacleId: door, open: true }); T.SyncManager.broadcastNow({ includeMap: true, includeFog: true });
     await going;
   }, [ids[W], doorId]); await wait(dm, 900);
   const mid = { leak: await A.evaluate(() => JSON.stringify(window.__rx).includes('Secret Ogre') || JSON.stringify(window.__rx).includes('d_secret')), moved: near(await tokOf(dm, W), 385, 525), door: (await room(dm)).obs.find(o => o.type === 'door').open };
@@ -294,8 +294,8 @@ async function sectionT(b) {
   for (const what of ['darts', 'FIRE', '', null, { a: 1 }, '__proto__', 'constructor', ['fire']]) await send(A, { kind: 'wr-tap', what });
   await send(X, { kind: 'wr-tap', what: 'fire', tokenId: (await tokOf(dm, W)).id });
   await dm.evaluate(() => { const T = window.__T; T.SyncManager.handleIncoming({ type: 'player-action', action: { kind: 'wr-tap', what: 'fire' }, __vttSync: true, senderId: 'tv' }, null, null); }); await wait(A, 500); const bad = (await sent(B)) - n0;
-  await dm.evaluate(() => { const T = window.__T; T.SceneManager.scenes.find(s => s.waitingRoom).snapshot.tokens.find(t => t.name === 'ZZ Test Wren').hidden = true; }); await send(A, { kind: 'wr-tap', what: 'fire' }); await wait(A, 400); const hid = (await sent(B)) - n0;
-  await dm.evaluate(() => { const T = window.__T; T.SceneManager.scenes.find(s => s.waitingRoom).snapshot.tokens.find(t => t.name === 'ZZ Test Wren').hidden = false; T.SyncManager.broadcastNow({ includeMap: false }); }); await wait(A, 400);
+  await dm.evaluate(() => { const T = window.__T; T.SceneManager.scenes.find(s => s.waitingRoom).snapshot.tokens.find(t => t.name === 'ZZ Test Tamsin').hidden = true; }); await send(A, { kind: 'wr-tap', what: 'fire' }); await wait(A, 400); const hid = (await sent(B)) - n0;
+  await dm.evaluate(() => { const T = window.__T; T.SceneManager.scenes.find(s => s.waitingRoom).snapshot.tokens.find(t => t.name === 'ZZ Test Tamsin').hidden = false; T.SyncManager.broadcastNow({ includeMap: false }); }); await wait(A, 400);
   chk('B14-T5', 'Unknown things, a watcher without a hero, a hidden hero and the TV set nothing off; a watcher has no tavern buttons', bad === 0 && hid === 0 && !watcherSees, { bad, hid, watcherSees });
   // A late joiner gets none of it; the TV shows it; less motion
   await send(A, { kind: 'wr-tap', what: 'fire' }); const Y = await join(b, code, 'ZZ Test Late'); const late = await sent(Y); await close(Y, X);
@@ -342,7 +342,7 @@ async function sectionY(b) {
     chk(`B14-Y1@${vp}`, 'Two players, one ready: 1 of 2 and the other named, beside Send to players without covering it; a tick on the hero for everyone; tap again to undo', !none && has(r0, '0 of 2 ready') && b0 && b0.t === "I'm ready" && b0.h >= 44 && has(r1, '1 of 2 ready', LUX) && !r1.full.includes(W) && r1.inView && r1.clear && r1.sendIn && b1.on === 'true' && b1.t === 'Ready (tap to undo)' && t1.every(t => JSON.stringify(t) === JSON.stringify([W])) && has(r2, '0 of 2 ready') && !t2.length, { none, r0, b0, r1, b1, t1, r2, t2 });
     if (vp === 1440) {
       // Trouble 4: a ready player loses the connection and comes back
-      await pressReady(A); await A.reload(); await A.waitForFunction(() => window.__T && window.__T.State && window.__T.State.tokens.some(t => t.name === 'ZZ Test Wren'), null, { timeout: 20000 }); await wait(A, 2500);
+      await pressReady(A); await A.reload(); await A.waitForFunction(() => window.__T && window.__T.State && window.__T.State.tokens.some(t => t.name === 'ZZ Test Tamsin'), null, { timeout: 20000 }); await wait(A, 2500);
       const back = await readyBox(dm), bBack = await readyBtn(A);
       chk('B14-Y2', 'A ready player who reloads is counted once and still ticked', has(back, '1 of 2 ready', LUX) && bBack && bBack.on === 'true', { back, bBack });
       // A Co-DM and the TV don't count; a watcher doesn't either
@@ -366,7 +366,7 @@ async function sectionY(b) {
       // Send works with someone missing, and clears the ticks
       await A.evaluate(() => { window.__rx = []; }); await dm.click('#btn-send-scene-live'); await wait(dm, 600);
       if (await dm.evaluate(() => document.getElementById('party-spot-banner').classList.contains('visible'))) { const q = await screenOf(dm, 700, 300); await dm.mouse.click(q.x, q.y); await wait(dm, 1500); }
-      const live = await dm.evaluate(() => window.__T.SceneManager.getLiveScene().name); const after = { box: await readyBox(dm), ticks: await ticked(A), rx: await count(A, '\\"wrReady\\"'), tav: await count(A, '\\"tavern\\"'), btn: await readyBtn(A), here: await A.evaluate(() => window.__T.State.tokens.some(t => t.name === 'ZZ Test Wren')) };
+      const live = await dm.evaluate(() => window.__T.SceneManager.getLiveScene().name); const after = { box: await readyBox(dm), ticks: await ticked(A), rx: await count(A, '\\"wrReady\\"'), tav: await count(A, '\\"tavern\\"'), btn: await readyBtn(A), here: await A.evaluate(() => window.__T.State.tokens.some(t => t.name === 'ZZ Test Tamsin')) };
       await switchTo(dm, 'Waiting Room'); await dm.click('#btn-send-scene-live'); await wait(dm, 1200); const again = await readyBox(dm);
       chk('B14-Y7', 'Send to players works whatever the count; the ticks clear, and nothing about them or the tavern reaches the next map', live === SECRET && !after.box && !after.ticks.length && after.rx === 0 && after.tav === 0 && !after.btn && after.here && has(again, '0 of 2 ready'), { live, after, again });
       // Hosting again clears them too
@@ -426,7 +426,7 @@ async function sectionH(b) {
 // One of each kind at four angles; lighting on, so seen, faded and unexplored ones all count
 const PORTALS = []; ['door', 'window', 'shutter'].forEach((k, r) => [0, 90, 35, 145].forEach((deg, c) => { const x = 210 + c * 210, y = 140 + r * 210, a = deg * Math.PI / 180; PORTALS.push({ id: `${k}_${deg}`, type: k === 'door' ? 'door' : 'window', opaque: k === 'shutter', x1: x - 35 * Math.cos(a), y1: y - 35 * Math.sin(a), x2: x + 35 * Math.cos(a), y2: y + 35 * Math.sin(a), open: false, locked: false, secret: false, seen: true }); }));
 const setPortals = (p) => p.evaluate((list) => {
-  const T = window.__T; const S = T.State; S.obstacles = list.map(o => ({ thickness: null, ...o })); S.lighting.enabled = true; S.lighting.globalMode = 'bright'; S.tokens = [T.TokenManager.makeTokenObject({ type: 'player', name: 'ZZ Test Wren', x: 1155, y: 385 })];
+  const T = window.__T; const S = T.State; S.obstacles = list.map(o => ({ thickness: null, ...o })); S.lighting.enabled = true; S.lighting.globalMode = 'bright'; S.tokens = [T.TokenManager.makeTokenObject({ type: 'player', name: 'ZZ Test Tamsin', x: 1155, y: 385 })];
   T.Viewport.fitToMap(); T.FogEngine.markDirty(true); T.FogEngine.recompute(); T.Renderer.requestRender();
 }, PORTALS);
 // Draws the page's map twice, changing `set` in between, and says how many pixels differ
@@ -514,7 +514,7 @@ async function sectionK(b) {
     const code = `TAVK-${vp}-K7QM`; const dm = await dmPage(b, code, { ctxOpts: DESK }); const A = await join(b, code, W, opts); await pressReady(A);
     const at = async (label, spots, conds) => {
       const r = await A.evaluate(([spots, conds]) => {
-        const T = window.__T, R = T.Renderer; const me = T.State.tokens[0]; const names = ['Wren', 'Lux', 'Brom', 'Ash', 'Mo', 'Cara', 'Finn', 'Isolde', 'Bartholomew'];
+        const T = window.__T, R = T.Renderer; const me = T.State.tokens[0]; const names = ['Tamsin', 'Lux', 'Brom', 'Ash', 'Mo', 'Cara', 'Finn', 'Isolde', 'Bartholomew'];
         T.State.tokens = spots.map(([x, y], i) => ({ ...me, id: i ? 'zz' + i : me.id, name: 'ZZ Test ' + names[i], label: ['WM', 'LU', 'MW', 'AS', 'MO', 'CA', 'FI', 'IS', 'BA'][i], x, y, wrReady: true, statuses: conds.slice(0, (i % (conds.length + 1))) }));
         T.Viewport.fitToMap(); R.draw(); const invZ = 1 / T.State.camera.zoom; const ticks = R._ticks || []; const bad = []; const hit = (c, x, y, w, h) => Math.hypot(Math.max(x - c.x, 0, c.x - x - w), Math.max(y - c.y, 0, c.y - y - h)) < c.r - 0.6;
         for (const c of ticks) {
@@ -568,13 +568,13 @@ async function sectionW(b) {
       return { out, near: Math.round(near * 1e4) / 1e4, moved };
     };
   });
-  const drags = await dm.evaluate(() => { const T = window.__T, S = T.State; const tok = T.TokenManager.makeTokenObject({ type: 'player', name: 'ZZ Test Wren', x: 560, y: 490 }); S.obstacles = window.__sides; S.viewMode = 'player'; const out = {}; for (const snap of [false, true]) { S.grid.snapToGrid = snap; out[snap ? 'snap on' : 'snap off'] = window.__walk(snap ? 2 : 1, 40000, (pts) => T.Movement.resolvePath(pts, tok).finalPos); } S.grid.snapToGrid = true; S.viewMode = 'dm'; return out; });
+  const drags = await dm.evaluate(() => { const T = window.__T, S = T.State; const tok = T.TokenManager.makeTokenObject({ type: 'player', name: 'ZZ Test Tamsin', x: 560, y: 490 }); S.obstacles = window.__sides; S.viewMode = 'player'; const out = {}; for (const snap of [false, true]) { S.grid.snapToGrid = snap; out[snap ? 'snap on' : 'snap off'] = window.__walk(snap ? 2 : 1, 40000, (pts) => T.Movement.resolvePath(pts, tok).finalPos); } S.grid.snapToGrid = true; S.viewMode = 'dm'; return out; });
   chk('B15-W1', '40,000 random drags with Snap off and 40,000 with Snap on: nobody leaves a sealed room, and nobody stops within half a pixel of a side', Object.values(drags).every(d => d.out === 0 && d.near >= 0.499 && d.moved > 4000), drags);
   // The DM's page checking what players' pages ask for: a move, a Co-DM's group move, and both in the tavern during prep
   const A = await join(b, 'HOLD-4821-K7QM', LUX); await dm.evaluate(async () => { const T = window.__T; await T.CoDm.grant(T.OnlineRoom.connections[0]); }); await wait(dm, 500);
   const asked = await dm.evaluate(() => {
     const T = window.__T, S = T.State, conn = T.OnlineRoom.connections[0]; const send = T.SyncManager.broadcastNow, ins = T.UI.renderInspector, toast = T.UI.showToast, log = T.CoDm.logBy, F = T.FogEngine, fog = [F.recompute, F.stampCommittedPath, F.markDirty]; F.recompute = F.stampCommittedPath = F.markDirty = () => {}; T.SyncManager.broadcastNow = T.UI.renderInspector = T.UI.showToast = T.CoDm.logBy = () => {};
-    const act = (action) => T.SyncManager.handleIncoming({ type: 'player-action', action, __vttSync: true, senderId: 'zz' }, null, conn); const out = {}; const sc = T.SceneManager.scenes.find(s => s.waitingRoom); const mk = () => T.TokenManager.makeTokenObject({ type: 'player', name: 'ZZ Test Wren', x: 560, y: 490 });
+    const act = (action) => T.SyncManager.handleIncoming({ type: 'player-action', action, __vttSync: true, senderId: 'zz' }, null, conn); const out = {}; const sc = T.SceneManager.scenes.find(s => s.waitingRoom); const mk = () => T.TokenManager.makeTokenObject({ type: 'player', name: 'ZZ Test Tamsin', x: 560, y: 490 });
     const run = (list, seed) => { const tok = mk(); list.push(tok); const put = (p) => { tok.x = p.x; tok.y = p.y; }; const r = [window.__walk(seed, 2500, (pts) => { put(pts[0]); const e = pts[pts.length - 1]; act({ kind: 'move-token', tokenId: tok.id, x: e.x, y: e.y, path: pts }); return { x: tok.x, y: tok.y }; }), window.__walk(seed + 1, 2500, (pts) => { put(pts[0]); const e = pts[pts.length - 1]; act({ kind: 'move-group', moves: [{ tokenId: tok.id, x: e.x, y: e.y }] }); return { x: tok.x, y: tok.y }; })]; list.splice(list.indexOf(tok), 1); return r; };
     [out.prepMove, out.prepGroup] = (() => { sc.snapshot.obstacles = window.__sides; sc.snapshot.map.width = 1400; return run(sc.snapshot.tokens, 11); })();
     S.obstacles = window.__sides; const live = T.SceneManager.liveSceneId; T.SceneManager.liveSceneId = T.SceneManager.activeSceneId; [out.move, out.group] = run(S.tokens, 21); T.SceneManager.liveSceneId = live;
@@ -583,7 +583,7 @@ async function sectionW(b) {
   chk('B15-W2', "Moves the DM's page is asked for (a player's, a Co-DM's group, both also in the Waiting Room during prep), 2,500 each: 0 crossings", Object.values(asked).every(d => d.out === 0 && d.near >= 0.499 && d.moved > 100), asked);
   // What must still work
   const ok = await dm.evaluate(() => {
-    const T = window.__T, S = T.State, M = T.Movement; const tok = T.TokenManager.makeTokenObject({ type: 'player', name: 'ZZ Test Wren', x: 0, y: 0 }); const go = (...p) => M.resolvePath(p.map(([x, y]) => ({ x, y })), tok).finalPos; const is = (e, x, y) => Math.hypot(e.x - x, e.y - y) < 0.01; const O = (type, x1, y1, x2, y2, open) => T.ObstacleManager.make({ type, x1, y1, x2, y2, open }); S.viewMode = 'player';
+    const T = window.__T, S = T.State, M = T.Movement; const tok = T.TokenManager.makeTokenObject({ type: 'player', name: 'ZZ Test Tamsin', x: 0, y: 0 }); const go = (...p) => M.resolvePath(p.map(([x, y]) => ({ x, y })), tok).finalPos; const is = (e, x, y) => Math.hypot(e.x - x, e.y - y) < 0.01; const O = (type, x1, y1, x2, y2, open) => T.ObstacleManager.make({ type, x1, y1, x2, y2, open }); S.viewMode = 'player';
     const out = {}; for (const snap of [true, false]) { S.grid.snapToGrid = snap; const k = snap ? ' snap' : ' free';
       S.obstacles = [O('wall', 0, 420, 350, 420), O('door', 350, 420, 420, 420, true), O('wall', 420, 420, 1400, 420)];
       out['through an open one-square door' + k] = is(go([385, 385], [385, 455]), 385, 455); out['in the doorway, then on' + k] = snap || (is(go([385, 385], [385, 420]), 385, 420) && is(go([385, 420], [385, 455]), 385, 455)); out['along the wall' + k] = is(go([35, 385], [1015, 385]), 1015, 385); S.obstacles[1].open = false; out['shut again' + k] = go([385, 385], [385, 455]).y < 420; out['standing in the doorway when it shut' + k] = is(go([385, 420], [385, 455]), 385, 455) && is(go([385, 420], [385, 385]), 385, 385); }
@@ -591,7 +591,7 @@ async function sectionW(b) {
     S.viewMode = 'dm'; S.grid.snapToGrid = true; S.obstacles = []; return out;
   });
   chk('B15-W3', 'Open doors, walking along a wall, one-square doors and standing in a doorway still work; a hero already a hair from a wall can walk away but not through', Object.values(ok).every(Boolean), ok);
-  const round = await dm.evaluate(() => { const T = window.__T, S = T.State; const tok = T.TokenManager.makeTokenObject({ type: 'player', name: 'ZZ Test Wren', x: 385, y: 385 }); S.tokens.push(tok); S.obstacles = [T.ObstacleManager.make({ type: 'wall', x1: 0, y1: 420, x2: S.map.width, y2: 420 })]; const live = T.SceneManager.liveSceneId; T.SceneManager.liveSceneId = T.SceneManager.activeSceneId; T.SyncManager.handleIncoming({ type: 'player-action', action: { kind: 'move-token', tokenId: tok.id, x: 385, y: 500, path: [{ x: 385, y: 385 }, { x: -200, y: 385 }, { x: -200, y: 500 }, { x: 385, y: 500 }] }, __vttSync: true, senderId: 'zz' }, null, T.OnlineRoom.connections[0]); T.SceneManager.liveSceneId = live; return tok.y; });
+  const round = await dm.evaluate(() => { const T = window.__T, S = T.State; const tok = T.TokenManager.makeTokenObject({ type: 'player', name: 'ZZ Test Tamsin', x: 385, y: 385 }); S.tokens.push(tok); S.obstacles = [T.ObstacleManager.make({ type: 'wall', x1: 0, y1: 420, x2: S.map.width, y2: 420 })]; const live = T.SceneManager.liveSceneId; T.SceneManager.liveSceneId = T.SceneManager.activeSceneId; T.SyncManager.handleIncoming({ type: 'player-action', action: { kind: 'move-token', tokenId: tok.id, x: 385, y: 500, path: [{ x: 385, y: 385 }, { x: -200, y: 385 }, { x: -200, y: 500 }, { x: 385, y: 500 }] }, __vttSync: true, senderId: 'zz' }, null, T.OnlineRoom.connections[0]); T.SceneManager.liveSceneId = live; return tok.y; });
   chk('B15-W4', "A path off the map's edge doesn't lead round the end of a wall", round < 420, { round });
   await close(A, dm);
 }
