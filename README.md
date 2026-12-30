@@ -29,7 +29,7 @@ Tests: `node --test tests/storage-scope.test.js` (no dependencies).
 ## Pictures and fonts
 Everything is embedded in `index.html`.
 
-- Isaura: *Joan of Arc* by John Everett Millais, 1865. Wren: *The Cardsharps* by Caravaggio, about 1594. The Goblin Boss and the Ogre: trolls by John Bauer. All public domain.
+- Isaura: *Joan of Arc* by John Everett Millais, 1865. Tamsin: *The Cardsharps* by Caravaggio, about 1594. The Goblin Boss and the Ogre: trolls by John Bauer. All public domain.
 - The Sunken Keep map and the leather, paper and wood were made for Guildbinder.
 - Monster numbers of the attack test: this work includes material taken from the System Reference Document 5.1 (“SRD 5.1”) by Wizards of the Coast LLC, available at https://dnd.wizards.com/resources/systems-reference-document. The SRD 5.1 is licensed under the Creative Commons Attribution 4.0 International License, https://creativecommons.org/licenses/by/4.0/legalcode. Changes: the numbers are kept in a table, and the reminders are in our own words (`qa/srd/`).
 - Fonts: Grenze Gotisch, Spectral and Barlow Semi Condensed, under the SIL Open Font License.

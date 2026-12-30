@@ -145,9 +145,9 @@ async function typeName(p, name) {
   const before = await st(dm);
   const pcx = await L.newContext(b, { ...P, nameWindow: true });
   const A = await L.open(pcx, '#room=' + CODE, 'A');
-  await typeName(A, 'Wren');
+  await typeName(A, 'Tamsin');
   const afterJoin = await st(dm);
-  const wren = await dm.evaluate(() => { const T = window.__T; const t = T.State.tokens.find(t => t.name === 'Wren'); return t ? { x: t.x, y: t.y, vision: t.visionEnabled, hold: t.joinHold || null, inMap: t.x > 0 && t.y > 0 && t.x < T.State.map.width && t.y < T.State.map.height } : null; });
+  const wren = await dm.evaluate(() => { const T = window.__T; const t = T.State.tokens.find(t => t.name === 'Tamsin'); return t ? { x: t.x, y: t.y, vision: t.visionEnabled, hold: t.joinHold || null, inMap: t.x > 0 && t.y > 0 && t.x < T.State.map.width && t.y < T.State.map.height } : null; });
   const aSees = await st(A);
   const aLabel = await A.evaluate(() => document.getElementById('player-sync-text')?.textContent || '');
   // The same join on a "+ New Scene" scene, for comparison
@@ -159,10 +159,10 @@ async function typeName(p, name) {
   await dmN.evaluate((c) => window.__T.OnlineRoom.hostRoom(c), 'NEWSC-4821-K7QM'); await wait(dmN, 1200);
   const pcxN = await L.newContext(b, { ...P, nameWindow: true });
   const AN = await L.open(pcxN, '#room=NEWSC-4821-K7QM', 'AN');
-  await typeName(AN, 'Wren');
-  const wrenN = await dmN.evaluate(() => { const T = window.__T; const t = T.State.tokens.find(t => t.name === 'Wren'); return t ? { vision: t.visionEnabled, hold: t.joinHold || null } : null; });
+  await typeName(AN, 'Tamsin');
+  const wrenN = await dmN.evaluate(() => { const T = window.__T; const t = T.State.tokens.find(t => t.name === 'Tamsin'); return t ? { vision: t.visionEnabled, hold: t.joinHold || null } : null; });
   const exN = (await st(dmN)).explored;
-  L.check('B10-C4', 'Join', 'Hosting with the blank start: a self-named player gets a token on the map; its vision behaves as on a "+ New Scene" scene; nothing new is explored; the player sees the blank map and their name', wren && wren.inMap && wrenN && wren.vision === wrenN.vision && wren.hold === wrenN.hold && afterJoin.explored === before.explored && afterJoin.explored === exN && aSees.blank === true && !aSees.isSample && aSees.toks.includes('Wren') && /^Wren/.test(aLabel), 'token, same as new scene', `blank=${JSON.stringify(wren)} newScene=${JSON.stringify(wrenN)} explored ${before.explored}→${afterJoin.explored} (new scene ${exN}) player=${JSON.stringify({ blank: aSees.blank, s: aSees.isSample, toks: aSees.toks })} label=${aLabel}`, { severity: 'High' });
+  L.check('B10-C4', 'Join', 'Hosting with the blank start: a self-named player gets a token on the map; its vision behaves as on a "+ New Scene" scene; nothing new is explored; the player sees the blank map and their name', wren && wren.inMap && wrenN && wren.vision === wrenN.vision && wren.hold === wrenN.hold && afterJoin.explored === before.explored && afterJoin.explored === exN && aSees.blank === true && !aSees.isSample && aSees.toks.includes('Tamsin') && /^Tamsin/.test(aLabel), 'token, same as new scene', `blank=${JSON.stringify(wren)} newScene=${JSON.stringify(wrenN)} explored ${before.explored}→${afterJoin.explored} (new scene ${exN}) player=${JSON.stringify({ blank: aSees.blank, s: aSees.isSample, toks: aSees.toks })} label=${aLabel}`, { severity: 'High' });
   errs.push(...dmN.__errs, ...AN.__errs); await pcxN.close(); await ctxN.close();
   // Late joiner after the DM loads the sample: gets the sample
   await menuSample(dm); await wait(dm, 1500);

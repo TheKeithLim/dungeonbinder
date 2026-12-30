@@ -43,7 +43,7 @@ async function starts(b) {
 }
 
 async function order(b) {
-  const code = 'RVTY-4821-K7QM', dm = await dmPage(b); await keep(dm); await dm.evaluate(() => { const S = window.__T.State; S.tokens = S.tokens.filter(t => t.name !== 'Wren'); }); await host(dm, code);
+  const code = 'RVTY-4821-K7QM', dm = await dmPage(b); await keep(dm); await dm.evaluate(() => { const S = window.__T.State; S.tokens = S.tokens.filter(t => t.name !== 'Tamsin'); }); await host(dm, code);
   const a = await phone(b, code, 'Isaura', dm); const open = (p) => p.evaluate(() => document.getElementById('init-panel').classList.contains('open'));
   const start = async () => { await dm.evaluate(() => { const T = window.__T; T.InitiativeTracker.setAutoRoll(false); T.InitiativeTracker.toggle(true); T.SelectionManager.setSelection('tokens', T.State.tokens.map(t => t.id)); T.InitiativeTracker.rollSelected(); }); await wait(a, 900); };
   await start(); const o1 = [await open(dm), await open(a)]; await a.click('[data-init-roll][data-mode="normal"]'); await wait(a, 900); const o2 = await open(dm);
