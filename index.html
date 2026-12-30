@@ -317,7 +317,7 @@
     .page-frame + .page-heads .inspector-title { font-size: 26px; }
     .page-frame + .page-heads .page-desc { font-size: 16px; margin-top: 0; }
     .inspector-body, .static-page { flex: 1; min-height: 0; overflow-y: auto; overflow-x: hidden; padding: 12px 20px 20px; display: flex; flex-direction: column; gap: 14px; touch-action: pan-y; scrollbar-width: thin; scrollbar-color: var(--edge) transparent; }
-    .tool-settings { flex: none; padding: 14px 20px 0; }
+    .tool-settings { flex: 0 1 auto; min-height: 0; overflow-y: auto; padding: 14px 20px 6px; margin-bottom: -6px; touch-action: pan-y; scrollbar-width: thin; scrollbar-color: var(--edge) transparent; }
     .tool-settings:empty { display: none; }
     .page-foot { flex: none; display: flex; gap: 10px; padding: 10px 20px 18px; }
     .page-foot:empty { display: none; }
@@ -456,6 +456,20 @@
     .obs-tool-btn.active { background: var(--field); box-shadow: inset 0 0 0 2px var(--green); }
     .fog-tool-btn { display: flex; align-items: center; justify-content: center; gap: 8px; }
     .upload-dropzone { display: none; }
+
+    /* More below: the last strip of a panel that scrolls holds an arrow, and what is above it fades out. The strip is
+       the panel's own border, so nothing in the panel is ever under the arrow (see MoreBelow) */
+    .has-below { border-bottom: 44px solid transparent !important; background-origin: border-box !important; }
+    .below-host { position: relative; }
+    .more-below { --under: var(--paper); position: absolute; height: 76px; pointer-events: none; display: flex; align-items: flex-end; justify-content: center; }
+    .more-below::before { content: ""; position: absolute; left: 0; right: 0; top: 0; height: 32px; background: linear-gradient(to bottom, transparent, var(--under)); }
+    .more-below.on-card { --under: var(--card); }
+    .more-below.on-leather { --under: #0a1c14; }
+    .more-below.on-wood { --under: #21140b; }
+    .more-below button { position: relative; pointer-events: auto; touch-action: none; width: 64px; height: 44px; padding: 0; border: 0; background: none; color: var(--ink-2); display: grid; place-items: center; cursor: pointer; }
+    .more-below.on-leather button, .more-below.on-wood button { color: var(--cream); }
+    .more-below button .ic { width: 26px; height: 26px; }
+    @media (hover: hover) { .more-below button:hover { color: var(--green); } .more-below.on-leather button:hover, .more-below.on-wood button:hover { color: var(--brass-light); } }
 
     /* More Tools */
     .more-tools { position: absolute; left: 12px; top: 14px; z-index: 40; width: min(826px, calc(100% - 24px)); max-height: calc(100% - 100px); overflow-y: auto; padding: 24px 24px 34px; border-radius: 5px; box-shadow: var(--sheet-shadow); touch-action: pan-y; }
@@ -654,7 +668,7 @@
     .init-row .btn-icon { flex: none; min-width: 38px; }
 
     /* Dice and Chat */
-    .dicechat { display: none; flex-direction: column; min-height: 0; padding: 18px 20px; }
+    .dicechat { display: none; flex-direction: column; min-height: 0; overflow-y: auto; touch-action: pan-y; padding: 18px 20px; scrollbar-width: thin; scrollbar-color: var(--edge) transparent; }
     .dicechat.open { display: flex; }
     .rightbar > .dicechat { position: absolute; inset: 0; z-index: 20; }
     .viewport > .dicechat { position: absolute; right: 12px; top: 12px; bottom: 92px; width: 340px; max-width: calc(100% - 24px); z-index: 38; border-radius: 5px; box-shadow: var(--sheet-shadow); }
@@ -24791,6 +24805,75 @@
       };
 
       /* =====================================================================
+         MORE BELOW: an arrow and a fade at the bottom of every panel that scrolls and has more to show. One piece for
+         all of them: it looks again after any change on the page, a scroll or a new size. While there is more, the
+         panel gives its last 44 px to the arrow (.has-below), so the arrow covers no control. That strip goes once
+         the rest would fit without it, so nothing jumps at the end.
+         ===================================================================== */
+      const MoreBelow = {
+        // Everything that can scroll. Very low ones, and lists lower than 160 px, are left out: the strip would take too much
+        LISTS: ".token-list, .scene-tabs-scroll, .tchat-feed, .xp-heroes, .cf-list, #monster-sets-list",
+        PANELS: ".leftbar, .tool-settings, .inspector-body, .static-page, .token-list, .more-tools, .scene-tabs-scroll, .align-banner, .draw-banner, .status-quick-popover, .float-panel-body, .dicechat, .tchat-feed, .modal-body, #note-editor-modal .modal-card, .rp-card, .xp-heroes, .cf-list, #monster-sets-list, .first-visit",
+        STRIP: 44,
+        signs: new Map(),     // panel -> its sign
+        _t: 0,
+        bind() {
+          const soon = () => { if (!this._t) this._t = setTimeout(() => { this._t = 0; this.look(); }, 80); };
+          new MutationObserver(soon).observe(document.body, { subtree: true, childList: true, characterData: true, attributes: true, attributeFilter: ["class", "style", "hidden", "open"] });
+          for (const type of ["resize", "transitionend", "load", "input"]) window.addEventListener(type, soon, true);
+          document.addEventListener("scroll", (e) => { if (e.target instanceof Element && e.target.matches(this.PANELS)) this.look(); }, { capture: true, passive: true });
+          soon();
+        },
+        left(p) { const strip = p.classList.contains("has-below") ? this.STRIP : 0; return p.scrollHeight - p.clientHeight - strip - p.scrollTop; },
+        more(p) {
+          if (Tutorial.on || p.offsetHeight < (p.matches(this.LISTS) ? 160 : 90) || !Spotlight.visible(p)) return false;      // the tutorial brings its own things into view
+          const cs = getComputedStyle(p);
+          if (!/auto|scroll/.test(cs.overflowY)) return false;
+          return this.left(p) > Math.max(2, Math.min(16, parseFloat(cs.paddingBottom) || 0));   // only the empty edge is left: that's the end
+        },
+        look() {
+          for (const [p, sign] of this.signs) if (!p.isConnected || p.nextElementSibling !== sign) { sign.remove(); this.signs.delete(p); p.classList.remove("has-below"); }
+          for (const p of document.querySelectorAll(this.PANELS)) {
+            let on = this.more(p);
+            // A list inside a panel: not while its end is itself below the panel's edge, or close to the panel's own arrow
+            const outer = on && p.parentElement.closest(".has-below");
+            if (outer && p.getBoundingClientRect().bottom > outer.getBoundingClientRect().bottom - 2 * this.STRIP) on = false;
+            if (p.classList.contains("has-below") !== on) p.classList.toggle("has-below", on);
+            let sign = this.signs.get(p);
+            if (on && !sign) this.signs.set(p, sign = this.make(p));
+            if (!sign) continue;
+            if (sign.hidden === on) sign.hidden = !on;
+            if (on) this.place(p, sign);
+          }
+        },
+        make(p) {
+          const sign = document.createElement("div"), pos = getComputedStyle(p).position;
+          sign.className = "more-below" + (p.matches(".leftbar") ? " on-leather" : p.matches(".first-visit") ? " on-wood" : p.matches(this.LISTS) ? " on-card" : "");
+          sign.innerHTML = `<button type="button" tabindex="-1" aria-label="Show what's below">${ic("chev")}</button>`;
+          if (/static|relative/.test(pos) && getComputedStyle(p.parentElement).position === "static") p.parentElement.classList.add("below-host");
+          sign.style.zIndex = getComputedStyle(p).zIndex === "auto" ? "5" : getComputedStyle(p).zIndex;
+          if (pos === "fixed") sign.style.position = "fixed";
+          const btn = sign.firstElementChild; let from = null, dragged = false;
+          // The press stays here: no map, no "pressed outside", and a field being typed in keeps the focus
+          for (const type of ["pointerdown", "pointerup", "mousedown", "mouseup", "touchstart", "click", "dblclick"]) btn.addEventListener(type, (e) => { e.stopPropagation(); if (type === "mousedown") e.preventDefault(); });
+          btn.addEventListener("wheel", (e) => { e.stopPropagation(); p.scrollTop += e.deltaY; }, { passive: true });
+          // A finger that starts on the arrow and drags moves the panel, as anywhere else on it
+          btn.addEventListener("pointerdown", (e) => { from = e.pointerType === "mouse" ? null : { y: e.clientY, top: p.scrollTop }; dragged = false; });
+          btn.addEventListener("pointermove", (e) => { if (!from) return; if (Math.abs(e.clientY - from.y) > 8) dragged = true; if (dragged) p.scrollTop = from.top + from.y - e.clientY; });
+          for (const type of ["pointerup", "pointercancel"]) btn.addEventListener(type, () => { from = null; });
+          btn.addEventListener("click", () => { if (!dragged) p.scrollBy({ top: Math.max(60, p.clientHeight * 0.85), behavior: WaitingRoom.lessMotion() ? "auto" : "smooth" }); });
+          p.after(sign);
+          return sign;
+        },
+        place(p, sign) {
+          const r = p.getBoundingClientRect(), host = sign.offsetParent && sign.style.position !== "fixed" ? sign.offsetParent : null, h = host && host !== document.body ? host.getBoundingClientRect() : { left: 0, top: 0 };
+          const x = r.left + p.clientLeft - h.left + (host && host !== document.body ? host.scrollLeft - host.clientLeft : 0), y = r.bottom - sign.offsetHeight - h.top + (host && host !== document.body ? host.scrollTop - host.clientTop : 0);
+          const at = { left: `${Math.round(x)}px`, top: `${Math.round(y)}px`, width: `${p.clientWidth}px` };
+          for (const k in at) if (sign.style[k] !== at[k]) sign.style[k] = at[k];
+        }
+      };
+
+      /* =====================================================================
          SPOTLIGHT: a gold ring around something on the screen for a moment, with a line of text if wanted. It follows
          the thing while pages slide, and lets every press through.
          ===================================================================== */
@@ -24945,6 +25028,7 @@
                 text: "Type under **Dice and Chat** and press **Send**. **Only for me** keeps a line to yourself.", show: () => ["chat", "#inp-table-chat"] },
               { id: "sample", title: "Try the Sunken Keep", also: "Use the Sunken Keep", more: "sample demo example test learn practice",
                 text: "**Play the Sunken Keep** opens a ready map with heroes, monsters and a door to try things on. It takes the place of the map you have open.", show: () => ["save", "#btn-sample-map"] },
+              { id: "below", title: "See the rest of a page", also: "Show what's below", more: "scroll more down arrow cut off bottom panel", text: "A small arrow at the bottom means there is more below. Tap it, or slide the page up." },
               { id: "keys", title: "Keyboard Keys", key: "keys", more: "shortcut hotkey button key", text: "**Keyboard Keys** lists every key that does something.", show: () => ["more", "#btn-shortcuts-help"] },
               { id: "roster", title: "See who's on the map", also: "Who's on the Map", more: "list everyone roster find where tokens", text: "**On the Map** lists everyone here with their hit points. Tap one to open their page; double-click one to find them.", show: () => ["home", ".token-row", "[data-foot='add']"] },
               { id: "eyes", title: "Choose whose eyes Players see through", also: "Players see what it sees|Show me how far it sees", more: "vision sight see share familiar pet", ...this.someone(() => "Tick **Players see what it sees** for each one who should. **Show me how far it sees** is only for you.", "#chk-tok-vision") },
@@ -25008,6 +25092,7 @@
               { id: "grid", title: "Turn the grid on or off", also: "Grid", more: "squares lines", text: "**Grid** shows the squares. It changes only your own page.", show: () => ["more", "#btn-toggle-grid"] },
               { id: "screen", title: "Fill the screen with the map", also: "TV Mode|Full Screen|Fold this bar", more: "television big monitor fullscreen buttons", text: "**Full Screen** uses the whole screen. **TV Mode** also takes the buttons away; Esc brings them back.", show: () => ["more", "#btn-fullscreen"] },
               { id: "codm", title: "Help run the fight as a Co-DM", also: "How many hit points|Damage|Heal|Temp HP|Delete|Next Turn|Roll for Initiative", more: "cohost dm damage heal", when: () => CoDm.isCoDmClient(), text: "Tap a hero or a monster you can see: the bar beside them has damage, healing and conditions. The turn order has a button for the next turn." },
+              { id: "below", title: "See the rest of a page", also: "Show what's below", more: "scroll more down arrow cut off bottom panel", text: "A small arrow at the bottom means there is more below. Tap it, or slide the page up." },
               { id: "keys", title: "Keyboard Keys", key: "keys", more: "shortcut hotkey button", text: "**Keyboard Keys** lists every key that does something.", show: () => ["more", "#btn-shortcuts-help"] },
               { id: "own-view", title: "Go back to my own view", also: "Back to Your View", more: "dm return preview", when: () => !document.getElementById("app-shell").classList.contains("locked-player-client"), text: "This is what your Players see. **Back to Your View** is at the top.", show: () => ["here", "#btn-view-dm"] },
               { id: "leave", title: "Leave the room", also: "Leave", more: "quit exit stop go out", when: () => OnlineRoom.role === "client", text: "**Leave** is at the top. The same link brings you back.", show: () => ["here", "#btn-room-leave"] },
@@ -30128,8 +30213,8 @@
           document.addEventListener("pointerdown", (e) => {
             const t = e.target;
             if (!t.closest) return;
-            if (!t.closest("#more-tools, .leftbar")) this.toggleMore(false);
-            if (!t.closest("#scenebar, #btn-maps, .modal-backdrop")) this.toggleMaps(false);
+            if (!t.closest("#more-tools, .leftbar, .more-below")) this.toggleMore(false);
+            if (!t.closest("#scenebar, #btn-maps, .modal-backdrop, .more-below")) this.toggleMaps(false);
           }, true);
           document.getElementById("btn-undo").addEventListener("click", () => this.undoLast());
           document.getElementById("btn-end-fight").addEventListener("click", () => this.askEndFight());
@@ -30199,6 +30284,7 @@
           HotKeys.init();
           Help.bind();
           Tutorial.bind();
+          MoreBelow.bind();
 
           // The table: the TV, the room, saving
           document.getElementById("btn-popout-player").addEventListener("click", () => { this.toggleMore(false); SyncManager.openPlayerWindow(); });
