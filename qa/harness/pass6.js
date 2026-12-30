@@ -197,8 +197,6 @@ const toastHook = () => { window.__toasts = []; const el = document.getElementBy
   await p4.evaluate(() => window.__T.MonsterSetManager.createEmptySet('QA Set 1', { silent: true }));
   // the 2-minute autosave tick (run it now instead of waiting)
   await p4.evaluate(() => window.__T.AutosaveManager.saveNow());
-  // dismiss hints
-  await p4.click('#btn-dismiss-controls-hint').catch(() => {});
   await p4.evaluate(() => document.getElementById('btn-dismiss-quickstart')?.click());
   const tokNamesBeforeReload = await p4.evaluate(() => window.__T.State.tokens.map(t => t.name));
   const keysBefore = await p4.evaluate(() => Object.keys(localStorage).filter(k => k.startsWith('arcanetable_')).sort());
@@ -213,7 +211,6 @@ const toastHook = () => { window.__toasts = []; const el = document.getElementBy
       inspW: document.documentElement.style.getPropertyValue('--rightbar-w'),
       clip: (t.TokenManager.clipboard || []).length || (JSON.parse(localStorage.getItem('arcanetable_token_clipboard_v1') || '[]').length),
       sets: t.MonsterSetManager.getAll().map(s => s.name),
-      hint: document.getElementById('controls-hint')?.classList.contains('dismissed'),
       collapsed: localStorage.getItem('arcanetable_inspector_collapsed_v1'),
     };
   });
@@ -222,8 +219,8 @@ const toastHook = () => { window.__toasts = []; const el = document.getElementBy
   const nBeforePaste = await p4.evaluate(() => window.__T.State.tokens.length);
   await p4.mouse.move(700, 450); await p4.keyboard.press('Control+v'); await p4.waitForTimeout(300);
   const nAfterPaste = await p4.evaluate(() => window.__T.State.tokens.length);
-  const okP = persisted.chat && persisted.name === 'QA Keeper' && persisted.sets.includes('QA Set 1') && persisted.hint && nAfterPaste === nBeforePaste + 1 && !!wBefore && persisted.inspW === wBefore + 'px' && (!cardId || (persisted.collapsed || '').includes(cardId));
-  check('P6-15', 'Persistence', 'After reload: chat log, display name, inspector width, collapsed card, token clipboard, monster set, dismissed hint all survive', okP, 'all restored; paste after reload adds a token', JSON.stringify({ ...persisted, wBefore, paste: `${nBeforePaste}→${nAfterPaste}`, cardId, keysBefore }), { severity: 'Medium', source: 'code (arcanetable_* keys)' });
+  const okP = persisted.chat && persisted.name === 'QA Keeper' && persisted.sets.includes('QA Set 1') && nAfterPaste === nBeforePaste + 1 && !!wBefore && persisted.inspW === wBefore + 'px' && (!cardId || (persisted.collapsed || '').includes(cardId));
+  check('P6-15', 'Persistence', 'After reload: chat log, display name, inspector width, collapsed card, token clipboard, monster set all survive', okP, 'all restored; paste after reload adds a token', JSON.stringify({ ...persisted, wBefore, paste: `${nBeforePaste}→${nAfterPaste}`, cardId, keysBefore }), { severity: 'Medium', source: 'code (arcanetable_* keys)' });
   // scenes themselves are not autosaved
   check('P6-16', 'Persistence', 'Reloading the DM page after an autosave offers "Restore Last Session?"', /Restore Last Session|Carry On from/.test(restoreOffered), 'restore prompt (decision: autosave every 2 min)', restoreOffered || 'no prompt', { severity: 'Medium', source: 'Decision (autosave)' });
   // beforeunload warning with unsaved changes (needs a real user gesture first)
@@ -250,7 +247,6 @@ const toastHook = () => { window.__toasts = []; const el = document.getElementBy
   const pf = await open(ctxFull, '', 'FullLS'); await pf.evaluate(toastHook);
   await pf.click('#btn-toggle-chat'); await pf.fill('#inp-table-chat', 'quota test'); await pf.click('#btn-tchat-send'); await pf.waitForTimeout(200);
   await pf.evaluate(() => window.__T.MonsterSetManager.createEmptySet('Full Set', { silent: true }));
-  await pf.click('#btn-dismiss-controls-hint').catch(() => {});
   await pf.waitForTimeout(300);
   const pfRes = await pf.evaluate(() => ({ chat: window.__T.TableChat.entries.some(e => /quota test/.test(e.text)), sets: window.__T.MonsterSetManager.getAll().length, toast: window.__toasts.join(' | ') }));
   check('P6-20', 'Persistence', 'localStorage full (setItem throws): chat, monster sets and hints keep working in-session; user is told', pfRes.chat && pfRes.sets >= 1 && pf.__errs.length === 0, 'works; storage-full toast for sets', `${JSON.stringify(pfRes)}; errs=${pf.__errs.slice(0, 3).join(' || ')}`, { severity: 'Medium', source: 'code (persist toast "browser storage full")' });

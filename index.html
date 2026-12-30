@@ -527,9 +527,39 @@
     .coord-item .val { font-weight: 600; }
     .coord-sep { display: none; }
     .zoom-readout { display: inline-block; min-height: 40px; min-width: 64px; line-height: 38px; padding: 0 10px; border: 1px solid var(--edge-dark); border-radius: 6px; background: var(--card); text-align: center; font-weight: 600; cursor: pointer; }
-    .controls-hint { font-size: 16px; line-height: 1.6; color: var(--ink-2); display: flex; gap: 8px; }
-    .controls-hint.dismissed { display: none; }
-    .controls-hint-close { flex: none; width: 44px; height: 44px; border: 0; border-radius: 6px; background: none; cursor: pointer; font-size: 18px; }
+    /* Help */
+    .help-find { position: relative; flex: none; }
+    .help-find > .ic { position: absolute; left: 13px; top: 12px; width: 24px; height: 24px; color: var(--green); pointer-events: none; }
+    .help-find .text-input { min-height: 48px; padding: 0 48px 0 46px; font-size: 18px; }
+    #btn-help-clear { position: absolute; right: 2px; top: 2px; width: 44px; height: 44px; border: 0; border-radius: 6px; background: none; color: var(--ink-2); display: grid; place-items: center; cursor: pointer; }
+    #btn-help-clear[hidden] { display: none; }
+    #help-list { display: flex; flex-direction: column; gap: 10px; flex: none; }
+    #help-list > h3 { font-size: 21px; }
+    .help-row + .help-row { border-top: 1px solid var(--rule); }
+    .help-ask { display: flex; align-items: center; gap: 10px; width: 100%; min-height: 48px; padding: 6px 14px; border: 0; background: none; color: var(--ink); font-size: 17px; font-weight: 600; line-height: 1.3; text-align: left; cursor: pointer; }
+    .help-ask > span { flex: 1; }
+    .help-ask:hover { background: var(--paper-hover); }
+    .help-ask .ic { flex: none; color: var(--brass-dark); }
+    .help-row.open .help-ask .ic { transform: rotate(180deg); }
+    .help-say { padding: 12px 14px 4px; }
+    .help-ask + .help-say { padding-top: 0; }
+    .help-say h3 { font-family: var(--font-sans); font-size: 18px; font-weight: 700; line-height: 1.3; margin-bottom: 3px; }
+    .help-say p, .help-none { font-size: 17px; line-height: 1.45; color: var(--ink-2); }
+    .help-say p b { color: var(--ink); font-weight: 600; }
+    .help-say .btn { width: 100%; margin: 10px 0; }
+    .help-more { display: flex; flex-direction: column; gap: 10px; flex: none; }
+    .help-more[hidden] { display: none; }
+    .only-heard { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+    .app-shell.player-mode.player-help { grid-template-columns: var(--leftbar-w) minmax(0, 1fr) var(--rightbar-w); }
+    .app-shell.player-mode.player-help .rightbar { display: flex; visibility: visible; }
+    .player-help .tool-settings { display: none; }
+
+    /* The gold ring of Spotlight */
+    .spotlight { position: fixed; z-index: 10060; border-radius: 9px; box-shadow: 0 0 0 3px #f3b93c, 0 0 0 5px #5a3a06, 0 0 22px 7px rgba(255, 205, 92, 0.75); pointer-events: none; animation: spotlight 0.9s ease-in-out infinite alternate; }
+    .spotlight span { position: absolute; left: 0; bottom: calc(100% + 12px); padding: 6px 12px; border-radius: 6px; background: var(--card); color: var(--ink); box-shadow: var(--sheet-shadow); font-size: 17px; font-weight: 600; white-space: nowrap; }
+    .spotlight.under span { bottom: auto; top: calc(100% + 12px); }
+    @keyframes spotlight { to { box-shadow: 0 0 0 3px #ffd56b, 0 0 0 5px #5a3a06, 0 0 30px 12px rgba(255, 205, 92, 0.9); } }
+    @media (prefers-reduced-motion: reduce) { .spotlight { animation: none; } }
     /* The key beside a function's name (HotKeys) */
     .key-cap { display: inline-block; margin-left: 7px; padding: 0 5px; border: 1px solid var(--edge-dark); border-radius: 4px; background: none; color: var(--ink-2); font-size: 15px; font-weight: 500; line-height: 17px; white-space: nowrap; text-shadow: none; vertical-align: 1px; pointer-events: none; }
     .leather .key-cap { margin-left: 0; border-color: rgba(217, 171, 88, 0.42); background: rgba(0, 0, 0, 0.28); color: #cdc19f; }
@@ -834,6 +864,9 @@
       }
       .rightbar { height: var(--sheet-h, 48vh); max-height: calc(100dvh - var(--topbar-h) - var(--dock-h) - 8px); transition: transform 0.2s ease, height 0.2s ease; }
       .rightbar::before { display: none; }
+      .rightbar[data-page="help"]:not(.dragging) { height: max(var(--sheet-h, 48vh), 74vh); }
+      .app-shell.player-mode.player-help { grid-template-columns: minmax(0, 1fr); }
+      .app-shell.player-mode.player-help .rightbar { transform: none; pointer-events: auto; }
       .rightbar.dragging { transition: none; }
       .app-shell.inspector-collapsed .rightbar { transform: translateY(calc(100% + 120px)); pointer-events: none; box-shadow: none; }
       .viewport > .dicechat, .more-tools, .scenebar { height: auto; max-height: calc(100dvh - var(--topbar-h) - var(--dock-h) - 8px); padding: 12px 16px 16px; }
@@ -925,6 +958,7 @@
     <symbol id="i-copy" viewBox="0 0 24 24"><path d="M8 8h12v12H8zM16 8V4H4v12h4"/></symbol>
     <symbol id="i-folder" viewBox="0 0 24 24"><path d="M3 6h6l2 3h10v10H3z"/></symbol>
     <symbol id="i-again" viewBox="0 0 24 24"><path d="M19 5v5h-5M19 10a8 8 0 1 0 1 5"/></symbol>
+    <symbol id="i-search" viewBox="0 0 24 24"><circle cx="10.500" cy="10.500" r="6.500"/><path d="M15.500 15.500L21 21"/></symbol>
     <symbol id="i-x" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></symbol>
     <symbol id="i-hand" viewBox="0 0 24 24"><path d="M12 3v18M3 12h18M9 6l3-3 3 3M9 18l3 3 3-3M6 9l-3 3 3 3M18 9l3 3-3 3"/></symbol>
     <symbol id="i-full" viewBox="0 0 24 24"><path d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5"/></symbol>
@@ -1147,7 +1181,8 @@
           <button type="button" class="more-item player-only" id="btn-fullscreen"><svg class="ic" aria-hidden="true"><use href="#i-full"/></svg><span><strong>Full Screen</strong><small>For a TV or a big monitor</small></span></button>
           <button type="button" class="more-item player-only phone-only room-only" data-go="name"><svg class="ic" aria-hidden="true"><use href="#i-me"/></svg><span><strong>Choose a Name</strong><small>What the table calls you</small></span></button>
           <button type="button" class="more-item" id="btn-shortcuts-help"><svg class="ic" aria-hidden="true"><use href="#i-help"/></svg><span><strong>Keyboard Keys</strong><small>For people who like them</small></span></button>
-          <button type="button" class="more-item dm-only phone-only" data-go="help"><svg class="ic" aria-hidden="true"><use href="#i-help"/></svg><span><strong>Help</strong><small>First steps and tips</small></span></button>
+          <button type="button" class="more-item dm-only phone-only" data-go="help"><svg class="ic" aria-hidden="true"><use href="#i-help"/></svg><span><strong>Help</strong><small>Find out how to do something</small></span></button>
+          <button type="button" class="more-item player-only" data-go="help"><svg class="ic" aria-hidden="true"><use href="#i-help"/></svg><span><strong>Help</strong><small>Find out how to do something</small></span></button>
             <a class="more-item dm-only" id="link-guildbinder" href="https://guildbinder.github.io/" target="_blank" rel="noopener"><svg class="ic" aria-hidden="true"><use href="#i-out"/></svg><span><strong>Back to Guildbinder</strong><small>Opens in a new tab</small></span></a>
           </div>
         </div>
@@ -1322,20 +1357,16 @@
         </div>
       </div>
       <div class="static-page" data-static="help" hidden>
-        <div class="card plain">
-          <button type="button" class="btn btn-primary" id="btn-show-steps">Show Me the First Steps</button>
+        <div class="help-find">
+          <svg class="ic" aria-hidden="true"><use href="#i-search"/></svg>
+          <input type="text" class="text-input" id="help-search" maxlength="80" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="search" placeholder="What do you want to do?" aria-label="What do you want to do?" />
+          <button type="button" id="btn-help-clear" title="Clear" aria-label="Clear" hidden><svg class="ic ic-s" aria-hidden="true"><use href="#i-x"/></svg></button>
+        </div>
+        <p class="only-heard" id="help-status" role="status"></p>
+        <div id="help-list"></div>
+        <div class="help-more" id="help-more">
+          <button type="button" class="btn btn-primary dm-only" id="btn-show-steps">Show Me the First Steps</button>
           <button type="button" class="btn" data-go="keys">Keyboard Keys</button>
-          <button type="button" class="btn" data-go="save">Save or Open</button>
-        </div>
-        <div class="card plain controls-hint" id="controls-hint" style="flex-direction:row">
-          <span>Drag a hero or monster to move it. Drag an empty spot with the right button, or hold <kbd>Space</kbd>, to slide the map. Hold <kbd>Ctrl</kbd> and click to point at something. While you drag someone, <kbd>Space</kbd> or a right click turns a corner. <kbd>Esc</kbd> cancels. To put tokens and walls anywhere, turn off Snap to Squares in More Tools (<kbd>X</kbd>).</span>
-          <button type="button" class="controls-hint-close" id="btn-dismiss-controls-hint" title="Hide these tips" aria-label="Hide these tips">×</button>
-        </div>
-        <div class="card plain">
-          <h3>This Page</h3>
-          <p class="phase-note">Tap a title to open or close it. Drag a title to move it up or down. The tab on the page's edge hides the page.</p>
-          <button type="button" class="btn" id="btn-inspector-toggle-all">Open or Close Every Part</button>
-          <button type="button" class="btn" id="btn-inspector-reset-layout">Put the Parts Back in Order</button>
         </div>
       </div>
       <div class="page-foot" id="page-foot"></div>
@@ -24679,6 +24710,11 @@
           this.mouse.addEventListener?.("change", () => this.draw());
           this.draw();
         },
+        // The same keycap for a function that is only named, as in Help
+        capHtml(id) {
+          const k = this.LIST[id];
+          return k && this.mouse.matches && (!k.when || k.when()) ? `<kbd class="key-cap" aria-hidden="true">${k.key}</kbd>` : "";
+        },
         draw() {
           for (const { key, aria, at, when, bare } of Object.values(this.LIST)) {   // bare: the button's picture is the key already
             const works = !when || when();
@@ -24695,6 +24731,306 @@
               host.append(k);
             }
           }
+        }
+      };
+
+      /* =====================================================================
+         SPOTLIGHT: a gold ring around something on the screen for a moment, with a line of text if wanted. It follows
+         the thing while pages slide, and lets every press through.
+         ===================================================================== */
+      const Spotlight = {
+        el: null,
+        _raf: 0,
+        visible(el) { return Boolean(el) && el.getClientRects().length > 0 && getComputedStyle(el).visibility !== "hidden"; },
+        show(target, { text = "", ms = 3000 } = {}) {
+          this.hide();
+          if (!this.visible(target)) return false;
+          // Into the middle of whatever scrolls around it; the page itself never scrolls
+          const center = () => { for (let box = target.parentElement; box && box !== document.body; box = box.parentElement) {
+            if (box.scrollHeight <= box.clientHeight + 1 || !/auto|scroll/.test(getComputedStyle(box).overflowY)) continue;
+            const t = target.getBoundingClientRect(), b = box.getBoundingClientRect();
+            box.scrollTop += t.top + t.height / 2 - (b.top + b.height / 2);
+          } };
+          center();
+          const ring = this.el = document.createElement("div");
+          ring.className = "spotlight";
+          ring.setAttribute("aria-hidden", "true");
+          if (text) { const s = document.createElement("span"); s.textContent = text; ring.append(s); }
+          document.body.append(ring);
+          const from = performance.now(), until = from + ms;
+          const follow = () => {
+            if (this.el !== ring) return;
+            if (performance.now() > until || !target.isConnected) { this.hide(); return; }
+            if (performance.now() - from < 350) center();   // a phone's sheet may still be changing its height
+            const r = target.getBoundingClientRect(), pad = 5;
+            const l = Math.max(2, r.left - pad), t = Math.max(2, r.top - pad);
+            Object.assign(ring.style, { left: `${l}px`, top: `${t}px`, width: `${Math.min(innerWidth - 2, r.right + pad) - l}px`, height: `${Math.min(innerHeight - 2, r.bottom + pad) - t}px` });
+            ring.classList.toggle("under", r.top < 90);
+            this._raf = requestAnimationFrame(follow);
+          };
+          follow();
+          return true;
+        },
+        hide() { cancelAnimationFrame(this._raf); this.el?.remove(); this.el = null; }
+      };
+
+      /* =====================================================================
+         HELP: one table of topics, for the DM and for Players, and a search over it. `text` holds **control names** as
+         they are on the screen after Show Me; `more` has words people might type; `key` is a function in HotKeys;
+         `show` gives [place, selectors in order of preference]: it only opens and points, and changes nothing.
+         ===================================================================== */
+      const Help = {
+        query: "",
+        openId: "",
+        picked() { return State.viewMode === "dm" && SelectionManager.count("tokens") === 1 ? TokenManager.getSelected() : null; },
+        hosting() { return OnlineRoom.role === "host" && OnlineRoom.status === "hosting"; },
+        // On the page of someone picked; without one, on the list to pick from
+        someone(words, sel, more = "") {
+          const none = `Tap a hero or monster first, on the map or in the list. ${more || "Then you find it on their page."}`;
+          return { text: () => (this.picked() ? words(this.picked()) : none), show: () => (this.picked() ? ["token", sel] : ["home", ".token-row", "[data-foot='add']"]) };
+        },
+        bar: (desk, go) => () => (UI.isPhone() ? ["more", `[data-go="${go}"]`] : ["here", desk, "#btn-dock-fold"]),
+        more: (go) => () => ["more", `[data-go="${go}"]`],
+        _topics: null,
+        topics() {
+          const ph = () => UI.isPhone();
+          this._topics ||= {
+            dm: [
+              { id: "invite", often: 1, title: "Invite my Players", more: "join room code link online phone friends share host send remote",
+                text: () => (this.hosting() ? "Your room is open. Copy the link or the code under **Invite Players** and send it to them. They need nothing else." : "Under **Invite Players**, press **Open the Room**. Then send your Players the link: it opens on their phone or computer."),
+                show: () => ["invite", "#btn-copy-link", "#btn-copy-code", "#btn-start-host"] },
+              { id: "hide-map", often: 1, title: "Hide the map until Players get there", more: "fog war hidden cover reveal explore black secret vision sight unseen",
+                text: "On **Light and Fog**, tick **Players only see what their heroes can see**. The rest stays black for Players until a hero sees it. Walls and shut doors block their sight.", show: () => ["light", "#chk-los-enabled"] },
+              { id: "add", often: 1, title: "Add a hero or monster", more: "token character creature npc enemy pc player new place put portrait bestiary goblin",
+                text: () => `Press **New Hero** or **New Monster**${TokenManager.bestiaryOpen ? "" : `, or choose one with **Pick from ${Bestiary5e.BESTIARY.length} Monsters**`}. It lands in the middle of what you see.`, show: () => ["add", "#btn-add-player"] },
+              { id: "fight", often: 1, title: "Run a fight", more: "initiative combat turn order round battle encounter start next roll end stop",
+                text: () => (InitiativeTracker.entries.length ? "Everyone is in the **Turn Order**. **Next Turn** moves on, and **End the Fight** clears the order." : `Press **${ph() ? "Fight" : "Start a Fight"}**, tap who joins, then press **Roll for Initiative**. The order then shows over the map.`),
+                show: () => ["fight", InitiativeTracker.entries.length ? "#btn-init-next" : "#btn-init-roll-sel"] },
+              { id: "dark", often: 1, title: "Make a room dark, with torches", more: "light night lamp fire candle dim bright brightness lantern darkness",
+                text: "On **Light and Fog**, press **Dark**. Then **Place a Light** puts a torch where you tap. A hero can carry a torch too.", show: () => ["light", "#btn-light-dark"] },
+              { id: "save", often: 1, title: "Save the table for next time", more: "export download file backup campaign session store keep load open import restore",
+                text: "**Save the Whole Table** puts all your maps in one file on this device. Bring it back with **Open a Saved Table**.", show: () => ["save", "#btn-menu-save-campaign"] },
+              { id: "snap", title: "Snap to Squares", key: "snap", more: "magnet align grid free placement snapping anywhere",
+                text: "**Snap to Squares** makes tokens and walls follow the squares. Turn it off to put them anywhere.", show: () => ["more", "#btn-toggle-snap"] },
+              { id: "grid", title: "Line Up the Grid", key: "align", more: "align size match squares scale calibrate cell hex offset",
+                text: "For a map with squares of its own. Press **Line It Up on the Map**, choose how many squares, and drag a box over that many on the map.", show: () => ["grid", "#btn-start-align"] },
+              { id: "codm", title: "Make a Player a Co-DM", more: "cohost co-host helper assistant second dm help run gm",
+                text: () => (this.hosting() && OnlineRoom.connections.some(c => c.open && c.__num && !CoDm.grantFor(c)) ? "Under **In the room**, press **Make Co-DM** beside their name. They can then damage, heal and move in a fight, but still see only what Players see." : "They have to be in your room first: open it under **Invite Players** and send them the link. Their name then shows there, with a button to make them a Co-DM."),
+                show: () => ["invite", "[data-codm-make]", "#codm-panel", "#btn-start-host"] },
+              { id: "preview", title: "See What Players See", more: "view preview check player screen eyes test switch",
+                text: "**See What Players See** shows your map through their eyes. A button then takes you back to your own view.", show: this.bar("#btn-view-player", "preview") },
+              { id: "tv", title: "Show the map on a TV", more: "television monitor screen second window display projector cast popout beamer",
+                text: "In **More Tools**, **Show on a TV** opens a second window with only what Players see. Drag it to the TV.", show: () => ["more", "#btn-popout-player"] },
+              { id: "bring", title: "Move the Players' view to mine", more: "camera focus look scroll sync center bring",
+                text: "**Bring Players Here** shows them the part of the map you're looking at. It works once a TV or a Player is connected.", show: () => ["more", "#btn-push-cam"] },
+              { id: "wall", title: "Draw walls", key: "wall", more: "block sight line build unseen invisible barrier",
+                text: "On **Walls and Doors**, pick **Wall**. Tap where it starts, then where it ends. An **Unseen Wall** stops steps, but not sight.", show: () => ["walls", '[data-draw-tool="draw-wall"]'] },
+              { id: "door", title: "Open, close or lock a door", key: "door", more: "unlock key shut gate",
+                text: () => { const d = State.obstacles.find(o => o.type === "door"); return d ? `Under **Doors on This Map**, press **${d.open ? "Close" : "Open"}**. The lock beside it keeps Players from opening it; you still can.` : "Add one first: pick **Door**, then tap both sides of the doorway. You can then open and lock it on this page."; },
+                show: () => ["walls", State.obstacles.some(o => o.type === "door") ? "[data-quick-open]" : '[data-draw-tool="draw-door"]'] },
+              { id: "secret", title: "Make a secret door", key: "secret", more: "hidden hide passage concealed",
+                text: "Pick **Secret Door**, then tap both sides of it. Players see a wall there until you open it.", show: () => ["walls", '[data-draw-tool="draw-secret-door"]'] },
+              { id: "window", title: "Put in a window", key: "window", more: "shutter glass see through curtain",
+                text: "Everyone sees through a **Window**, but nobody walks through. A **Shuttered Window** blocks sight until it's open.", show: () => ["walls", '[data-draw-tool="draw-window"]'] },
+              { id: "light-token", title: "Give a hero a torch or darkvision", more: "light vision see dark lantern candle carry sight", ...this.someone(() => "Under **Light and Sight**, choose what they carry and how far they see in the dark.", "#tok-light-preset") },
+              { id: "fog-hand", title: "Show or hide parts of the map myself", more: "fog reveal brush manual cover paint erase polygon explored",
+                text: "Under **Show or Hide Parts Yourself**, press **Show** or **Hide**, then drag over the map. What you hide stays hidden even if a hero stands there.", show: () => ["light", "#btn-fog-reveal"] },
+              { id: "damage", title: "Damage or heal someone", more: "hp health hit points hurt wound cure kill life", ...this.someone(() => "Type how much, then press **Damage** or **Heal**.", "#btn-tok-dmg", "Damage and healing are then on their page.") },
+              { id: "condition", title: "Give someone a condition", more: "status effect prone poisoned stunned grappled blinded blessed dead concentration mark", ...this.someone(() => "Tap what's happening to them, like **Prone**. Tap it again to take it away.", ".status-chip", "The conditions are then on their page.") },
+              { id: "temp", title: "Give temporary hit points", more: "temp hp health thp extra shield", when: () => CharForge.enabled,
+                text: () => (document.getElementById("btn-tok-cf-temp") && this.picked() ? "Type an amount and press **Give temp HP**. They don't add up: the higher amount counts." : "Only heroes from Herobinder have them. Bring one in under **Invite Players**, then tap them on the map."),
+                show: () => (document.getElementById("btn-tok-cf-temp") && this.picked() ? ["token", "#btn-tok-cf-temp"] : ["invite", "#cf-search", "#cf-create-table"]) },
+              { id: "hide-token", title: "Hide a monster from Players", more: "invisible secret ambush hidden reveal unhide show token", ...this.someone(t => (t.hidden ? "Players can't see this one now. **Show to Players** changes that." : "Press **Hide from Players**. You still see it; they don't, until you show it again."), "#btn-tok-toggle-hidden", "The button is then at the bottom of their page.") },
+              { id: "copy", title: "Copy or delete someone", more: "duplicate remove paste clone trash token monster", ...this.someone(() => "Under **Copy or Delete**, press **Copy**, **Duplicate** or **Delete**. You can undo a delete.", "#btn-tok-dup") },
+              { id: "move", title: "Move people and slide the map", key: "move", more: "drag pan scroll zoom corner waypoint token mouse finger",
+                text: () => (ph() ? "With **Move**, drag a hero or monster. Drag an empty spot to slide the map, and pinch to zoom." : "With **Move**, drag a hero or monster; Space or a right click turns a corner on the way, Esc cancels. Drag with the right button, or hold Space, to slide the map."), show: () => ["here", '[data-rail="move"]'] },
+              { id: "several", title: "Pick several at once", more: "group select multiple box many party shift marquee",
+                text: () => (ph() ? "With **Move**, double-tap an empty spot and drag a box around them. Drag one of them to move them all." : "With **Move**, drag a box around them, or hold Shift and click each one. Drag one of them to move them all."), show: () => ["here", '[data-rail="move"]'] },
+              { id: "note", title: "Write a note on the map", key: "notes", more: "label text sign name annotation link",
+                text: "Choose **Notes** in **More Tools**, then tap the map. A note can be for everyone, or only for you.", show: this.more("notes") },
+              { id: "shapes", title: "Spell Shapes", key: "shapes", more: "aoe area effect fireball cone template radius circle line cube burning hands",
+                text: "Choose **Spell Shapes**, then drag on the map to place a circle, cone, line or cube. Everyone sees it.", show: this.more("shapes") },
+              { id: "ground", title: "Fire, Ice and Webs", key: "ground", more: "difficult terrain hazard acid grease effect magical darkness burning slow",
+                text: "Choose **Fire, Ice and Webs**, pick one, then tap where it goes. Magical darkness is there too.", show: this.more("ground") },
+              { id: "furniture", title: "Add furniture", more: "prop object table tree crate cart barrel chair decoration picture",
+                text: "On **Furniture and Carts**, pick something, then drag it into place. **Use Your Own Picture** adds yours.", show: () => ["furniture", "[data-spawn-builtin-prop]"] },
+              { id: "measure", title: "Measure how far it is", key: "measure", more: "distance ruler feet range length speed",
+                text: "With **Measure**, drag from one place to another. It counts in feet.", show: this.bar('[data-rail="measure"]', "measure") },
+              { id: "point", title: "Point at Something", key: "point", more: "ping flash show attention look mark",
+                text: () => `Choose **Point at Something**, then tap the map: everyone sees a flash there.${ph() ? "" : " Or just hold Ctrl and click."}`, show: this.more("point") },
+              { id: "draw", title: "Draw on the map", key: "draw", more: "pen marker sketch line color freehand erase",
+                text: "**Draw and Mark** draws on the map with your finger or mouse. Everyone sees it.", show: this.bar('[data-rail="draw"]', "draw") },
+              { id: "undo", title: "Undo the last change", key: "undo", more: "back mistake revert oops restore deleted",
+                text: "**Undo** takes back the last change, like a deleted monster or a wall.", show: this.bar("#btn-undo", "undo") },
+              { id: "maps", title: "Keep several maps ready", more: "scene multiple second another new switch prepare prep tab rename",
+                text: "**Your Maps** holds them all, and **New Map** adds one. Players don't see it until you show it to them.", show: () => ["maps", "#btn-new-scene"] },
+              { id: "show-map", title: "Show Players another map", more: "scene switch send live change next",
+                text: () => (SceneManager.isViewingLiveScene() ? "Players see the map you have open. Open or add another under **Your Maps**; a button over it then shows it to them." : "Press **Show Players** over the map. Until then they see the map from before."),
+                show: () => (SceneManager.isViewingLiveScene() ? ["maps", "#btn-new-scene"] : ["here", "#btn-send-scene-live"]) },
+              { id: "own-map", title: "Use my own map", more: "upload image picture jpg png battlemap background load change url file",
+                text: "On **Change the Map**, press **Choose a File**, or paste a link and press **Open**.", show: () => ["map", "#btn-upload-map"] },
+              { id: "video-map", title: "Use a moving map (.mp4)", more: "video animated animation webm movie",
+                text: "**Choose a File** takes .mp4 and .webm videos as well as pictures. It keeps moving on the TV too.", show: () => ["map", "#btn-upload-map"] },
+              { id: "foundry", title: "Open a map from Foundry or Dungeondraft", more: "import vtt uvtt dd2vtt module dungeon alchemist json zip",
+                text: "**Choose a File** opens Foundry scenes and modules, .dd2vtt and .uvtt files. Their walls and lights come along.", show: () => ["map", "#btn-upload-map"] },
+              { id: "carry-on", title: "Carry On from Last Time", more: "autosave restore lost recover refresh reload crash yesterday continue resume automatic",
+                text: "The table saves itself in this browser and asks at the next start if you want to carry on. It keeps only the latest table, and only in this browser: for anything else use **Save the Whole Table**.", show: () => ["save", "#btn-menu-save-campaign"] },
+              { id: "room-lost", title: "My room lost its connection", more: "disconnect offline reconnect internet network drop wifi broken players gone",
+                text: () => (this.hosting() ? "Keep this page open: it tries again by itself. Players already here stay. If a map looks wrong for them, press **Send Everything Again**." : "Your room isn't open now. Under **Invite Players**, press **Open the Room**. With the same code, your Players come back to it by themselves."),
+                show: () => ["invite", "#btn-modal-resync", "#btn-start-host"] },
+              { id: "herobinder", title: "Bring in heroes from Herobinder", more: "character sheet import link player invite sync", when: () => CharForge.enabled,
+                text: () => (CharForge.key && !CharForge.dead ? "Under **Invite from Herobinder**, search for a hero, tick them and send the invite. Damage at the table then goes to their sheet." : "Under **Invite from Herobinder**, make a table first. Then you can search for heroes and invite them."), show: () => ["invite", "#cf-search", "#cf-create-table"] },
+              { id: "dice", title: "Roll dice", more: "d20 die throw secret advantage attack",
+                text: "Under **Dice and Chat**, pick a die, then press the blue button. **Only I can see this roll** keeps it from Players.", show: () => ["dice", "#btn-dice-go"] },
+              { id: "chat", title: "Write to the table", key: "chat", more: "chat message talk say whisper log",
+                text: "Type under **Dice and Chat** and press **Send**. **Only for me** keeps a line to yourself.", show: () => ["chat", "#inp-table-chat"] },
+              { id: "sample", title: "Try the Sunken Keep", more: "sample demo example test learn practice",
+                text: "**Play the Sunken Keep** opens a ready map with heroes, monsters and a door to try things on. It takes the place of the map you have open.", show: () => ["save", "#btn-sample-map"] },
+              { id: "keys", title: "Keyboard Keys", key: "keys", more: "shortcut hotkey button key", text: "**Keyboard Keys** lists every key that does something.", show: () => ["more", "#btn-shortcuts-help"] },
+              { id: "parts", title: "Open or Close Every Part", more: "fold collapse expand panel page section", text: "Tap a title on a page to open or close that part, or do them all at once here.", act: ["btn-inspector-toggle-all", "Open or Close Every Part", () => UI.toggleAllInspectorCards()] },
+              { id: "order", title: "Put the Parts Back in Order", more: "reset layout panel page section arrange sort", text: "You can drag a title on a page to move that part. This puts them all back.", act: ["btn-inspector-reset-layout", "Put the Parts Back in Order", () => UI.resetInspectorCardLayout()] }
+            ],
+            player: [
+              { id: "move", often: 1, title: "Move my hero", key: "move", more: "drag walk token step go finger mouse", text: "With **Move**, drag your hero. Walls and shut doors stop you.", show: () => ["here", '[data-rail="move"]'] },
+              { id: "corner", often: 1, title: "Turn a corner", key: "route", more: "route path waypoint around plan walk bend",
+                text: () => `${ph() ? "" : "Press Space while you drag. "}Or choose **Plan a Route**, tap your hero, then the squares to walk through.`, show: () => ["more", '[data-go="route"]'] },
+              { id: "door", often: 1, title: "Open a door", more: "close window shut lock locked key", text: "With **Move**, tap the ring on the door. Tap again to close it. If it's locked, ask your DM.", show: () => ["here", '[data-rail="move"]'] },
+              { id: "dice", often: 1, title: "Roll dice", more: "d20 die throw advantage attack", text: "Under **Dice and Chat**, pick a die, then press the blue button. The whole table sees it.", show: () => ["dice", "#btn-dice-go"] },
+              { id: "turn", often: 1, title: "See whose turn it is", more: "initiative order fight combat round next", text: () => (InitiativeTracker.entries.length ? "The line over the map says whose turn it is. Tap it to see the order." : "Once a fight starts, a line over the map says whose turn it is."), show: () => (Spotlight.visible(document.getElementById("turn-banner")) ? ["here", "#turn-banner"] : null) },
+              { id: "whole", often: 1, title: "See the whole map", key: "fit", more: "zoom fit out view lost center", text: "**Fit Map** shows all of it.", show: this.bar("#btn-fit-map", "fit") },
+              { id: "chat", title: "Write to the table", key: "chat", more: "chat message talk say dm", text: "Type under **Dice and Chat** and press **Send**.", show: () => ["chat", "#inp-table-chat"] },
+              { id: "measure", title: "Measure how far it is", key: "measure", more: "distance ruler feet range length", text: "With **Measure**, drag from one place to another. It counts in feet.", show: this.bar('[data-rail="measure"]', "measure") },
+              { id: "snap", title: "Snap to Squares", key: "snap", more: "magnet grid align free anywhere", text: "**Snap to Squares** makes your hero land in a square. It changes only your own page.", show: () => ["more", "#btn-toggle-snap"] },
+              { id: "point", title: "Point at something", key: "point", more: "ping flash show look attention", text: "With **Point**, tap the map: everyone sees a flash there.", show: () => ["here", '[data-rail="ping"]'] },
+              { id: "name", title: "Choose a name", more: "rename call who join guest nickname hero", when: () => OnlineRoom.role === "client" && RoomPlayers.me.guest, text: "**Choose a Name** tells the table who you are and gives you a hero.", show: () => (ph() ? ["more", '[data-go="name"]'] : ["here", "#btn-rp-name"]) },
+              { id: "back", title: "Come back after losing the connection", more: "disconnect reconnect offline reload refresh internet wifi drop lost rejoin", when: () => OnlineRoom.role === "client", text: "Keep this page open: it tries again by itself. If you closed it, open the same link on this device and you have your hero back." }
+            ]
+          };
+          return this._topics[State.viewMode === "dm" ? "dm" : "player"].filter(t => !t.when || t.when());
+        },
+        textOf(t) { return typeof t.text === "function" ? t.text() : t.text; },
+
+        /* ---------- Search ---------- */
+        SMALL: new Set("how do does did i to a an the my me is are can of on in it and or for with what where when why be we you your please want need get there this that should".split(" ")),
+        words(s) { return String(s).toLowerCase().normalize("NFD").replace(/[\u0300-\u036f'’]/g, "").replace(/\bco[- ]?(dm|host)s?\b/g, "co$1").split(/[^a-z0-9]+/).filter(Boolean).map(w => (w.length > 3 && /[^s]s$/.test(w) ? (/ies$/.test(w) ? w.slice(0, -3) + "y" : w.slice(0, -1)) : w)); },
+        // One wrong, missing, extra or swapped letter, against the start of a longer word
+        near(typed, word) {
+          if (typed.length < 5) return false;
+          const one = (a, b) => {
+            let i = 0;
+            while (i < a.length && a[i] === b[i]) i++;
+            const x = a.slice(i), y = b.slice(i);
+            return x === y || x.slice(1) === y.slice(1) || x.slice(1) === y || x === y.slice(1) || (x[0] === y[1] && x[1] === y[0] && x.slice(2) === y.slice(2));
+          };
+          return [-1, 0, 1].some(d => word.length >= typed.length + d && one(typed, word.slice(0, typed.length + d)));
+        },
+        search(q) {
+          const all = this.words(q), typed = all.filter(w => !this.SMALL.has(w)), want = typed.length ? typed : all;
+          if (!want.length) return [];
+          const pool = this.topics().map((t, i) => ({ t, i, title: this.words(t.title), more: this.words(t.more || ""), text: this.words(this.textOf(t)) }));
+          const run = (hit) => pool.map(p => {
+            let score = 0;
+            for (const w of want) {
+              const s = p.title.some(x => hit(w, x)) ? (p.title.includes(w) ? 12 : 10) : p.more.some(x => hit(w, x)) ? (p.more.includes(w) ? 5 : 4) : p.text.some(x => hit(w, x)) ? 1 : 0;
+              if (!s) return null;
+              score += s;
+            }
+            return { ...p, score };
+          }).filter(Boolean).sort((a, b) => b.score - a.score || a.i - b.i).map(p => p.t);
+          const plain = run((w, x) => x.startsWith(w));
+          return plain.length ? plain : run((w, x) => x.startsWith(w) || this.near(w, x));
+        },
+
+        /* ---------- The page ---------- */
+        el: (id) => document.getElementById(id),
+        answerHtml(t) {
+          const say = escapeHtml(this.textOf(t)).replace(/\*\*(.+?)\*\*/g, "<b>$1</b>");
+          return `<p>${say}</p>${t.act ? `<button type="button" class="btn" id="${t.act[0]}" data-help-act="${t.id}">${t.act[1]}</button>` : ""}${t.show && t.show() ? `<button type="button" class="link-btn" data-help-show="${t.id}" aria-label="Show Me: ${escapeHtml(t.title)}">Show Me</button>` : ""}`;
+        },
+        render() {
+          const list = this.el("help-list");
+          if (!list) return;
+          const q = this.query.trim(), topics = this.topics(), found = q ? this.search(q).slice(0, 8) : [];
+          const often = `<h3>Often Asked</h3><div class="slip">${topics.filter(t => t.often).map(t => `
+            <div class="help-row ${this.openId === t.id ? "open" : ""}"><button type="button" class="help-ask" data-help-open="${t.id}" aria-expanded="${this.openId === t.id}"><span>${escapeHtml(t.title)}</span>${ic("chev", "ic-s")}</button>${this.openId === t.id ? `<div class="help-say">${this.answerHtml(t)}</div>` : ""}</div>`).join("")}</div>`;
+          list.innerHTML = !q ? often
+            : found.length ? `<div class="slip">${found.map(t => `<div class="help-row"><div class="help-say"><h3>${escapeHtml(t.title)}${HotKeys.capHtml(t.key)}</h3>${this.answerHtml(t)}</div></div>`).join("")}</div>`
+            : `<p class="help-none">Nothing found for “${escapeHtml(q)}”. Try another word.</p>${often}`;
+          this.el("btn-help-clear").hidden = !this.query;
+          this.el("help-more").hidden = Boolean(q);
+          clearTimeout(this._say);
+          this._say = setTimeout(() => { this.el("help-status").textContent = !q ? "" : found.length ? `${found.length} answer${found.length === 1 ? "" : "s"} found` : "Nothing found"; }, 500);
+        },
+        setQuery(q) { this.query = String(q).slice(0, 80); this.openId = ""; this.render(); },
+        opened() {
+          this.render();
+          if (!UI.isPhone() && !matchMedia("(pointer: coarse)").matches) this.el("help-search").focus({ preventScroll: true });
+        },
+        // Players have no page of their own: Help slides in where the DM's page is
+        openForPlayer() {
+          UI.setInspectorCollapsed(false);
+          const bar = this.el("rightbar");
+          bar.dataset.page = "help";
+          document.querySelectorAll(".static-page").forEach((el) => { el.hidden = el.dataset.static !== "help"; });
+          this.el("inspector-body").hidden = this.el("page-frame").hidden = this.el("page-desc").hidden = this.el("btn-hide-steps").hidden = true;
+          this.el("inspector-title").textContent = "Help";
+          UI.renderPageFoot("help", null);
+          this.el("app-shell").classList.add("player-help");
+          setTimeout(() => Viewport.resize(), 60);
+          this.opened();
+        },
+        closeForPlayer() {
+          const shell = this.el("app-shell");
+          if (!shell.classList.contains("player-help")) return;
+          shell.classList.remove("player-help");
+          setTimeout(() => Viewport.resize(), 60);
+        },
+
+        /* ---------- Show Me ---------- */
+        go(place) {
+          const dm = State.viewMode === "dm";
+          if (place !== "invite") OnlineRoom.closeModal();
+          if (UI.isPhone() || !dm) { if (dm) UI.setInspectorCollapsed(true); else if (UI.isPhone()) this.closeForPlayer(); }
+          if (["here", "more", "maps", "invite", "fight"].includes(place)) { UI.toggleMore(place === "more"); UI.toggleMaps(place === "maps"); }
+          if (place === "invite") OnlineRoom.openModal("host");
+          else if (place === "fight") InitiativeTracker.toggle(true);
+          else if (place === "dice" || place === "chat") { UI.toggleMore(false); UI._dcFocus = place; UI.setDiceChat(true); UI.showDiceChatPart(); UI.syncRail(); }
+          else if (place === "token") { UI.section = ""; if (State.activeLayer !== "tokens") UI.setLayer("tokens"); UI.renderInspector(); UI.setInspectorCollapsed(false); }
+          else if (!["here", "more", "maps"].includes(place)) { UI.go(place); if (State.activeTool !== "select") UI.setTool("select"); }   // never with a drawing tool in hand
+        },
+        showMe(id) {
+          const t = this.topics().find(x => x.id === id), way = t && t.show && t.show();
+          if (!way) return null;
+          const [place, ...sels] = way;
+          this.go(place);
+          let el = null;
+          for (const sel of sels) {
+            for (const e of document.querySelectorAll(sel)) {
+              const card = e.closest(".card.collapsed");
+              if (card) { card.classList.remove("collapsed"); card.querySelector("[data-collapse-card]")?.setAttribute("aria-expanded", "true"); }   // only for now: how the parts are kept folded stays
+              if (Spotlight.visible(e)) { el = e; break; }
+            }
+            if (el) break;
+          }
+          if (!el) return null;
+          const target = el.matches("input[type=checkbox]") ? el.closest("label") || el : el;
+          if (!el.matches("input:not([type=checkbox]), textarea, select")) el.focus({ preventScroll: true });
+          Spotlight.show(target);
+          return target;
+        },
+        bind() {
+          const input = this.el("help-search"), page = document.querySelector('[data-static="help"]');
+          input.addEventListener("input", () => this.setQuery(input.value));
+          input.addEventListener("keydown", (e) => { if (e.key === "Escape" && input.value) { e.stopPropagation(); input.value = ""; this.setQuery(""); } });
+          this.el("btn-help-clear").addEventListener("click", () => { input.value = ""; this.setQuery(""); input.focus(); });
+          page.addEventListener("click", (e) => {
+            const b = e.target.closest("button");
+            if (!b) return;
+            const d = b.dataset;
+            if (d.helpOpen) { this.openId = this.openId === d.helpOpen ? "" : d.helpOpen; this.render(); page.querySelector(`[data-help-open="${d.helpOpen}"]`)?.focus({ preventScroll: true }); }
+            else if (d.helpShow) this.showMe(d.helpShow);
+            else if (d.helpAct) this.topics().find(t => t.id === d.helpAct)?.act[2]();
+          });
         }
       };
 
@@ -24751,7 +25087,7 @@
           point: ["Point at Something", "Tap the map. Everyone sees a flash there."],
           shapes: ["Spell Shapes", "Drag on the map to place one. Drag its middle to move it, its tip to aim."],
           draw: ["Draw and Mark", "Draw on the map with your finger or mouse. Everyone sees it."],
-          save: ["Save or Open", "The table also saves itself in this browser every two minutes."],
+          save: ["Save or Open", "The table also saves itself in this browser, a few seconds after a change."],
           help: ["Help", ""]
         },
         TOOL_PAGE: { ruler: "measure", "tap-path": "route", ping: "point", aoe: "shapes", draw: "draw", "align-grid": "grid", terrain: "ground", "place-effect": "ground", annotate: "notes", "place-note": "notes" },
@@ -24867,6 +25203,7 @@
         onFoot(what) {
           if (what === "add") this.go("add");
           else if (what === "undo") this.undoLast();
+          else if (what === "done" && State.viewMode === "player") Help.closeForPlayer();
           else if (what === "done") this.go("move");
           else if (what === "fight") this.addPickedToFight();
           else if (what === "hide") this.togglePickedHidden();
@@ -24937,7 +25274,11 @@
             case "pan": start("tokens", "home", "pan", { open: false }); break;
             case "map": start("map", "map", "select"); break;
             case "grid": start("map", "grid", "select"); break;   // its own button starts lining up
-            case "help": case "save": start("tokens", "home", "select"); this.section = where; this.renderPage(); break;
+            case "help": case "save":
+              if (!dm) { Help.openForPlayer(); break; }
+              start("tokens", "home", "select"); this.section = where; this.renderPage();
+              if (where === "help") Help.opened();
+              break;
             case "dice": this.toggleDiceChat("dice"); break;
             case "chat": this.toggleDiceChat("chat"); break;
             case "fight": InitiativeTracker.toggle(); break;
@@ -25329,6 +25670,7 @@
           const shell = document.getElementById("app-shell");
           if (!shell) return;
           const isCollapsed = Boolean(collapsed);
+          if (isCollapsed) Help.closeForPlayer();
           shell.classList.toggle("inspector-collapsed", isCollapsed);
           const btn = document.getElementById("btn-toggle-inspector");
           if (btn) {
@@ -25525,6 +25867,7 @@
           if (mode === "player" && State.viewMode === "dm" && InitiativeTracker.isOpen) InitiativeTracker.toggle(false);
           State.viewMode = mode === "player" ? "player" : "dm";
           const shell = document.getElementById("app-shell");
+          Help.closeForPlayer();
           shell.classList.toggle("player-mode", State.viewMode === "player");
           document.body.classList.toggle("player-mode", State.viewMode === "player");
 
@@ -26065,6 +26408,7 @@
           if (btn) btn.classList.toggle("btn-primary", this.tvCleanMode);
           setTimeout(() => Viewport.resize(), 60);
           if (this.tvCleanMode) {
+            Help.closeForPlayer();
             this.showToast("Press Esc to leave TV Mode");
           }
         },
@@ -29306,6 +29650,7 @@
           document.getElementById("btn-toggle-grid").addEventListener("click", () => this.toggleGridVisible());
           document.getElementById("btn-toggle-snap").addEventListener("click", () => this.toggleSnapEnabled());
           HotKeys.init();
+          Help.bind();
 
           // The table: the TV, the room, saving
           document.getElementById("btn-popout-player").addEventListener("click", () => { this.toggleMore(false); SyncManager.openPlayerWindow(); });
@@ -29330,17 +29675,6 @@
           // TV / Presentation Clean Mode bindings
           document.getElementById("btn-tv-clean-mode")?.addEventListener("click", () => { this.toggleMore(false); this.setTvCleanMode(!this.tvCleanMode); });
           document.getElementById("btn-exit-tv-mode")?.addEventListener("click", () => this.setTvCleanMode(false));
-
-          // Dismissible bottom shortcut hint bar
-          try {
-            if (localStorage.getItem("arcanetable_controls_hint_dismissed") === "1") {
-              document.getElementById("controls-hint")?.classList.add("dismissed");
-            }
-          } catch (_) {}
-          document.getElementById("btn-dismiss-controls-hint")?.addEventListener("click", () => {
-            document.getElementById("controls-hint")?.classList.add("dismissed");
-            try { localStorage.setItem("arcanetable_controls_hint_dismissed", "1"); } catch (_) {}
-          });
 
           // On-Canvas Quick Token Combat Bar actions
           document.querySelectorAll("[data-qbar-hp]").forEach((btn) => {
@@ -29473,8 +29807,6 @@
           // Draggable & resizable floating panels + resizable Inspector sidebar + card controls
           this.bindDraggableFloatPanels();
           this.bindInspectorResizer();
-          document.getElementById("btn-inspector-toggle-all")?.addEventListener("click", () => this.toggleAllInspectorCards());
-          document.getElementById("btn-inspector-reset-layout")?.addEventListener("click", () => this.resetInspectorCardLayout());
 
           // Phase 8: Multi-Scene Tab Bar controls
           document.getElementById("btn-send-scene-live").addEventListener("click", () => WaitingRoom.send());

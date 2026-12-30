@@ -182,9 +182,11 @@ const toastHook = () => { window.__toasts = []; const el = document.getElementBy
   const was = await T((c) => !!window.__T.UI.collapsedCards[c], card);   // some parts start folded now
   await pg.click(`[data-collapse-card="${card}"]`); await pg.waitForTimeout(100);
   const col = await T((c) => window.__T.UI.collapsedCards && window.__T.UI.collapsedCards[c], card);
-  await pg.click('#btn-inspector-toggle-all').catch(() => {}); await pg.waitForTimeout(100);
+  // Both are answers in Help now
+  const part = async (words, id) => { await T((q) => { window.__T.UI.go('help'); window.__T.Help.setQuery(q); }, words); await pg.click(id).catch(() => {}); await pg.waitForTimeout(100); };
+  await part('every part', '#btn-inspector-toggle-all');
   const allCol = await T(() => Object.values(window.__T.UI.collapsedCards || {}).filter(Boolean).length);
-  await pg.click('#btn-inspector-reset-layout').catch(() => {}); await pg.waitForTimeout(100);
+  await part('parts order', '#btn-inspector-reset-layout'); await T(() => { const T = window.__T; T.UI.go('home'); T.SelectionManager.setSelection('tokens', [T.State.tokens[0].id]); T.UI.renderInspector(); });
   const reset = await T((c) => ({ cardCollapsed: !!window.__T.UI.collapsedCards[c], visibleCollapsed: [...document.querySelectorAll('#inspector-body .card')].filter(x => x.classList.contains('collapsed')).length }), card);
   check('P7-28', 'Inspector', 'Collapse a card, Collapse/Expand all, Reset layout', !!col !== was && allCol >= 1 && reset.cardCollapsed === was, 'a tap folds or opens it; toggled; reset puts it back as it started', JSON.stringify({ card, col, allCol, reset }), { severity: 'Low', source: 'UI buttons' });
   const handles = await pg.$$eval('[data-card-drag], .card-drag-handle, [draggable="true"]', els => els.length);

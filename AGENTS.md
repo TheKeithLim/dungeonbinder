@@ -197,7 +197,7 @@ The keys below are the base names (DM-side, per browser):
 - `arcanetable_inspector_w`, `arcanetable_inspector_order_v1`, `arcanetable_inspector_collapsed_v1`
 - `arcanetable_token_clipboard_v1`
 - `arcanetable_monster_sets_v1`
-- `arcanetable_controls_hint_dismissed`, `arcanetable_getting_ready_v1` (steps hidden)
+- `arcanetable_getting_ready_v1` (steps hidden); `arcanetable_controls_hint_dismissed` is no longer used
 - `arcanetable_charforge_table_v1` (table key, table, remembered room code, deleted hero tokens) and `arcanetable_charforge_queue_v1` (unsent HP changes, each with its table id). The table key never goes into exports, autosaves, chat, the clipboard or anything sent to players.
 - `arcanetable_codm_v1` (DM: room code, player numbers by device, Co-DM grants as hashes); on room players' devices `arcanetable_room_device_v1` and `arcanetable_codm_secret_v1`. The secret never goes into broadcasts, chat, exports, autosaves or links.
 - `arcanetable_room_players_v1` (DM: room code, hero links with secret hashes only, self-made token devices, used ticket hashes); on room players' devices `arcanetable_room_link_v1`.
@@ -213,6 +213,7 @@ The keys below are the base names (DM-side, per browser):
 - **The page (`.rightbar`):** `UI.renderPage()` shows only the parts (`[data-pg]`) of `UI.currentPage()`. With Move it is Getting Ready and On the Map, or the one who is picked. Tool settings (`#terrain-banner` and so on) sit on the page for a DM's computer, and on the map for Players, phones and a hidden page (`hostBanners`).
 - **Snap to Squares** is one DM setting (`State.grid.snapToGrid`) with three switches: More Tools (`btn-toggle-snap`), Walls and Doors and Line Up the Grid; `syncTopbarLighting()` keeps them in step. Opening Line Up the Grid only opens its page; its button (or G) starts lining up. A Player's switch in More changes only their own.
 - **Keys:** `HotKeys.LIST` names every function with a key: it draws the keycaps (`.key-cap`, only with a mouse and more than 768 px), sets `aria-keyshortcuts` and fills in the Keyboard Keys list. The keydown handler in `bindCanvasEvents()` does the work; RD-K checks that they agree. X is Snap to Squares.
+- **Help:** `Help.topics()` is one table of answers for the DM and one for Players: title, text with **control names**, words people type (`more`), `show` (where Show Me goes) and `when`. Change an answer when you change what it describes. `help.js` presses every Show Me and looks for every bold name. Show Me only opens and points: it never changes the table or leaves a drawing tool in hand. `Spotlight.show(el, { text, ms })` is the gold ring. For Players the page slides in as `player-help`; their topics never hint at what's hidden.
 - **Move opens things:** a tap on a light, door, note, furniture or ground effect opens its page (`openThingAt`); a tap on an empty spot goes back; a token can be dragged from any page.
 - **Getting Ready (`UI.steps()`):** three steps, ticked off from the table itself. Hide them on the page, bring them back from Help (`arcanetable_getting_ready_v1`).
 - **The fight:** `#fight-strip` over the map with the order and Next Turn; a tap on the round opens the full list (`#init-panel`). Players get a line (`#turn-banner`) with whose turn it is.
@@ -267,6 +268,7 @@ cd qa/harness && ./run-all.sh
   - `cfhp` CF-H1–H10: HP box, buttons, Full, overkill, waiting mark, chat, phone tap.
   - `give` GV-1–15: temporary HP (token panel, Co-DM) and the Give XP window (split, each, note, milestone heroes), Undo, Herobinder unreachable, a database that can't do it yet; the window at 1440/1024/390.
   - `review1` RV1-1–9: marked-up rolls, chat and file ids; DM updates applied in order; the DM's page taking its room code back; the quick bar only on the Tokens layer; dragging a terrain effect.
+  - `help` HP-D1 every Show Me of the DM (1280 and 390, bare and with a room, a Player, a fight and a hero picked), S1–S6 the search and the page, P1–P4 Players and TV Mode, L sizes at 390, 1024 and 1280. `HELP_ONLY=DSPL`.
   - `review2` RV2-P1–P5, O1–O4, S1–S7, K1–K6: a Player's phone starts at their hero (reload, own picture, from the Waiting Room) and never jumps later; the turn order closes by itself; the autosave's timing, fog marks, and how long it holds the page up with a 7 MB picture; the Sunken Keep saved once it is played on, not when only opened. `RV2_ONLY=POSK` runs only those sections.
   - `cfroom` CF-R1–R14: room code, invite panel, placing joined heroes, deleted tokens, escaping, portraits.
   - `cffix2` CF-N1–N9: HP not known yet (null), darkvision note, dead table replaced, Replace key mid-read, skipped-invite reasons.
@@ -312,6 +314,7 @@ cd qa/harness && ./run-all.sh
 
 ## 7. History of shipped work (newest first)
 
+- **Help you can search** (preview): about 45 answers for the DM and a dozen for Players, each with Show Me.
 - **After the redesign** (preview): the phone view, the turn order and the autosave as described above; a light's color is multiplied onto the floor (`paintLightTint`), so lit floor is never above Bright.
 - **Light levels you can tell apart** (preview): everything outside bright light gets a cool veil (`FogEngine.drawVeil`), for Players inside what they see and for the DM over the whole map; light brings the map back to about its Bright look, never above it. The veil only colors pixels: it reads the light and vision canvases and never changes them.
 - **New pictures for ground effects and furniture** (preview): lit from the top left, so most turn at most 20 degrees. Each kind in `EFFECT_PRESETS` has its old default color as `was`: both mean "no color of its own" (`isPlainColor`). For Players, two rings under the darkness picture cover what the first picture covered: keep them. Effects stand still when the device asks for less motion.

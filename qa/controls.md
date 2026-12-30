@@ -194,12 +194,13 @@ Pick it on the map or under On the Map. The small bar beside a token shows for P
 
 | Before | Now | Id |
 |---|---|---|
-| Collapse or expand all cards | Help: Open or Close Every Part | `btn-inspector-toggle-all` |
-| Reset card order | Help: Put the Parts Back in Order | `btn-inspector-reset-layout` |
+| Collapse or expand all cards | Help, an answer with its button: Open or Close Every Part | `btn-inspector-toggle-all` |
+| Reset card order | Help, an answer with its button: Put the Parts Back in Order | `btn-inspector-reset-layout` |
 | Drag a card to reorder | Drag its title | |
 | Drag the page's edge, double-click to reset | The same | `inspector-resizer` |
 | Phone sheet: drag or tap the handle | The same | `sheet-grab` |
-| Shortcut hint bar | Help | `btn-dismiss-controls-hint` |
+| Shortcut hint bar | Help: Move people and slide the map | |
+| Help | A search over answers with Show Me, for the DM (rail, More on a phone) and for Players (More) | `help-search`, `btn-help-clear` |
 | Quick Start strip | The open book of the first visit, and Getting Ready (Hide; Help brings it back) | `first-visit`, `btn-hide-steps`, `btn-show-steps` |
 | Screen, world and cell position | Measure page | `hud-screen`, `hud-world`, `hud-grid` |
 | Tooltips on the rail | Gone: every tool has its name | |

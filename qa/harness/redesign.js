@@ -23,6 +23,8 @@ async function controls(b) {
   const look = async () => { for (const id of await p.evaluate((ids) => ids.filter(i => document.getElementById(i)), ids)) seen.add(id); };
   await p.evaluate(() => { const T = window.__T; T.TokenManager.bestiaryOpen = true; T.MonsterSetManager.createEmptySet('Set'); T.MonsterSetManager.panelOpen = true; T.CharForge.giveOn = () => true; });
   for (const id of [...PAGES, ...MORE]) { await openPage(p, id); await look(); }
+  for (const q of ['every part', 'parts order']) { await openPage(p, 'help'); await p.fill('#help-search', q); await look(); }   // two buttons live in their answers
+  await p.fill('#help-search', '');
   // Things that show only for something picked, a moving map, a folder and so on
   await p.evaluate(() => {
     const T = window.__T, U = T.UI, S = T.State;
