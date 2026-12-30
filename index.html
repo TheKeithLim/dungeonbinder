@@ -1159,7 +1159,7 @@
       </div>
 
       <!-- The tutorial's practice map, played on after it -->
-      <div class="prep-bar leather dm-only" id="practice-bar" hidden><span class="prep-banner-pill">Practice map: only you see it</span><button type="button" class="btn btn-primary" id="btn-practice-back">Back to My Table</button></div>
+      <div class="prep-bar leather dm-only" id="practice-bar" hidden><span class="prep-banner-pill">Practice map: only you see it, and it isn’t saved</span><button type="button" class="btn btn-primary" id="btn-practice-back">Back to My Table</button></div>
       <div class="tutor-note paper dm-only" id="tutor-note" role="status" hidden><p>Your first own map? Learn walls, doors and light in five small steps.</p><button type="button" class="btn btn-primary" data-note="go">Show Me How</button><button type="button" class="tutor-x" data-note="no" title="No, thanks" aria-label="No, thanks"><svg class="ic ic-s" aria-hidden="true"><use href="#i-x"/></svg></button></div>
 
       <div class="fight-strip leather" id="fight-strip" role="region" aria-label="Turn order" hidden></div>
@@ -10305,11 +10305,11 @@
         // Asks before an import replaces the current scene ("scene") or every scene ("campaign"), only when there is work to lose
         confirmReplace(scope, fileName, onConfirm) {
           if (scope === "campaign") {
-            const withContent = this.scenes.filter(sc => this.describeSceneContent(sc.id).length > 0);
+            const own = this.scenes.filter(s => !s.practice), withContent = own.filter(sc => this.describeSceneContent(sc.id).length > 0);
             if (withContent.length === 0) { onConfirm(); return; }
             UI.openPromptModal({
               title: "Open Another Table?",
-              label: `Opening "${fileName}" closes your ${this.scenes.length} map${this.scenes.length === 1 ? "" : "s"}, including ${withContent.map(sc => `"${sc.name}"`).slice(0, 3).join(", ")}${withContent.length > 3 ? "…" : ""}. You can't undo this. Use Save the Whole Table first to keep them.`,
+              label: `Opening "${fileName}" closes your ${own.length} map${own.length === 1 ? "" : "s"}, including ${withContent.map(sc => `"${sc.name}"`).slice(0, 3).join(", ")}${withContent.length > 3 ? "…" : ""}. You can't undo this. Use Save the Whole Table first to keep them.`,
               hideInput: true,
               confirmText: "Open It",
               onConfirm
@@ -10399,12 +10399,13 @@
 
         async exportCampaignToFile() {
           this.captureCurrentIntoActive();
-          const hasLocalVideos = this.scenes.some(s => s.videoBlob && s.snapshot?.map?.isVideo && !s.snapshot?.map?.videoUrl);
+          const own = this.scenes.filter(s => !s.practice), away = Tutorial.practising();   // the tutorial's map is no part of the table
+          const hasLocalVideos = own.some(s => s.videoBlob && s.snapshot?.map?.isVideo && !s.snapshot?.map?.videoUrl);
           if (hasLocalVideos) UI.showToast("Saving the moving maps too…");
 
           const exportedScenes = [];
           let embeddedVideos = 0;
-          for (const s of this.scenes) {
+          for (const s of own) {
             const snapCopy = s.snapshot ? { ...s.snapshot, map: s.snapshot.map ? { ...s.snapshot.map } : undefined } : null;
             if (snapCopy && s.videoBlob && snapCopy.map?.isVideo && !snapCopy.map.videoUrl) {
               try {
@@ -10430,7 +10431,7 @@
             app: "ArcaneTable VTT Campaign",
             campaignVersion: 1,
             exportedAt: new Date().toISOString(),
-            activeSceneId: this.activeSceneId,
+            activeSceneId: away ? Tutorial.home?.id || this.liveSceneId : this.activeSceneId,
             liveSceneId: this.liveSceneId,
             scenes: exportedScenes,
             monsterSets: typeof MonsterSetManager !== "undefined" ? MonsterSetManager.getAll() : []
@@ -10446,9 +10447,10 @@
           document.body.removeChild(a);
           setTimeout(() => URL.revokeObjectURL(url), 1000);
           State.hasUnsavedChanges = false;
+          if (away && Tutorial.home) Tutorial.home.unsaved = false;
           UI.showToast(embeddedVideos > 0
-            ? `Saved the whole table (${this.scenes.length} maps, ${embeddedVideos} embedded video${embeddedVideos > 1 ? "s" : ""})`
-            : `Saved the whole table (${this.scenes.length} maps)`);
+            ? `Saved the whole table (${own.length} maps, ${embeddedVideos} embedded video${embeddedVideos > 1 ? "s" : ""})`
+            : `Saved the whole table (${own.length} maps)`);
         },
 
         async importCampaignObject(campaign) {
@@ -10458,6 +10460,7 @@
             UI.showToast("There are no maps in that file, so nothing changed.");
             return;
           }
+          Tutorial.drop();
           this.scenes = validScenes.map(s => ({
             id: safeId(s.id) || this.makeId(),
             name: String(s.name || s.snapshot?.map?.name || "Scene").slice(0, 36),
@@ -25363,6 +25366,8 @@
           SceneManager.renderSceneBar();
           SyncManager.broadcastNow({ includeMap: true, includeFog: true });
         },
+        // Another table takes the place of everything: nowhere to go back to
+        drop() { const h = this.home; if (!h) return; this.stop(); this.home = null; this.changed = this._left = false; this.putBack(h); },
         putBack(h) { LightManager.nextPresetId = h.preset; State.fogTool.shape = h.shape; this.el("practice-bar").hidden = true; },
         async goHome() {
           const sc = this.scene(), h = this.home;
