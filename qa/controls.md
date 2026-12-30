@@ -20,7 +20,7 @@ The redesign of December 2026 moved almost everything. This list names every but
 | Campaign menu | More: Save or Open | |
 | Export Scene JSON | Save or Open: Save Only This Map | `btn-export-json` |
 | Import Scene / UVTT / Foundry | Save or Open: Open a Saved Table | `btn-import-json` |
-| Save Full Campaign JSON | Save or Open: Save the Whole Table | `btn-menu-save-campaign` |
+| Save Full Campaign JSON | Save or Open, and Your Maps: Save the Whole Table | `btn-menu-save-campaign`, `btn-maps-save` |
 | Load Sample Dungeon | First visit, Save or Open, and Change the Map | `btn-sample-map`, `insp-sample-btn` |
 | Guildbinder | More: Back to Guildbinder | `link-guildbinder` |
 | TV Mode, Fullscreen (players' pages) | More | `btn-tv-clean-mode`, `btn-fullscreen` |

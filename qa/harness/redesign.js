@@ -355,9 +355,21 @@ async function windows(b) {
   }
 }
 
+// Your Maps saves the whole table too: every map in one file, and the list closes
+async function saving(b) {
+  const p = await fresh(b, { acceptDownloads: true });
+  await p.evaluate(() => { window.__T.SceneManager.createNewScene(); }); await wait(p, 500);
+  await p.evaluate(() => window.__T.UI.toggleMaps(true));
+  const [d] = await Promise.all([p.waitForEvent('download'), p.click('#btn-maps-save')]);
+  const n = JSON.parse(require('fs').readFileSync(await d.path(), 'utf8')).scenes.length;
+  const g = await p.evaluate(() => ({ maps: window.__T.SceneManager.scenes.length, open: document.getElementById('scenebar').classList.contains('open') }));
+  chk('RD-V1', 'Your Maps: Save the Whole Table puts every map in one file and closes the list', n === 2 && g.maps === 2 && !g.open, { n, ...g });
+  await p.__ctx.close();
+}
+
 (async () => {
   const b = await L.chromium.launch(); L.setPass('redesign');
-  const S = { C: controls, F: first, G: ready, S: sample, M: move, N: snapping, K: keycaps, T: fight, L: looks, P: players, W: windows };
+  const S = { C: controls, F: first, G: ready, S: sample, M: move, N: snapping, K: keycaps, T: fight, L: looks, P: players, W: windows, V: saving };
   // Side by side, two at a time: each has its own browser context
   const q = Object.entries(S).filter(([k]) => !ONLY || ONLY.includes(k));
   await Promise.all([0, 1, 2].map(async () => { while (q.length) { const [k, f] = q.shift(); try { await f(b); } catch (e) { chk(`RD-${k}-crash`, 'Section ran to its end', false, String(e.message).slice(0, 500)); } } }));
