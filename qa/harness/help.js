@@ -112,7 +112,7 @@ async function covered(b) {
   const miss = {}, seen = new Set(); let n = 0;
   const grab = async (p, where) => { const r = await p.evaluate(({ SETS, ROWS }) => {
     const T = window.__T, v = T.Spotlight.visible, plain = (s) => String(s).toLowerCase().replace(/[’']/g, "'").replace(/\((ft|px|squares)\)/g, ' ').replace(/^take .* out of the fight$/, 'take out of the fight').replace(/[^a-z' ]+/g, ' ').replace(/\s+/g, ' ').trim();
-    const texts = T.Help.topics().map(t => ' ' + plain([t.title, T.Help.textOf(t), ...(t.act ? [t.act[1]] : [])].join(' ')) + ' '), names = T.Help.topics().flatMap(t => (t.also || '').split('|').map(plain)).filter(Boolean), out = [];
+    const texts = T.Help.topics().map(t => ' ' + plain([t.title, T.Help.textOf(t), ...(t.acts || (t.act ? [t.act] : [])).map(a => a[1])].join(' ')) + ' '), names = T.Help.topics().flatMap(t => (t.also || '').split('|').map(plain)).filter(Boolean), out = [];
     for (const e of document.querySelectorAll('button, a[href], select, input:not([type="file"]), textarea, [data-collapse-card]')) {
       if (!v(e) || e.closest('[data-static="help"], .first-visit, #prompt-modal, .toast') || SETS.some(k => k in e.dataset) || ROWS.some(i => e.closest('#' + i))) continue;
       const c = e.cloneNode(true); c.querySelectorAll('.key-cap, .card-note, .link-btn, .badge-pill, .on-off, .chat-unread-badge, small').forEach(x => x.remove());

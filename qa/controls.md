@@ -200,6 +200,7 @@ Pick it on the map or under On the Map. The small bar beside a token shows for P
 | Drag the page's edge, double-click to reset | The same | `inspector-resizer` |
 | Phone sheet: drag or tap the handle | The same | `sheet-grab` |
 | Shortcut hint bar | Help: Move people and slide the map | |
+| Tutorial | The start screen (Learn by Playing, or Do the Tutorial), Help, and once a note on a first own map | `fv-learn`, `fv-just`, `btn-help-tutorial`, `btn-practice-back` |
 | Help | A search over answers with Show Me, for the DM (rail, More on a phone) and for Players (More) | `help-search`, `btn-help-clear` |
 | Quick Start strip | The open book of the first visit, and Getting Ready (Hide; Help brings it back) | `first-visit`, `btn-hide-steps`, `btn-show-steps` |
 | Screen, world and cell position | Measure page | `hud-screen`, `hud-world`, `hud-grid` |

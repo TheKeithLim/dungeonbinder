@@ -84,10 +84,12 @@ function prepare(ctx, opts = {}, keepBook = false) {
   return ctx;
 }
 async function newContext(browser, opts = {}) {
-  const { nameWindow = false, plainStart = false, keepBook = false, ...ctxOpts } = opts;
+  const { nameWindow = false, plainStart = false, keepBook = false, tutor = false, ...ctxOpts } = opts;
   const ctx = await browser.newContext({ viewport: { width: 1400, height: 900 }, deviceScaleFactor: 1, ...ctxOpts });
   prepare(ctx, ctxOpts, keepBook);
   await ctx.addInitScript(FAKE_PEER);
+  // The tutorial's one-time note about a first own map would lie over the map of older tests
+  if (!tutor) await ctx.addInitScript(() => { try { const k = 'arcanetable_tutorial_v1'; if (!localStorage.getItem(k)) localStorage.setItem(k, '{"note":1}'); } catch (_) {} });
   if (!plainStart) await addSampleStart(ctx);
   // Room players without a hero get the "What do you call yourself?" window (B8). Tests written before it
   // run with it hidden, so their clicks reach the map; B8 tests pass { nameWindow: true }.

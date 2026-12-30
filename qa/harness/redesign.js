@@ -68,7 +68,7 @@ async function first(b) {
   await p.evaluate(() => window.__T.AutosaveManager.saveNow()); await wait(p, 300);
   const saved = await p.evaluate(async () => Boolean(await window.__T.AutosaveManager.load()));
   chk('RD-F1', 'With nothing saved the open book comes first; left alone it saves nothing', shown.open && /on the table tonight/.test(shown.title) && shown.pic > 500 && !saved, { shown, saved });
-  await p.click('[data-fv="sample"]'); await wait(p, 900);
+  await p.click('[data-fv="just"]'); await wait(p, 900);
   const s = await p.evaluate(() => { const S = window.__T.State; return { open: !document.getElementById('first-visit').hidden, toks: S.tokens.map(t => t.name), lights: S.lights.length, fit: (() => { const T = window.__T, a = T.Coords.worldToScreen(0, 0), z = T.Coords.worldToScreen(S.map.width, S.map.height); return a.x >= 0 && a.y >= 0 && z.x <= T.Viewport.width && z.y <= T.Viewport.height; })(), name: document.getElementById('map-name').textContent, page: document.getElementById('inspector-title').textContent }; });
   chk('RD-F2', 'Play the Sunken Keep: the whole map in view, two heroes, two monsters, six fires, and the page says Getting Ready', !s.open && s.fit && JSON.stringify(s.toks) === '["Isaura","Wren","Goblin Boss","Ogre"]' && s.lights === 6 && s.name === 'The Sunken Keep' && s.page === 'Getting Ready', s);
   await p.evaluate(() => { const T = window.__T; T.State.tokens[0].name = 'Isaura of Kell'; T.State.tokens[0].isSample = false; return T.AutosaveManager.saveNow(); }); await wait(p, 400);
@@ -276,7 +276,7 @@ async function looks(b) {
   for (const [name, opts, phone] of [['1440', { viewport: { width: 1440, height: 900 } }, false], ['1024', { viewport: { width: 1024, height: 768 } }, false], ['390', PHONE, true]]) {
     const p = await fresh(b, { ...opts, keepBook: true }); const all = {}; const add = async (where) => { const r = await audit(p, phone); for (const k in r) if (Array.isArray(r[k]) ? r[k].length : r[k]) (all[k] ||= []).push(where + ': ' + (Array.isArray(r[k]) ? r[k].slice(0, 5).join(' | ') : 'too wide')); };
     await add('first visit'); await L.shot(p, `rd-first-${name}`);
-    await p.click('[data-fv="sample"]'); await wait(p, 3300); await add('start'); await L.shot(p, `rd-table-${name}`);
+    await p.click('[data-fv="just"]'); await wait(p, 3300); await add('start'); await L.shot(p, `rd-table-${name}`);
     await p.evaluate(() => { const T = window.__T; T.TokenManager.bestiaryOpen = true; T.MonsterSetManager.createEmptySet('Goblin Ambush'); T.MonsterSetManager.panelOpen = true; });
     for (const id of [...PAGES, ...MORE]) {
       await openPage(p, id); await p.evaluate(() => { const T = window.__T; document.querySelectorAll('#inspector-body .card.collapsed').forEach(c => c.classList.remove('collapsed')); });
