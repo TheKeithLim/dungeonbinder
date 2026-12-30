@@ -25173,12 +25173,13 @@
         // The way to a page: its button in the rail, or More and then its line on a phone
         way(go, keys = []) {
           const el = !UI.isPhone() ? this.see(`[data-rail="${go}"]`) : this.see(`#more-tools [data-go="${go}"]`) || this.see('[data-rail="more"]');
-          return { id: `way-${go}-${el?.dataset.rail || el?.dataset.go}`, els: [el], keys };
+          const at = el?.dataset.rail || el?.dataset.go, name = { walls: "Walls and Doors", light: "Light and Fog", preview: "See What Players See" }[go];
+          return { id: `way-${go}-${at}`, els: [el], keys, tail: at === "more" ? `Press **More**, then **${name}**.` : `Press **${name}**.` };
         },
         token(name) { return State.tokens.find(t => t.name === name); },
         view(looked, look) {
           if (State.viewMode === "player") return { id: "look", els: [this.see("#btn-view-dm")], say: look, wide: true };
-          return UI.isPhone() ? this.way("preview") : { id: "view", els: [this.see("#btn-view-player")] };
+          return UI.isPhone() ? this.way("preview") : { id: "view", els: [this.see("#btn-view-player")], tail: "Press **See What Players See**." };
         },
         steps() {
           const T = this, c = () => State.grid.cellSize, phone = () => UI.isPhone();
@@ -25199,7 +25200,7 @@
                 return { id: from ? "end" : "start", world: T.join(T.sq(7, y1, 0.8), T.sq(7, y2, 0.8)), dots: [[7, y1], [7, y2]], next: from ? 1 : 0, say: from ? "Now tap the other mark." : words, keys };
               }
               const b = T.see(`[data-draw-tool="${tool}"]`);
-              return b ? { id: "tool", els: [b], keys } : T.way("walls", keys);
+              return b ? { id: "tool", els: [b], keys, tail: `Pick **${type[0].toUpperCase()}${type.slice(1)}**.` } : T.way("walls", keys);
             },
             done: () => fits(type, y1, y2),
             finish() { State.wallDraw.active = false; T.build(type === "wall" ? 1 : type === "door" ? 2 : 3); },
@@ -25228,10 +25229,10 @@
               doIt(id) { if (id !== "pick") return false; SelectionManager.setSelection("tokens", [T.token("Goblin Boss").id]); UI.renderInspector(); UI.setInspectorCollapsed(false); return true; } },
             { title: "Invite Your Players", say: "When you play for real, this opens a room and gives you a link. Your Players open it on their phone, with nothing to install.", next: true, at: () => ({ id: "invite", els: [T.see("#btn-online-room")], look: true }) }
           ] : [
-            { title: "Draw a Wall", say: "The outside walls are here already. Put one between the two rooms: open **Walls and Doors**.", hint: "Tap the first mark, then the second. The wall runs between them.", ...piece("draw-wall", "wall", 1, 8, ["w"], "Tap the first mark, then the second.") },
-            { title: "Add a Door", say: "A wall needs a way through. Pick **Door**.", hint: "Tap both marks on the wall. The door cuts its own gap.", ...piece("draw-door", "door", 3, 4, ["d"], "Tap both sides of the doorway.") },
-            { title: "Add a Window", say: "Everyone sees through a window, but nobody can walk through. Pick **Window**.", hint: "Tap both marks on the wall, like the door.", ...piece("draw-window", "window", 6, 7, ["n"], "Tap both sides of the window.") },
-            { title: "Make It Dark", say: "Now for night. Open **Light and Fog**.", hint: "Press Dark, then Place a Light, then tap the mark.",
+            { title: "Draw a Wall", say: "The outside walls are here already. Put one between the two rooms.", hint: "Tap the first mark, then the second. The wall runs between them.", ...piece("draw-wall", "wall", 1, 8, ["w"], "Tap the first mark, then the second.") },
+            { title: "Add a Door", say: "A wall needs a way through.", hint: "Tap both marks on the wall. The door cuts its own gap.", ...piece("draw-door", "door", 3, 4, ["d"], "Tap both sides of the doorway.") },
+            { title: "Add a Window", say: "Everyone sees through a window, but nobody can walk through.", hint: "Tap both marks on the wall, like the door.", ...piece("draw-window", "window", 6, 7, ["n"], "Tap both sides of the window.") },
+            { title: "Make It Dark", say: "Now for night.", hint: "Press Dark, then Place a Light, then tap the mark.",
               at() {
                 if (State.activeTool === "place-light") return { id: "torch", world: T.sq(4.5, 5.5, 0.9), dots: [[4.5, 5.5]], next: 0, say: "Tap the mark to put a torch there." };
                 const dark = State.lighting.globalMode === "darkness", b = T.see(dark ? "#btn-place-light" : "#btn-light-dark");
@@ -25244,7 +25245,7 @@
                 if (!this.looked || State.viewMode === "player") return T.view(this.looked, "The wall hides the monster in the far room. Walls do most of the hiding for you. Now go **Back to Your View**.");
                 if (State.activeTool === "fog-reveal") return { id: "paint", world: T.sq(9.5, 6, 1.1), dots: [[9.5, 6]], next: 0, say: "Drag over this spot. Players then see it, even with nobody there." };
                 const b = T.see("#btn-fog-reveal");
-                return b ? { id: "show", els: [b], say: "You can also uncover a spot yourself. Press **Show**." } : { ...T.way("light", ["4"]), say: "You can also uncover a spot yourself. Open **Light and Fog**." };
+                return b ? { id: "show", els: [b], say: "You can also uncover a spot yourself. Press **Show**." } : { ...T.way("light", ["4"]), say: "You can also uncover a spot yourself." };
               },
               tick() { if (State.viewMode === "player") this.looked = true; },
               done() {
@@ -25436,7 +25437,7 @@
           const done = Boolean(this.ticked);
           card.innerHTML = `<div class="tutor-marks" aria-hidden="true">${this.list.map((_, k) => `<i class="${k < this.i || (done && k === this.i) ? "done" : k === this.i ? "now" : ""}"></i>`).join("")}</div>
             <h2 id="tutor-title">${s.title}</h2>
-            <p role="status">${done ? `<b class="tutor-ok">${ic("check", "ic-s")}Done</b>` : this.rich(this.now?.say || s.say)}</p>
+            <p role="status">${done ? `<b class="tutor-ok">${ic("check", "ic-s")}Done</b>` : this.rich([this.now?.say || s.say, this.now?.tail].filter(Boolean).join(" "))}</p>
             ${!done && this.stuck && s.hint ? `<p class="tutor-hint">${this.rich(s.hint)}</p>` : ""}
             ${s.next ? `<div class="tutor-do"><button type="button" class="btn btn-primary" data-tutor="next">Next</button></div>` : !done && this.stuck ? `<div class="tutor-do"><button type="button" class="btn" data-tutor="do">Do It for Me</button></div>` : ""}
             <div class="tutor-foot"><button type="button" class="link-btn" data-tutor="skip">Skip the Tutorial</button><span>${this.i + 1} of ${n}</span></div>`;
@@ -25540,6 +25541,7 @@
             if (!this.on || !(e.target instanceof Element) || this.onMap(e) || this.allows(e.target)) return;
             if (e.type === "click" && !e.isTrusted) return;   // the app's own
             e.preventDefault(); e.stopImmediatePropagation();
+            if (e.type === "click" && !this.ticked && this.now?.look && this.now.els.some(x => x.contains(e.target))) this.show(this.i + 1);   // only shown, but pressed: that counts as Next
           }, { capture: true });
           window.addEventListener("keydown", (e) => {
             if (!this.on) return;
@@ -28482,7 +28484,7 @@
                 changeBy(sign * n);
               };
               amtEl.addEventListener("focus", () => amtEl.select());
-              amtEl.addEventListener("input", () => { this._hpAmt = amtEl.value.trim(); });
+              amtEl.addEventListener("input", () => { if (/\D/.test(amtEl.value)) amtEl.value = amtEl.value.replace(/\D/g, ""); this._hpAmt = amtEl.value; });
               amtEl.addEventListener("keydown", (e) => { if (e.key === "Enter") { e.preventDefault(); byAmount(-1); } });
               document.getElementById("btn-tok-dmg").addEventListener("click", () => byAmount(-1));
               document.getElementById("btn-tok-heal").addEventListener("click", () => byAmount(1));
