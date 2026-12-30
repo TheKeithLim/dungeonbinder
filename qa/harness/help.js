@@ -4,6 +4,7 @@ const ONLY = process.env.HELP_ONLY || 'DSPLC';
 const PHONE = { viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true }, DESK = { viewport: { width: 1280, height: 800 } };
 const wait = (p, ms) => p.waitForTimeout(ms);
 const chk = (id, what, ok, got) => L.check(id, 'Help', what, ok, '', typeof got === 'string' ? got : JSON.stringify(got));
+const twice = (p) => p.evaluate(() => { const ids = window.__T.Help.topics().map(t => t.id); return ids.filter((x, i) => ids.indexOf(x) !== i); });
 const page = async (b, opts, hash = '', o = {}) => { const cx = await L.newContext(b, { plainStart: true, ...opts, ...o }); const p = await L.open(cx, hash, 'P'); p.__ctx = cx; return p; };
 const keep = async (p) => { await p.evaluate(() => window.__T.MapManager.loadSampleDungeon()); await wait(p, 900); };
 const host = async (p, code) => { await p.evaluate((c) => window.__T.OnlineRoom.hostRoom(c), code); await wait(p, 700); };
@@ -14,6 +15,7 @@ const join = async (b, opts, code, name, dm) => {
 };
 // Every Show Me of the topics there are now, pressed on the page: where it lands, what changed, and the bold names
 const tour = async (p, ready, again = false) => {
+  const dup = await twice(p); chk('HP-ID', 'No two answers share an id: their buttons are found by it', !dup.length, dup);
   const ids = await p.evaluate(() => window.__T.Help.topics().filter(t => t.show).map(t => t.id)), bad = [], none = []; let n = 0;
   for (const id of ids) {
     const s = await p.evaluate(({ id, ready }) => {
