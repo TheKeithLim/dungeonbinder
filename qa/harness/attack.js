@@ -4,7 +4,7 @@
 const L = require('./lib.js');
 const only = process.env.ATK_ONLY || '';
 const wait = (p, ms = 250) => p.waitForTimeout(ms);
-const DESK = { viewport: { width: 1280, height: 800 } }, PHONE = { viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true }, LAND = { viewport: { width: 844, height: 390 }, hasTouch: true, isMobile: true };
+const DESK = { viewport: { width: 1280, height: 800 } }, PHONE = { viewport: { width: 390, height: 640 }, hasTouch: true, isMobile: true }, LAND = { viewport: { width: 844, height: 390 }, hasTouch: true, isMobile: true };
 const ok = (id, kase, good, want, got) => L.check(id, 'Attack', kase, Boolean(good), want, typeof got === 'string' ? got : JSON.stringify(got));
 const crash = [];
 
@@ -15,13 +15,16 @@ const rolled = (p) => p.evaluate(() => window.__rolled.map(r => 'd' + r[0]).join
 const card = (p) => p.evaluate(() => { const e = document.getElementById('atk-card'); return !e || e.hidden ? '' : e.innerText.replace(/\s+/g, ' ').trim(); });
 const press = async (p, a) => { await p.click(`#atk-card [data-atk="${a}"]`, { timeout: 8000 }); await wait(p); };
 const until = (p, re, ms = 12000) => p.waitForFunction(s => { const e = document.getElementById('atk-card'); return e && !e.hidden && new RegExp(s).test(e.innerText.replace(/\s+/g, ' ')); }, re.source, { timeout: ms }).then(() => true, () => false);
+// What everyone is told: the line on the map
+const told = (p) => p.evaluate(() => { const e = document.getElementById('atk-told'); return e.hidden ? '' : e.innerText.replace(/\s+/g, ' ').trim(); });
+const heard = (p, re, ms = 8000) => p.waitForFunction(s => { const e = document.getElementById('atk-told'); return !e.hidden && new RegExp(s).test(e.innerText.replace(/\s+/g, ' ')); }, re.source, { timeout: ms }).then(() => true, () => false);
 const who = (p, n) => p.evaluate(n => { const t = window.__T.State.tokens.find(t => t.name === n), r = window.__T.Attack.res[t.id] || {}; return { hp: t.hp, max: t.maxHp, slots: { ...r.slots }, action: Boolean(r.action), reaction: Boolean(r.reaction), shield: Boolean(r.shield) }; }, n);
 const spot = (p, n) => p.evaluate(n => { const T = window.__T, t = T.State.tokens.find(t => t.name === n), s = T.Coords.worldToScreen(t.x, t.y), r = document.getElementById('viewport').getBoundingClientRect(); return [r.left + s.x, r.top + s.y]; }, n);
 const tap = async (p, n) => { const [x, y] = await spot(p, n); if (p.__touch) await p.touchscreen.tap(x, y); else await p.mouse.click(x, y); await wait(p, p.__touch ? 550 : 300); };
 // Setup only: where people stand, in squares
 const put = async (p, at) => { await p.evaluate(at => { const T = window.__T, c = T.State.grid.cellSize; for (const [n, [x, y, hp]] of Object.entries(at)) { const t = T.State.tokens.find(t => t.name === n); t.x = x * c; t.y = y * c; if (hp !== undefined) t.hp = hp; } T.FogEngine.markDirty(); T.SelectionManager.clear(); T.UI.renderInspector(); T.Viewport.fitToMap(); T.SyncManager.broadcastNow({ includeFog: true }); }, at); await wait(p, 400); };
 const START = { Isaura: [6.5, 3.5, 28], Maelis: [2.5, 4.5, 17], 'Goblin 1': [7.5, 3.5, 7], 'Goblin 2': [9.5, 2.5, 7], Skeleton: [9.5, 5.5, 13], Ogre: [12, 4, 59] };
-const fresh = async (p, at = {}) => { await p.evaluate(() => { const A = window.__T.Attack; A.cur = null; A.queue = []; A.pick = null; A.results.clear(); A.turn = ''; for (const t of window.__T.State.tokens) { delete A.res[t.id]; A.of(t); } window.__T.InitiativeTracker.clear({ silent: true }); window.__T.UndoManager.stack = []; A.push(); }); await put(p, { ...START, ...at }); };
+const fresh = async (p, at = {}) => { await p.evaluate(() => { const A = window.__T.Attack; A.cur = null; A.queue = []; A.pick = null; A._tales = []; A.hideTold(); A.turn = ''; for (const t of window.__T.State.tokens) { delete A.res[t.id]; A.of(t); } window.__T.InitiativeTracker.clear({ silent: true }); window.__T.UndoManager.stack = []; A.push(); }); await put(p, { ...START, ...at }); };
 // The DM attacks: tap them, Attack, tap the target, choose
 const attack = async (p, a, t, how, mode) => {
   // Whoever's turn it is, is picked already
@@ -31,7 +34,7 @@ const attack = async (p, a, t, how, mode) => {
     const strip = await p.evaluate(([x, y, a]) => { const t = window.__T.State.tokens.find(t => t.name === a), q = `#fight-strip [data-fight-tok="${t.id}"]`; return document.elementFromPoint(x, y)?.closest('.leather') && document.querySelector(q) ? q : ''; }, [x, y, a]);
     if (strip) { await p.click(strip); await wait(p, 400); } else await tap(p, a);
   }
-  await p.click('#atk-near', { timeout: 8000 }); await wait(p, 350); await tap(p, t);
+  await p.click('#atk-near', { timeout: 8000 }).catch(async (e) => { await L.shot(p, 'attack-stuck'); throw new Error(`${a} > ${t}: ${JSON.stringify(await p.evaluate(() => { const T = window.__T; return [T.SelectionManager.count('tokens'), T.TokenManager.getSelected()?.name, T.State.activeLayer, T.State.activeTool, document.getElementById('atk-near').hidden, document.getElementById('atk-card').innerText.slice(0, 80), T.UI.pageOpen()]; }))} ${e.message.slice(-300)}`); }); await wait(p, 350); await tap(p, t);
   if (mode) await press(p, 'mode:' + mode);
   if (how) await press(p, 'go:' + how);
 };
@@ -53,7 +56,7 @@ async function rules(b) {
   let c = await card(p);
   ok('AT-S1', 'Distance is measured; what is out of range says so and can\'t be picked; long range or an enemy beside you is Disadvantage', /15 feet away/.test(c) && /Out of range: 15 feet away, it reaches 5/.test(c) && /Disadvantage: an enemy within 5 feet/.test(c) && await p.isDisabled('[data-atk="go:longsword"]'), 'said, disabled', c);
   await dice(p, 18, 9); await press(p, 'go:javelin');
-  ok('AT-S2', 'Disadvantage takes the lower of two d20; 9 + 5 = 14 misses Armor Class 15', await rolled(p) === 'd20 d20' && /misses Goblin 2 with Javelin/.test(await chat(p)) && !await card(p), 'two d20, a miss', `${await rolled(p)} | ${await chat(p)}`);
+  ok('AT-S2', 'Disadvantage takes the lower of two d20; 9 + 5 = 14 misses Armor Class 15', await rolled(p) === 'd20 d20' && /^Isaura attacks Goblin 2 with a Javelin\. 9 \+ 5 = 14 with disadvantage\. Miss!$/.test(await chat(p)) && !await card(p), 'two d20, a miss', `${await rolled(p)} | ${await chat(p)}`);
   await fresh(p, { Isaura: [2.5, 3.5] }); await attack(p, 'Isaura', 'Goblin 2');
   c = await card(p); await press(p, 'close');
   ok('AT-S3', 'More than 30 feet for the javelin: Disadvantage', /35 feet away/.test(c) && /Disadvantage: more than 30 feet away/.test(c), 'long range', c);
@@ -70,18 +73,18 @@ async function rules(b) {
   await press(p, 'smite:1'); const c2 = await card(p);
   ok('AT-S6', 'A melee weapon hit asks about Divine Smite before any damage die; 2d8 radiant for a 1st-level slot', /Use Divine Smite\?/.test(c) && /2d8 radiant/.test(c) && /3 1st-level left/.test(c) && before === 'd20' && /1d8 \+ 3 slashing 9 2d8 radiant 9 Damage 18/.test(c2), 'asked, then 9 + 9', `${before} | ${c} | ${c2}`);
   const mid = await who(p, 'Isaura'); await press(p, 'allow'); const post = await who(p, 'Isaura');
-  ok('AT-S7', 'Nothing is used before the end; then one slot, and all of it in one chat line', mid.slots[1] === 3 && post.slots[1] === 2 && (await who(p, 'Goblin 1')).hp === 0 && /Isaura hits Goblin 1 with Longsword and Divine Smite: 18 damage\. Goblin 1 goes down\./.test(await chat(p)), 'slot 3 → 2', await chat(p));
+  ok('AT-S7', 'Nothing is used before the end; then one slot, and all of it in one chat line', mid.slots[1] === 3 && post.slots[1] === 2 && (await who(p, 'Goblin 1')).hp === 0 && /Isaura attacks Goblin 1 with a Longsword\. 15 \+ 5 = 20\. Hit! Longsword: 1d8 \+ 3 = 9 slashing \(6 \+ 3\)\. Divine Smite: 2d8 = 9 radiant \(4 \+ 5\)\. Goblin 1 takes 18 damage\. Goblin 1 goes down\./.test(await chat(p)), 'slot 3 → 2', await chat(p));
   await undo(p);
   ok('AT-S8', 'One Undo brings back hit points and slot', (await who(p, 'Goblin 1')).hp === 7 && (await who(p, 'Isaura')).slots[1] === 3 && /^Taken back/.test(await chat(p)), '7 and 3', await chat(p));
   await dice(p, 20, 1, 1, 1, 1, 1, 1); await attack(p, 'Isaura', 'Goblin 1', 'longsword'); c = await card(p); await press(p, 'smite:1'); const crit = await card(p); await press(p, 'nohit');
   ok('AT-S9', 'A 20 doubles every damage die, Smite\'s too', /4d8 radiant/.test(c) && /2d8 \+ 3 slashing 5 4d8 radiant 4 Damage 9/.test(crit) && /critical/.test(crit), '2d8 and 4d8', crit);
-  ok('AT-S10', 'Cancel the Hit: a miss, no damage, the Smite slot kept', (await who(p, 'Goblin 1')).hp === 7 && (await who(p, 'Isaura')).slots[1] === 3 && /misses/.test(await chat(p)), '7, 3', await chat(p));
+  ok('AT-S10', 'Cancel the Hit: a miss, no damage, the Smite slot kept', (await who(p, 'Goblin 1')).hp === 7 && (await who(p, 'Isaura')).slots[1] === 3 && /with a Longsword\. Miss!$/.test(await chat(p)), '7, 3, no roll that would show it', await chat(p));
   await p.evaluate(() => { const T = window.__T; T.Attack.of(T.State.tokens.find(t => t.name === 'Isaura')).slots[1] = 0; });
   await dice(p, 15, 1); await attack(p, 'Isaura', 'Goblin 1', 'longsword'); c = await card(p); await press(p, 'stop');
   ok('AT-S11', 'No slot, no question', /Isaura Hits Goblin 1/.test(c), 'straight to the DM', c);
   await dice(p, 1); await attack(p, 'Isaura', 'Ogre', null); await press(p, 'close');
   await fresh(p, { Isaura: [10.5, 3.5] }); await dice(p, 1); await attack(p, 'Isaura', 'Ogre', 'longsword');
-  ok('AT-S12', 'A 1 misses whatever the total', /misses Ogre/.test(await chat(p)), 'a miss', await chat(p));
+  ok('AT-S12', 'A 1 misses whatever the total', /Ogre with a Longsword\. 1 \+ 5 = 6\. Miss!/.test(await chat(p)), 'a miss', await chat(p));
 
   await fresh(p, { Isaura: [8.5, 5.5] }); await dice(p, 15, 2, 1, 1, 1); await attack(p, 'Isaura', 'Skeleton', 'longsword'); await press(p, 'smite:1'); c = await card(p); await press(p, 'stop');
   ok('AT-S13', 'One more Smite die against undead', /3d8 radiant 3/.test(c), '3d8', c);
@@ -92,12 +95,12 @@ async function rules(b) {
   const vul = await p.evaluate(() => { const A = window.__T.Attack, T = window.__T, id = (n) => T.State.tokens.find(t => t.name === n).id; window.__dice = [15, 4, 5]; A.go({ att: id('Ogre'), tgt: id('Skeleton'), atk: 'greatclub', mode: '', force: true }); const r = A.cur ? [A.cur.parts[0].raw, A.cur.damage] : A.check(A.tok(id('Ogre')), A.tok(id('Skeleton')), A.stat(A.tok(id('Ogre'))).attacks[0], ''); if (A.cur) A.stop(); return r; });
   ok('AT-S16', 'Bludgeoning is doubled on the skeleton (set up by code: the ogre beside it)', JSON.stringify(vul) === '[13,26]', '13 → 26', vul);
   await fresh(p, { Maelis: [8.5, 3.5], Isaura: [2.5, 2.5] }); await dice(p, 13); await attack(p, 'Maelis', 'Goblin 1', 'poison-spray');
-  ok('AT-S17', 'A save that works: nothing happens, nobody is asked', /Goblin 1 saves against Maelis’s Poison Spray/.test(await chat(p)) && !await card(p), 'saved', await chat(p));
+  ok('AT-S17', 'A save that works: nothing happens, nobody is asked', /Maelis casts Poison Spray on Goblin 1\. 13 \+ 0 = 13\. Goblin 1 saves! No damage\./.test(await chat(p)) && !await card(p), 'saved', await chat(p));
 
   // A monster attacks a hero nobody else plays: the DM gets their questions
   await fresh(p, { Maelis: [6.5, 4.5], Isaura: [2.5, 2.5] }); await dice(p, 10, 5);
   await attack(p, 'Goblin 1', 'Maelis', 'scimitar'); c = await card(p); await press(p, 'yes'); let m = await who(p, 'Maelis');
-  ok('AT-S18', 'Shield is asked when 5 more Armor Class turns 14 against 12 into a miss; it costs one slot', /Use Shield\?/.test(c) && /You answer for Maelis/.test(c) && m.hp === 17 && m.slots[1] === 3 && /misses Maelis with Scimitar \(Shield\)/.test(await chat(p)), 'a miss, 4 → 3', `${c} | ${await chat(p)}`);
+  ok('AT-S18', 'Shield is asked when 5 more Armor Class turns 14 against 12 into a miss; it costs one slot', /Use Shield\?/.test(c) && /You answer for Maelis/.test(c) && m.hp === 17 && m.slots[1] === 3 && /Goblin 1 attacks Maelis with a Scimitar\. 10 \+ 4 = 14\. Shield! The attack misses\./.test(await chat(p)), 'a miss, 4 → 3', `${c} | ${await chat(p)}`);
   await undo(p); m = await who(p, 'Maelis'); ok('AT-S19', 'Undo gives the slot back', m.slots[1] === 4, '4', m);
   await dice(p, 14, 5); await attack(p, 'Goblin 1', 'Maelis', 'scimitar'); c = await card(p); await press(p, 'allow');
   ok('AT-S20', '18 against 12: Shield would not help, so it isn\'t asked', /Goblin 1 Hits Maelis/.test(c) && (await who(p, 'Maelis')).hp === 10, 'no question, 17 → 10', c);
@@ -113,7 +116,7 @@ async function rules(b) {
   ok('AT-T1', 'In a fight Shield uses the Reaction and stays up; the attacker\'s Action is used', m.reaction && m.shield && (await who(p, 'Goblin 1')).action, 'used, up', m);
   await attack(p, 'Goblin 1', 'Maelis'); c = await card(p); const dis = await p.isDisabled('[data-atk="go:scimitar"]');
   await press(p, 'force'); await dice(p, 12, 2); await press(p, 'go:scimitar'); const c3 = await chat(p);
-  ok('AT-T2', 'A used Action is shown and not offered; the DM can allow it; 16 now misses Armor Class 17', /Action used until the next turn/.test(c) && dis && /misses Maelis with Scimitar\./.test(c3), 'disabled, then a miss', `${c} | ${c3}`);
+  ok('AT-T2', 'A used Action is shown and not offered; the DM can allow it; 16 now misses Armor Class 17', /Action used until the next turn/.test(c) && dis && /Scimitar\. 12 \+ 4 = 16\. Miss!/.test(c3), 'disabled, then a miss', `${c} | ${c3}`);
   await undo(p); await undoAll(p); m = await who(p, 'Maelis');
   ok('AT-T3', 'Undo brings back Action, Reaction, Shield and slot', !m.reaction && !m.shield && m.slots[1] === 4 && !(await who(p, 'Goblin 1')).action, 'all back', m);
   await dice(p, 10); await attack(p, 'Goblin 1', 'Maelis', 'scimitar'); await press(p, 'yes'); await nextTurn(p); m = await who(p, 'Maelis');
@@ -131,6 +134,11 @@ async function rules(b) {
   await p.click('#btn-more'); await wait(p); const times = await p.innerText('#atk-times'); await p.click('#btn-close-more');
   ok('AT-S24', 'Attack Times in More Tools: with and without a question', /Attack Times/.test(times) && /Without a question: \d+ attacks, [\d.]+ seconds/.test(times) && /With a question: \d+ attacks/.test(times), 'two averages', times);
 
+  await fresh(p, { Isaura: [8.5, 5.5] }); const vulTold = await p.evaluate(() => { const A = window.__T.Attack, id = (n) => window.__T.State.tokens.find(t => t.name === n).id, c = { atk: A.PEOPLE.ogre.attacks[0], d: { nat: 15 }, total: 21, damage: 26, parts: [{ dice: '2d8 + 4', type: 'bludgeoning', rolls: [4, 5], bonus: 4, raw: 13, note: 'vulnerable, double', final: 26 }] }; return A.storyText(A.story('hit', c, A.tok(id('Ogre')), A.tok(id('Skeleton')), false)); });
+  ok('AT-S29', 'It hurts more than usual, with the final number', vulTold === 'Ogre attacks Skeleton with a Greatclub. Hit! 2d8 + 4 = 13 bludgeoning (4 + 5 + 4). It hurts Skeleton more than usual: 26. Skeleton takes 26 damage.', 'the words', vulTold);
+  await p.emulateMedia({ reducedMotion: 'reduce' }); const still = await p.evaluate(() => { const T = window.__T, A = T.Attack; A.mark({ kind: 'hit', mark: '−8', tgt: T.State.tokens.find(t => t.name === 'Goblin 1').id }); const m = document.getElementById('atk-mark'), b = m.querySelector('b'), k = getComputedStyle(b); return [k.animationName, k.opacity, getComputedStyle(m.querySelector('i')).animationName]; }); await p.emulateMedia({ reducedMotion: null });
+  ok('AT-S30', 'With reduced motion the number is just shown', still.join() === 'none,1,none', 'no movement', still);
+
   // Walls, the queue, someone deleted in the middle
   await fresh(p, { Isaura: [3.5, 1.5] }); await attack(p, 'Isaura', 'Goblin 2'); c = await card(p); await press(p, 'close');
   ok('AT-S25', 'A wall between them: can\'t see', /Isaura can’t see Goblin 2/.test(c), 'said', c);
@@ -138,10 +146,15 @@ async function rules(b) {
   await attack(p, 'Isaura', 'Goblin 1', 'longsword');
   await p.evaluate(() => { const T = window.__T, id = (n) => T.State.tokens.find(t => t.name === n).id; T.Attack.go({ att: id('Goblin 2'), tgt: id('Maelis'), atk: 'shortbow', mode: '', force: false }); });
   c = await card(p); await dice(p, 2); await press(p, 'stop');
-  ok('AT-S26', 'A second attack waits for the first and then goes on', /One more attack waits/.test(c) && /Goblin 2 misses Maelis/.test(await chat(p)), 'one after the other', `${c} | ${await chat(p)}`);
+  ok('AT-S26', 'A second attack waits for the first and then goes on', /One more attack waits/.test(c) && /Goblin 2 attacks Maelis with a Shortbow.*Miss!/.test(await chat(p)), 'one after the other', `${c} | ${await chat(p)}`);
   await dice(p, 15); await attack(p, 'Isaura', 'Goblin 1', 'longsword');
   await p.evaluate(() => { const T = window.__T; T.TokenManager.deleteToken(T.State.tokens.find(t => t.name === 'Goblin 1').id); }); await wait(p, 1300);
   ok('AT-S27', 'The target is deleted in the middle: the attack ends by itself', !await card(p) && await p.evaluate(() => !window.__T.Attack.cur), 'nothing left waiting', await card(p));
+  // The Player TV hears it too, in the Players' words
+  await p.evaluate(() => window.__T.MapManager.loadSampleDungeon()); await wait(p, 500);
+  await fresh(p, { Maelis: [6.5, 4.5], Isaura: [2.5, 2.5] }); const tv = await L.open(p.context(), '#player', 'TV'); await wait(tv, 1500);
+  await dice(p, 6); await attack(p, 'Goblin 1', 'Maelis', 'scimitar'); await heard(tv, /Miss!/); const onTv = await told(tv), mark = await tv.evaluate(() => document.getElementById('atk-mark')?.textContent);
+  ok('AT-M8', 'The Player TV shows it too, without the monster\'s roll, with the mark on the target', onTv === 'Goblin 1 attacks Maelis with a Scimitar. Miss!' && mark === 'Miss' && !tv.__errs.length, 'the same words', [onTv, mark, tv.__errs]);
   ok('AT-S28', 'No errors on the page', !p.__errs.length, 'none', p.__errs);
   await p.context().close();
 }
@@ -169,9 +182,8 @@ async function room(b) {
   ok('AT-R2', 'Their page gets the Smite question; the DM sees who is waited for', asked && /Waiting for Isaura’s Player/.test(cd) && /Answer for Them/.test(cd), 'asked, waiting', cd);
   await press(pi, 'smite:1'); await until(dm, /Allow 18/); c = await card(pi);
   ok('AT-R3', 'Meanwhile the Player reads only "Waiting for the DM"', c.replace(/^\S+ (?=Waiting)/, '') === 'Waiting for the DM', 'only that', c);
-  await press(dm, 'allow'); await until(pi, /18 Damage/); c = await card(pi);
-  ok('AT-R4', 'Then how it went', /A Hit: 18 Damage/.test(c) && /15 \+ 5 = 20/.test(c), 'the result', c);
-  await press(pi, 'done');
+  await press(dm, 'allow'); await heard(pi, /18 damage/); c = await told(pi);
+  ok('AT-R4', 'Then how it went', /Hit! 15 \+ 5 = 20/.test(c) && !await card(pi), 'told, and nothing to press', `${c} | ${await card(pi)}`);
 
   await fresh(dm, { Maelis: [6.5, 4.5], Isaura: [2.5, 2.5] }); await wait(pm, 600);
   await dice(dm, 10, 5); await attack(dm, 'Goblin 1', 'Maelis', 'scimitar'); await until(pm, /Use Shield/); c = await card(pm); const other = await card(pi);
@@ -211,9 +223,34 @@ async function room(b) {
   const hid = await pm.evaluate(() => window.__rx.some(r => /"atk-state"|"chat-entry"/.test(JSON.stringify(r.data)) && /Ogre/.test(JSON.stringify(r.data))));
   ok('AT-R9', 'A hidden monster attacks: its name is nowhere in what the Player gets', !hid && !/Ogre/.test(c), 'someone unseen', c);
 
+  // What everyone is told, on the Players' pages
+  const seenTold = [];
+  const tellFrom = async (at, a, t, atk, d, extra) => { await fresh(dm, at); await dice(dm, ...d); await dm.evaluate(([a, t, atk]) => { const T = window.__T, id = (n) => T.State.tokens.find(t => t.name === n).id; T.Attack._tales = []; T.Attack._telling = false; T.Attack.hideTold(); T.Attack.go({ att: id(a), tgt: id(t), atk, mode: '', force: true }); }, [a, t, atk]); await wait(dm, 400); if (extra) await extra(); await wait(pm, 2000); const x = [await told(pm), await told(dm)]; seenTold.push(x[0]); return x; };
+  const m1 = await tellFrom({ Maelis: [6.5, 4.5], Isaura: [2.5, 2.5] }, 'Goblin 1', 'Maelis', 'scimitar', [6], null);
+  ok('AT-M1', 'A monster\'s roll goes only to the DM', m1[0] === 'Goblin 1 attacks Maelis with a Scimitar. Miss!' && /6 \+ 4 = 10/.test(m1[1]), 'Miss, without numbers', m1);
+  const m2 = await tellFrom({ Maelis: [6.5, 4.5], Isaura: [2.5, 2.5] }, 'Goblin 1', 'Maelis', 'scimitar', [18, 4], async () => { await until(pm, /You Take/); await press(pm, 'take'); });
+  ok('AT-M2', 'Nor when it hits', m2[0] === 'Goblin 1 attacks Maelis with a Scimitar. Hit! Maelis takes 1d6 + 2 = 6 slashing damage (4 + 2).', 'the damage only', m2);
+  const m3 = await tellFrom({ Isaura: [8.5, 5.5] }, 'Isaura', 'Skeleton', 'longsword', [15, 5], async () => { if (/Waiting for/.test(await card(dm))) await press(dm, 'instead'); await press(dm, 'smite:0'); await press(dm, 'change'); await dm.fill('#atk-amt', '3'); await press(dm, 'use'); });
+  ok('AT-M3', 'The DM changed it: only that number', m3[0] === 'Isaura attacks Skeleton with a Longsword. Hit! 15 + 5 = 20 Skeleton takes 3 damage.', '3, no dice', m3);
+  const m4 = await tellFrom({ Isaura: [8.5, 5.5] }, 'Isaura', 'Skeleton', 'longsword', [15, 5], async () => { if (/Waiting for/.test(await card(dm))) await press(dm, 'instead'); await press(dm, 'smite:0'); await press(dm, 'nohit'); });
+  ok('AT-M4', 'Cancelled: a plain miss', m4[0] === 'Isaura attacks Skeleton with a Longsword. Miss!', 'a miss', m4);
+  const m5 = await tellFrom({ Maelis: [8.5, 5.5], Isaura: [2.5, 2.5] }, 'Maelis', 'Skeleton', 'poison-spray', [5, 9], async () => { await press(dm, 'allow'); });
+  ok('AT-M5', 'No effect, in plain words; the monster\'s save only for the DM', m5[0] === 'Maelis casts Poison Spray on Skeleton. Skeleton fails the save! 1d12 = 9 poison. It does nothing to Skeleton. Skeleton takes 0 damage.' && /5 \+ 2 = 7/.test(m5[1]), 'the words', m5);
+  const mk = await pm.evaluate(() => { const T = window.__T; T.State.tokens.find(t => t.name === 'Skeleton').hidden = true; T.Attack.mark({ mark: 'Miss', tgt: T.State.tokens.find(t => t.name === 'Skeleton').id }); return Boolean(document.getElementById('atk-mark')); });
+  await tellFrom({ Maelis: [2.5, 4.5], Isaura: [8.5, 5.5] }, 'Isaura', 'Goblin 2', 'javelin', [2], null); await dm.evaluate(() => { const T = window.__T; T.State.tokens.find(t => t.name === 'Skeleton').hidden = true; T.SyncManager.broadcastNow({}); });
+  const n0 = await pm.evaluate(() => window.__rx.filter(r => /atk-told/.test(JSON.stringify(r.data))).length);
+  await dm.evaluate(() => { const T = window.__T, id = (n) => T.State.tokens.find(t => t.name === n).id; window.__dice = [2]; T.Attack.go({ att: id('Isaura'), tgt: id('Skeleton'), atk: 'longsword', mode: '', force: true }); }); await wait(pm, 700);
+  const n1 = await pm.evaluate(() => window.__rx.filter(r => /atk-told/.test(JSON.stringify(r.data))).length);
+  ok('AT-M6', 'Someone Players can\'t see: no mark, and nothing is sent at all', !mk && n0 > 3 && n1 === n0, 'nothing', [mk, n0, n1]);
+
   // Everything the DM's page sent to a Player in all of this
   const sent = await pm.evaluate(() => { let whole = ''; const texts = []; for (const r of window.__rx) { const d = r.data; if (d && d.__chunk !== undefined) { whole += JSON.stringify(d); continue; } texts.push(typeof d === 'string' ? d : JSON.stringify(d)); } return texts.join('\n') + whole; });
   const cards = await pm.evaluate(() => { const out = []; const dig = (x) => { if (!x || typeof x !== 'object') return; if (x.type === 'atk-state') out.push(x.state); for (const v of Object.values(x)) typeof v === 'string' && v.startsWith('{') ? (() => { try { dig(JSON.parse(v)); } catch (_) {} })() : dig(v); }; for (const r of window.__rx) dig(r.data); return out; });
+  const tales = await pm.evaluate(() => { const out = []; const dig = (x) => { if (!x || typeof x !== 'object') return; if (x.type === 'atk-told') out.push(x.story); for (const v of Object.values(x)) typeof v === 'string' && v.startsWith('{') ? (() => { try { dig(JSON.parse(v)); } catch (_) {} })() : dig(v); }; for (const r of window.__rx) dig(r.data); return out; });
+  const tale = tales.map(t => JSON.stringify(t)), keys = [...new Set(tales.flatMap(t => Object.keys(t)))].filter(k => !['kind', 'first', 'roll', 'big', 'lines', 'tgt', 'mark'].includes(k));
+  // A roll may only be a hero's own; no word of Armor Class, hit points left or what a monster resists by name
+  const rolls = tales.filter(t => t.roll && !/^(Isaura|Maelis) (attacks|casts)/.test(t.first) && !/(Isaura|Maelis) (saves|fails)/.test(t.big)), wrong = tales.filter(t => t.roll && /Poison Spray on (Goblin|Skeleton|Ogre)/.test(t.first)), said = tale.filter(t => /Armor|Ogre|immune|resist|vulnerable|hit points| of \d+/i.test(t));
+  ok('AT-R12', 'The same search through every message about what happened', tales.length > 6 && !keys.length && !rolls.length && !wrong.length && !said.length, 'none, in more than 6', { n: tales.length, keys, rolls, wrong, said });
   const own = new Set(['id', 'act', 'reaction', 'shield', 'slots', 'attacks', 'name', 'hit', 'save', 'dc', 'reach', 'range', 'dmg']), bad = [];
   for (const s of cards) for (const h of s.heroes) { for (const k of Object.keys(h)) if (!own.has(k)) bad.push(k); for (const a of h.attacks) for (const k of Object.keys(a)) if (!own.has(k)) bad.push(k); }
   const text = cards.map(s => JSON.stringify(s.card)).join('\n');
@@ -287,6 +324,11 @@ async function beside(b, opts, name) {
   await wait(p, 2600); const bad = [], got = {};
   for (const n of ['Isaura', 'Maelis', 'Goblin 1', 'Goblin 2', 'Skeleton', 'Ogre']) { if (opts === PHONE) { await p.evaluate(n => { const T = window.__T; T.UI.setInspectorCollapsed(true); T.UI.focusToken(T.State.tokens.find(t => t.name === n).id); T.SelectionManager.clear(); }, n); await wait(p, 300); } await tap(p, n); const q = await near(p, n); got[n] = q; if (!good(q)) bad.push([n, q]); }
   ok(`AT-N2-${name}`, 'The DM picks anyone: Attack stands beside them, 44 px, over nobody', !bad.length, 'six times', bad);
+  // Two side by side; and the panel's own button, without scrolling
+  await fresh(p); if (opts === PHONE) await p.evaluate(() => { const T = window.__T; T.UI.focusToken(T.State.tokens.find(t => t.name === 'Isaura').id); T.SelectionManager.clear(); T.UI.setInspectorCollapsed(true); }); await wait(p, 300);
+  await tap(p, 'Isaura'); const side = await near(p, 'Isaura'), row = await p.evaluate(() => { const b = document.querySelector('#page-foot .atk-start'), r = b && b.getBoundingClientRect(), at = r && document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2); return b && { h: r.height, in: r.top >= 0 && r.bottom <= innerHeight && r.left >= 0 && r.right <= innerWidth, free: b.contains(at), fits: [...document.querySelectorAll('#page-foot button')].every(k => k.scrollWidth <= k.clientWidth + 1) }; });
+  ok(`AT-N11-${name}`, 'Isaura left of Goblin 1: the button shows and covers neither; the panel has Attack in its fixed row', good(side) && row && row.h >= 44 && row.in && row.free && row.fits, 'both in sight', [side, row]);
+  await fresh(p, { Isaura: [3.5, 3.5] });
   await p.evaluate(() => { const T = window.__T; T.UI.setInspectorCollapsed(true); T.SelectionManager.clear(); T.UI.renderInspector(); T.Viewport.fitToMap(); }); await wait(p, 500);
   await p.evaluate(() => { const T = window.__T, t = T.State.tokens.find(t => t.name === 'Isaura'); T.SelectionManager.setSelection('tokens', [t.id]); T.Renderer.requestRender(); }); await wait(p, 300);
   const q1 = await near(p, 'Isaura');
@@ -298,7 +340,12 @@ async function beside(b, opts, name) {
   await p.click('#atk-near'); await wait(p, 400); const c = await card(p), rg = await ringed(p), hid = !await near(p, 'Isaura');
   ok(`AT-N4-${name}`, 'It asks who she attacks and rings them; the button steps aside', /Tap who Isaura attacks/.test(c) && rg === 'Goblin 1,Goblin 2,Ogre,Skeleton' && hid, 'four rings', `${c} | ${rg} | ${hid}`);
   await dice(p, 2); await tap(p, 'Goblin 1'); await press(p, 'go:javelin'); await wait(p, 300);
-  ok(`AT-N5-${name}`, 'The first attack ends the line', !await hint(p) && /misses Goblin 1/.test(await chat(p)), 'gone', await hint(p));
+  ok(`AT-N5-${name}`, 'The first attack ends the line', !await hint(p) && /Goblin 1 with a Javelin.*Miss!/.test(await chat(p)), 'gone', await hint(p));
+  // What happened: inside the screen, not over the one attacked, the number on them, gone by itself
+  await fresh(p, { Isaura: [6.5, 3.5] }); await dice(p, 20, 5, 6, 1, 2, 3, 4); await attack(p, 'Isaura', 'Goblin 1', 'longsword'); await press(p, 'smite:1'); await p.click('#atk-card [data-atk="allow"]'); await wait(p, 900);
+  const tl = await p.evaluate(() => { const e = document.getElementById('atk-told'), r = e.getBoundingClientRect(), v = document.getElementById('viewport').getBoundingClientRect(), T = window.__T, t = T.State.tokens.find(t => t.name === 'Goblin 1'), s = T.Coords.worldToScreen(t.x, t.y), h = t.size * T.State.grid.cellSize * T.State.camera.zoom * 0.44, x = v.left + s.x, y = v.top + s.y, m = document.getElementById('atk-mark'), q = m && m.getBoundingClientRect(); return { over: x + h > r.left && x - h < r.right && y + h > r.top && y - h < r.bottom, in: r.left >= 0 && r.right <= innerWidth && r.top >= v.top && r.bottom <= innerHeight, mark: m && m.textContent, on: q && Math.hypot(q.left - x, q.top - y) < 4, undo: !document.getElementById('undo-bar').hidden }; });
+  const words = await told(p); await L.shot(p, `attack-told-${name}`); await wait(p, 4600);
+  ok(`AT-M7-${name}`, 'A critical with Smite, line by line; it covers neither target nor edge, the number is on the target, and it goes by itself', words === 'Isaura attacks Goblin 1 with a Longsword. Critical Hit! 20 + 5 = 25 Longsword: 2d8 + 3 = 14 slashing (5 + 6 + 3). Divine Smite: 4d8 = 10 radiant (1 + 2 + 3 + 4). Goblin 1 takes 24 damage. Goblin 1 goes down.' && !tl.over && tl.in && tl.mark === '−24' && tl.on && tl.undo && !await told(p), 'as asked', { words, tl });
   await p.evaluate(() => window.__T.MapManager.loadSampleDungeon()); await wait(p, 500); const again = await hint(p); await p.click('#btn-atk-hint'); await wait(p, 1200);
   ok(`AT-N6-${name}`, 'Its x ends it too', again && !await hint(p), 'gone', again);
   // A Player
@@ -310,8 +357,8 @@ async function beside(b, opts, name) {
   await tap(pl, 'Maelis').catch(() => {}); const no = await pl.evaluate(() => { const b = document.getElementById('atk-near'); return !b.hidden && b.dataset.atkStart === window.__T.State.tokens.find(t => t.name === 'Maelis').id; });
   await tap(pl, 'Isaura'); await wait(pl); await pl.click('#atk-near'); await wait(pl, 500); const c2 = await card(pl), rp = await ringed(pl);
   ok(`AT-N8-${name}`, 'Not beside someone else\'s hero; the rings show only monsters she can see', !no && /Tap who Isaura attacks/.test(c2) && !/Give/.test(c2) && rp === 'Goblin 1,Goblin 2', 'two rings', `${JSON.stringify(no)} | ${c2} | ${rp}`);
-  await dice(p, 2); await tap(pl, 'Goblin 1'); const c3 = await card(pl); await press(pl, 'go:longsword'); await until(pl, /A Miss/); await press(pl, 'done'); await wait(pl);
-  ok(`AT-N9-${name}`, 'Then the attack goes on as before, and the line is gone', /Attack Goblin 1/.test(c3) && !await hint(pl), 'a miss', c3);
+  await dice(p, 2); await tap(pl, 'Goblin 1'); const c3 = await card(pl); await press(pl, 'go:longsword'); await heard(pl, /Miss!/); const over = await card(pl); await pl.click('#atk-told'); await wait(pl);
+  ok(`AT-N9-${name}`, 'Then the attack goes on as before, and the line is gone', /Attack Goblin 1/.test(c3) && !await hint(pl) && !over && !await told(pl), 'a miss, a tap closes the line', [c3, over]);
   await tap(pl, 'Goblin 2'); const direct = await card(pl); await press(pl, 'close');
   ok(`AT-N10-${name}`, 'Tapping a monster directly still works', /Attack Goblin 2/.test(direct) && !p.__errs.length && !pl.__errs.length, 'the card', [direct, p.__errs, pl.__errs]);
   await p.context().close(); await pl.context().close();
