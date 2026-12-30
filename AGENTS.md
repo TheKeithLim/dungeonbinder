@@ -225,6 +225,14 @@ The keys below are the base names (DM-side, per browser):
 - **Players:** their own hero's hit points (`#hero-slip`, from data they already had), Leave in the strap, the rest under My Hero. On a phone a new map starts close to their hero (`UI.startAtHero`), unless they moved the view; the same map sent again leaves a room player's view alone (`UI.showNewMap`). Their Turn Order closes when the fight ends; the DM's when the last number is in.
 - **Doors and windows:** the DM sees the same ring and pulls on shut ones as Players, and a round mark on locked, secret and open ones.
 
+### Attack test (branch `attack-test` only: an experiment that may never go live)
+- `ATTACK_TEST` (in the storage-scope block) marks this copy: names in the browser start with `attacktest_`, rooms with `dungeonbinder-attack-test-`, no Herobinder link, its own title and "Test Version" pill, no tutorial. The start screen offers "Play the Test Fight" (`Attack.seed()` in place of the sample's people).
+- **`Attack`** (between `attack:start` and `attack:end`, before `UI`; its styles between the same marks) is everything else. To remove it: delete both blocks and every line that names `ATTACK_TEST` or `Attack`.
+- The DM's page is the referee: `go` > `begin` > questions (`ask`, `answer`) > `finish`. Only `finish()` changes anything, so stopping or reloading in the middle leaves nothing half done. `PEOPLE` holds the numbers (SRD 5.1); a token is matched by name ("Goblin 2" is a Goblin).
+- Messages: a Player sends `player-action` `atk-go` {att, tgt, atk, mode} and `atk-answer` {id, step, a}; the DM's page sends `atk-state` {heroes, card} to that one connection. Never put a monster's Armor Class, hit points, saves or resistances in it: `attack` AT-R10 searches every message.
+- Kept in this browser only: `arcanetable_attack_v1` (slots, Action, Reaction, Shield by token id), `arcanetable_attack_times_v1`.
+- Tests: `attack.js` (`ATK_ONLY=SRDPI`).
+
 ## 5. Product rules (don't break these)
 
 1. **Players never get DM-only data.** That covers the CharForge hero link, temp HP, ward, AC, speed, concentration spell and exhaustion (stripped in `sanitizePayloadForPlayers`), hidden tokens, monster HP (players get only Healthy, Bloodied at 30% or less, or Down: `TokenManager.monsterState`; no health bar, and the data says 100, 30 or 0 of 100), secret or wall-covered doors, hidden effects and props, DM-only labels and links, DM-only chat, unrevealed fog, and prep scenes that aren't live. Check every sync path: the first snapshot, incremental updates, the Player TV and the Online Room.
