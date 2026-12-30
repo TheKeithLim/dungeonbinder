@@ -1,10 +1,10 @@
 // The attack test (Attack in index.html): the rules step by step, a Player in a real room and what they are sent,
 // a whole fight alone in one window at 1280 and 390, leaving and reloading in the middle, Undo, and that this copy
-// keeps to itself. Dice come from window.__dice. ATK_ONLY=SRDPI (rules, room, the fight at 1280 and 390, isolation) runs only those sections.
+// keeps to itself. Dice come from window.__dice. ATK_ONLY=SRDPQNI (rules, room, the fight at 1280, 390 and 844x390, the button and the first line, isolation) runs only those sections.
 const L = require('./lib.js');
 const only = process.env.ATK_ONLY || '';
 const wait = (p, ms = 250) => p.waitForTimeout(ms);
-const DESK = { viewport: { width: 1280, height: 800 } }, PHONE = { viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true };
+const DESK = { viewport: { width: 1280, height: 800 } }, PHONE = { viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true }, LAND = { viewport: { width: 844, height: 390 }, hasTouch: true, isMobile: true };
 const ok = (id, kase, good, want, got) => L.check(id, 'Attack', kase, Boolean(good), want, typeof got === 'string' ? got : JSON.stringify(got));
 const crash = [];
 
@@ -24,7 +24,14 @@ const START = { Isaura: [6.5, 3.5, 28], Maelis: [2.5, 4.5, 17], 'Goblin 1': [7.5
 const fresh = async (p, at = {}) => { await p.evaluate(() => { const A = window.__T.Attack; A.cur = null; A.queue = []; A.pick = null; A.results.clear(); A.turn = ''; for (const t of window.__T.State.tokens) { delete A.res[t.id]; A.of(t); } window.__T.InitiativeTracker.clear({ silent: true }); window.__T.UndoManager.stack = []; A.push(); }); await put(p, { ...START, ...at }); };
 // The DM attacks: tap them, Attack, tap the target, choose
 const attack = async (p, a, t, how, mode) => {
-  await tap(p, a); await p.click('[data-atk-start]', { timeout: 8000 }); await wait(p, 350); await tap(p, t);
+  // Whoever's turn it is, is picked already
+  if (!await p.evaluate(a => { const b = document.getElementById('atk-near'); return !b.hidden && b.dataset.atkStart === window.__T.State.tokens.find(t => t.name === a).id; }, a)) {
+    // On a low screen the turn strip can lie over them: then their picture in the strip picks them
+    const [x, y] = await spot(p, a);
+    const strip = await p.evaluate(([x, y, a]) => { const t = window.__T.State.tokens.find(t => t.name === a), q = `#fight-strip [data-fight-tok="${t.id}"]`; return document.elementFromPoint(x, y)?.closest('.leather') && document.querySelector(q) ? q : ''; }, [x, y, a]);
+    if (strip) { await p.click(strip); await wait(p, 400); } else await tap(p, a);
+  }
+  await p.click('#atk-near', { timeout: 8000 }); await wait(p, 350); await tap(p, t);
   if (mode) await press(p, 'mode:' + mode);
   if (how) await press(p, 'go:' + how);
 };
@@ -113,7 +120,7 @@ async function rules(b) {
   ok('AT-T4', 'Reaction and Shield end when her turn starts; the goblin\'s Action stays used until its own', !m.reaction && !m.shield && (await who(p, 'Goblin 1')).action, 'fresh', m);
   await attack(p, 'Isaura', 'Goblin 1'); c = await card(p); await press(p, 'close');
   ok('AT-T5', 'Not their turn: said, and only the DM can allow it', /It isn’t Isaura’s turn/.test(c) && /Allow It Anyway/.test(c), 'said', c);
-  await tap(p, 'Goblin 1'); await p.click('[data-atk-start]'); await press(p, 'give:action'); await press(p, 'close');
+  await tap(p, 'Goblin 1'); await p.click('.atk-start'); await press(p, 'give:action'); await press(p, 'close');
   ok('AT-T6', 'The DM can give an Action back by hand', !(await who(p, 'Goblin 1')).action, 'back', '');
 
   // Not asked again; the times
@@ -141,11 +148,11 @@ async function rules(b) {
 const undoAll = async (p) => { await p.keyboard.press('Control+z'); await wait(p, 350); };
 
 const CODE = 'ATTK-4821-K7QM';
-const host = async (dm) => { await dm.evaluate(c => window.__T.OnlineRoom.hostRoom(c), CODE); await dm.waitForFunction(() => window.__T.OnlineRoom.status === 'hosting'); };
+const host = async (dm, code = CODE) => { await dm.evaluate(c => window.__T.OnlineRoom.hostRoom(c), code); await dm.waitForFunction(() => window.__T.OnlineRoom.status === 'hosting'); };
 const linked = (p) => p.waitForFunction(() => window.__T.Attack.remote.heroes.length > 0, null, { timeout: 45000 });
-async function join(b, dm, hero, opts = DESK) {
+async function join(b, dm, hero, opts = DESK, code = CODE) {
   const cx = await L.newContext(b, { nameWindow: true, plainStart: true, ...opts });
-  const p = await L.open(cx, '#room=' + CODE, hero); p.__touch = Boolean(opts.hasTouch);
+  const p = await L.open(cx, '#room=' + code, hero); p.__touch = Boolean(opts.hasTouch);
   await p.waitForSelector('#rp-name-modal.visible', { timeout: 20000 });
   await p.fill('#rp-name-input', hero); await p.click('#rp-join');
   await dm.waitForFunction(() => document.getElementById('prompt-modal').classList.contains('visible'), null, { timeout: 10000 }).catch(async (e) => { throw new Error('no question on the DM page: ' + JSON.stringify([await p.evaluate(() => [document.getElementById('rp-name-msg')?.textContent, document.getElementById('rp-name-modal').className, document.getElementById('rp-name-input').value, window.__T.OnlineRoom.status, window.__T.RoomPlayers.me]), await dm.evaluate(() => [document.getElementById('prompt-modal').className, window.__T.RoomPlayers._asking, window.__T.OnlineRoom.connections.length, window.__T.State.viewMode])])); });
@@ -259,6 +266,57 @@ async function solo(b, opts, name) {
   await p.context().close();
 }
 
+// The button beside whoever is picked, the rings and the first line, for the DM and for a Player
+const near = (p, n) => p.evaluate(n => {
+  const b = document.getElementById('atk-near'), T = window.__T, v = document.getElementById('viewport').getBoundingClientRect(), z = T.State.camera.zoom;
+  if (b.hidden || !b.offsetWidth) return null;
+  const r = b.getBoundingClientRect(), box = (t) => { const s = T.Coords.worldToScreen(t.x, t.y), h = t.size * T.State.grid.cellSize * z * 0.44; return { l: v.left + s.x - h, r: v.left + s.x + h, t: v.top + s.y - h, b: v.top + s.y + h + 5 + 19, x: v.left + s.x, y: v.top + s.y }; };
+  const hits = (q, name = 24) => r.left < q.r && r.right > q.l && r.top < q.b - 24 + name && r.bottom > q.t;
+  const me = box(T.State.tokens.find(t => t.name === n)), top = document.elementFromPoint((r.left + r.right) / 2, (r.top + r.bottom) / 2);
+  return { x: r.left, y: r.top, h: r.height, icon: !!b.querySelector('svg'), word: b.textContent.trim(), own: hits(me), over: T.State.tokens.filter(t => t.name !== n && hits(box(t), innerHeight < 500 ? 0 : 24)).map(t => t.name), gap: Math.hypot(Math.max(r.left - me.r, me.l - r.right, 0), Math.max(r.top - me.b, me.t - r.bottom, 0)), free: b.contains(top), inside: r.left >= v.left && r.right <= v.right && r.top >= v.top && r.bottom <= v.bottom, tok: [me.x, me.y] };
+}, n);
+const good = (q) => q && q.h >= 44 && q.icon && q.word === 'Attack' && !q.own && !q.over.length && q.free && q.inside && q.gap < 60;
+const hint = (p) => p.evaluate(() => { const e = document.getElementById('atk-hint'); return e.hidden ? '' : e.innerText.trim(); });
+// Is there gold where the ring of each one is drawn?
+const ringed = (p) => p.evaluate(() => { const T = window.__T, c = document.querySelector('#viewport canvas'), g = c.getContext('2d'), k = c.width / c.getBoundingClientRect().width, z = T.State.camera.zoom; T.Renderer.render?.();
+  return T.State.tokens.filter(t => { const s = T.Coords.worldToScreen(t.x, t.y), r = t.size * T.State.grid.cellSize * 0.44 * z + 6; let n = 0; for (let a = 0; a < 24; a++) { const d = g.getImageData(Math.round((s.x + Math.cos(a * Math.PI / 12) * r) * k), Math.round((s.y + Math.sin(a * Math.PI / 12) * r) * k), 1, 1).data; if (Math.abs(d[0] - 243) < 14 && Math.abs(d[1] - 185) < 14 && Math.abs(d[2] - 60) < 30) n++; } return n > 12; }).map(t => t.name).sort().join(); });
+async function beside(b, opts, name) {
+  const code = `NEAR-${name.replace(/\D/g, '').padStart(4, '0').slice(0, 4)}-K7QM`;
+  const p = await start(b, opts);
+  ok(`AT-N1-${name}`, 'After Play the Test Fight, one line for the DM', await hint(p) === 'Tap a hero or monster, then Attack.', 'the line', await hint(p));
+  await wait(p, 2600); const bad = [], got = {};
+  for (const n of ['Isaura', 'Maelis', 'Goblin 1', 'Goblin 2', 'Skeleton', 'Ogre']) { if (opts === PHONE) { await p.evaluate(n => { const T = window.__T; T.UI.setInspectorCollapsed(true); T.UI.focusToken(T.State.tokens.find(t => t.name === n).id); T.SelectionManager.clear(); }, n); await wait(p, 300); } await tap(p, n); const q = await near(p, n); got[n] = q; if (!good(q)) bad.push([n, q]); }
+  ok(`AT-N2-${name}`, 'The DM picks anyone: Attack stands beside them, 44 px, over nobody', !bad.length, 'six times', bad);
+  await p.evaluate(() => { const T = window.__T; T.UI.setInspectorCollapsed(true); T.SelectionManager.clear(); T.UI.renderInspector(); T.Viewport.fitToMap(); }); await wait(p, 500);
+  await p.evaluate(() => { const T = window.__T, t = T.State.tokens.find(t => t.name === 'Isaura'); T.SelectionManager.setSelection('tokens', [t.id]); T.Renderer.requestRender(); }); await wait(p, 300);
+  const q1 = await near(p, 'Isaura');
+  await p.evaluate(() => { const T = window.__T; T.State.camera.x += 30; T.State.camera.y += 14; T.Renderer.requestRender(); }); await wait(p); const q2 = await near(p, 'Isaura');
+  await p.evaluate(() => { const T = window.__T, t = T.State.tokens.find(t => t.name === 'Isaura'); t.y -= 2 * T.State.grid.cellSize; T.Renderer.requestRender(); }); await wait(p); const q3 = await near(p, 'Isaura');
+  const stays = q1 && q2 && Math.abs(q2.x - q1.x - 30) < 3 && Math.abs(q2.y - q1.y - 14) < 3;
+  ok(`AT-N3-${name}`, 'With the panel hidden it is there too, and follows the map and the token', good(q1) && good(q2) && good(q3) && (stays || q2.gap < 40) && q3.gap < 40, 'beside her each time', [q1, q2, q3]);
+  await p.evaluate(() => { const T = window.__T, t = T.State.tokens.find(t => t.name === 'Isaura'); t.y += 2 * T.State.grid.cellSize; T.Renderer.requestRender(); }); await wait(p);
+  await p.click('#atk-near'); await wait(p, 400); const c = await card(p), rg = await ringed(p), hid = !await near(p, 'Isaura');
+  ok(`AT-N4-${name}`, 'It asks who she attacks and rings them; the button steps aside', /Tap who Isaura attacks/.test(c) && rg === 'Goblin 1,Goblin 2,Ogre,Skeleton' && hid, 'four rings', `${c} | ${rg} | ${hid}`);
+  await dice(p, 2); await tap(p, 'Goblin 1'); await press(p, 'go:javelin'); await wait(p, 300);
+  ok(`AT-N5-${name}`, 'The first attack ends the line', !await hint(p) && /misses Goblin 1/.test(await chat(p)), 'gone', await hint(p));
+  await p.evaluate(() => window.__T.MapManager.loadSampleDungeon()); await wait(p, 500); const again = await hint(p); await p.click('#btn-atk-hint'); await wait(p, 1200);
+  ok(`AT-N6-${name}`, 'Its x ends it too', again && !await hint(p), 'gone', again);
+  // A Player
+  await fresh(p, { Isaura: [6.5, 3.5], Skeleton: [1.5, 1.5] }); await p.evaluate(() => { const T = window.__T; T.State.tokens.find(t => t.name === 'Ogre').hidden = true; T.SyncManager.broadcastNow({ includeFog: true }); });
+  await host(p, code); const pl = await join(b, p, 'Isaura', opts, code); await wait(pl, 3000);
+  const h = await hint(pl); await tap(pl, 'Isaura'); await wait(pl, 300); const a = await near(pl, 'Isaura');
+  await p.evaluate(() => window.__T.SyncManager.broadcastNow({ includeFog: false })); await wait(pl, 700); const a2 = await near(pl, 'Isaura');
+  ok(`AT-N7-${name}`, 'A Player: their line, and Attack beside their own hero, also after news from the DM', h === 'Tap a monster to attack it.' && good(a) && good(a2), 'line and button', [h, a, a2]);
+  await tap(pl, 'Maelis').catch(() => {}); const no = await pl.evaluate(() => { const b = document.getElementById('atk-near'); return !b.hidden && b.dataset.atkStart === window.__T.State.tokens.find(t => t.name === 'Maelis').id; });
+  await tap(pl, 'Isaura'); await wait(pl); await pl.click('#atk-near'); await wait(pl, 500); const c2 = await card(pl), rp = await ringed(pl);
+  ok(`AT-N8-${name}`, 'Not beside someone else\'s hero; the rings show only monsters she can see', !no && /Tap who Isaura attacks/.test(c2) && !/Give/.test(c2) && rp === 'Goblin 1,Goblin 2', 'two rings', `${JSON.stringify(no)} | ${c2} | ${rp}`);
+  await dice(p, 2); await tap(pl, 'Goblin 1'); const c3 = await card(pl); await press(pl, 'go:longsword'); await until(pl, /A Miss/); await press(pl, 'done'); await wait(pl);
+  ok(`AT-N9-${name}`, 'Then the attack goes on as before, and the line is gone', /Attack Goblin 1/.test(c3) && !await hint(pl), 'a miss', c3);
+  await tap(pl, 'Goblin 2'); const direct = await card(pl); await press(pl, 'close');
+  ok(`AT-N10-${name}`, 'Tapping a monster directly still works', /Attack Goblin 2/.test(direct) && !p.__errs.length && !pl.__errs.length, 'the card', [direct, p.__errs, pl.__errs]);
+  await p.context().close(); await pl.context().close();
+}
+
 async function apart(b) {
   const cx = await L.newContext(b, { plainStart: true, keepBook: true, ...DESK });
   await cx.addInitScript(() => { window.__names = []; const B = window.BroadcastChannel; window.BroadcastChannel = function (n) { window.__names.push('bc:' + n); return new B(n); }; const o = indexedDB.open.bind(indexedDB); indexedDB.open = (n, v) => { window.__names.push('db:' + n); return o(n, v); }; });
@@ -276,7 +334,7 @@ async function apart(b) {
 (async () => {
   L.setPass('attack');
   const b = await L.chromium.launch();
-  const all = { S: () => rules(b), R: () => room(b), D: () => solo(b, DESK, '1280'), P: () => solo(b, PHONE, '390'), I: () => apart(b) };
+  const all = { S: () => rules(b), R: () => room(b), D: () => solo(b, DESK, '1280'), P: () => solo(b, PHONE, '390'), Q: () => solo(b, LAND, '844'), N: () => Promise.all([beside(b, DESK, '1280'), beside(b, PHONE, '390'), beside(b, LAND, '844x390')]), I: () => apart(b) };
   await Promise.all(Object.entries(all).filter(([k]) => !only || only.includes(k)).map(([k, fn]) => fn().catch(e => { crash.push(k); ok(`AT-${k}-crash`, 'Section ran to its end', false, 'no crash', e.message.slice(0, 400)); })));
   L.save('attack'); await b.close();
 })();

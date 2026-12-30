@@ -231,7 +231,8 @@ The keys below are the base names (DM-side, per browser):
 - The DM's page is the referee: `go` > `begin` > questions (`ask`, `answer`) > `finish`. Only `finish()` changes anything, so stopping or reloading in the middle leaves nothing half done. `PEOPLE` holds the numbers (SRD 5.1); a token is matched by name ("Goblin 2" is a Goblin).
 - Messages: a Player sends `player-action` `atk-go` {att, tgt, atk, mode} and `atk-answer` {id, step, a}; the DM's page sends `atk-state` {heroes, card} to that one connection. Never put a monster's Armor Class, hit points, saves or resistances in it: `attack` AT-R10 searches every message.
 - Kept in this browser only: `arcanetable_attack_v1` (slots, Action, Reaction, Shield by token id), `arcanetable_attack_times_v1`.
-- Tests: `attack.js` (`ATK_ONLY=SRDPI`).
+- `#atk-near` is the Attack button on the map (`near()`, after every frame, picks the clearest spot beside the token); `rings()` marks who can be chosen; `#atk-hint` is the first line, until the first attack or its x. On low screens (≤480 px high) the card is a column at the right edge.
+- Tests: `attack.js` (`ATK_ONLY=SRDPQNI`).
 
 ## 5. Product rules (don't break these)
 
