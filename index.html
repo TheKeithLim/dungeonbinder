@@ -3532,6 +3532,38 @@
           return State.obstacleStyle.windowThickness;
         },
 
+        // How a door or window is drawn, for the drawing and for what a press on it reaches. Along x from its first end.
+        // The thickness set on the page counts from its default (12). Sizes follow the grid, but on small squares they stop
+        // shrinking (the last number in u), so that one is never thinner than its thickness.
+        portalShape(obs) {
+          const win = obs.type === "window", cell = State.grid.cellSize, dx = obs.x2 - obs.x1, dy = obs.y2 - obs.y1, L = Math.hypot(dx, dy);
+          const u = Math.max(cell / 100, win ? 0.86 : 0.71), t = Math.max(5, Math.min(40, this.getThickness(obs)));
+          const th = t / 12 * (win ? 15 : 17) * u, post = Math.min(L * 0.14, 11 * u), inner = L - post * 2, two = win || L >= cell * 1.5;
+          const swing = win ? (obs.opaque ? 0.62 : 0.36) : 0.43;
+          const len = Math.max(0, obs.open ? (win ? Math.min(inner * 0.42, cell * 0.65) : two ? inner * 0.48 : inner) : two ? inner / 2 - 0.5 * u : inner);
+          const leaves = [{ x: post, turn: obs.open ? Math.PI * swing : 0 }];
+          if (two) leaves.push({ x: L - post, turn: obs.open ? Math.PI * (1 - swing) : Math.PI });
+          const leafTh = !win ? th : obs.open ? Math.max(th * 0.66, obs.opaque ? 8 : 7) : th * 0.86;
+          return { win, u, th, L, angle: Math.atan2(dy, dx), post, inner, two, len, leaves, leafTh };
+        },
+        // Size of the ring on a shut door or of each pull on a shut window
+        portalHandleR(obs, u, invZ) {
+          const L = Math.hypot(obs.x2 - obs.x1, obs.y2 - obs.y1);   // on a short one it leaves some of the wood and glass to see
+          return Math.max(obs.type === "window" ? Math.min(6.2 * u, L * 0.12) : Math.min(10.8 * u, L * 0.18), 5 * invZ);
+        },
+        // How far a press is from the swung leaves of an open one (Infinity: not on them)
+        distToLeaves(wx, wy, obs) {
+          if (!obs.open) return Infinity;
+          const sh = this.portalShape(obs), c = Math.cos(sh.angle), s = Math.sin(sh.angle);
+          let best = Infinity;
+          for (const l of sh.leaves) {
+            const ax = obs.x1 + c * l.x, ay = obs.y1 + s * l.x, a = sh.angle + l.turn;
+            const d = Geometry.pointToSegmentDist(wx, wy, ax, ay, ax + Math.cos(a) * sh.len, ay + Math.sin(a) * sh.len);
+            if (d <= sh.leafTh / 2 + sh.u) best = Math.min(best, d);
+          }
+          return best;
+        },
+
         seedSampleObstacles() {
           State.obstacles = [];
           State.selectedObstacleId = null;
@@ -3739,9 +3771,11 @@
             if (obs.type !== "door" && obs.type !== "window") continue;
             const mx = (obs.x1 + obs.x2) / 2;
             const my = (obs.y1 + obs.y2) / 2;
-            if (Math.hypot(wx - mx, wy - my) <= r) return obs;
+            const sh = this.portalShape(obs);
+            const mark = obs.open ? 0 : this.portalHandleR(obs, sh.u, 1 / State.camera.zoom) * (sh.win ? 3.27 : 1.6);
+            if (Math.hypot(wx - mx, wy - my) <= Math.max(r, mark)) return obs;
             if (includeBody && !obs.open) {
-              const bodyTol = Math.max(9 / State.camera.zoom, this.getThickness(obs) * 0.65);
+              const bodyTol = Math.max(9 / State.camera.zoom, sh.th * 0.75);
               if (Geometry.pointToSegmentDist(wx, wy, obs.x1, obs.y1, obs.x2, obs.y2) <= bodyTol) {
                 return obs;
               }
@@ -3750,15 +3784,20 @@
           return null;
         },
 
-        hitTestObstacle(wx, wy, cycleIfSelected = false) {
+        // leaves: a press on the swung leaf of an open door or window counts too, after anything nearer
+        hitTestObstacle(wx, wy, cycleIfSelected = false, { leaves = true } = {}) {
           const tol = 10 / State.camera.zoom;
           const typeRank = { door: 0, window: 1, wall: 2 };
           const hits = [];
           for (let i = State.obstacles.length - 1; i >= 0; i--) {
             const obs = State.obstacles[i];
             const d = Geometry.pointToSegmentDist(wx, wy, obs.x1, obs.y1, obs.x2, obs.y2);
-            if (d <= tol) {
+            const portal = obs.type === "door" || obs.type === "window";
+            if (d <= (portal ? Math.max(tol, this.portalShape(obs).th * 0.75) : tol)) {
               hits.push({ obs, d, idx: i });
+            } else if (portal && leaves) {
+              const far = this.distToLeaves(wx, wy, obs);
+              if (far < Infinity) hits.push({ obs, d: tol + far, idx: i });
             }
           }
           if (hits.length === 0) return null;
@@ -20670,6 +20709,7 @@
           const onWallsLayer = !isPlayerPOV && State.activeLayer === "walls";
           const showWalls = !isPlayerPOV && (onWallsLayer || (State.viewMode === "dm" && State.showWallsAlwaysInDM));
           const invZ = 1 / State.camera.zoom;
+          this.portalFrame();
 
           ctx.save();
 
@@ -20729,7 +20769,7 @@
               ctx.restore();
             } else if (obs.type === "window" || obs.type === "door") {
               // Secret doors OR doors/windows covered by a wall are completely hidden on Player TV!
-              if (isPlayerPOV && ObstacleManager.isHiddenFromPlayers(obs)) continue;
+              if (isPlayerPOV && ObstacleManager.isHiddenFromPlayers(obs)) { this.dropPortalPic(obs.id); continue; }
               let portalAlpha = 1;
               if (isPlayerPOV && State.lighting.enabled) {
                 const vis = FogEngine.getPortalVisibility(obs);
@@ -20750,10 +20790,105 @@
           }
 
           ctx.restore();
+          if (this.portalStale) this.requestRender();   // some were scaled copies: sharpen the next few
         },
 
         // Doors and windows are drawn as real things lit from the top left: oak, forged iron, aged brass, stone, leaded glass.
-        // Sizes follow the grid, so they look the same on a coarse and a fine map.
+        // Sizes follow the grid, so they look the same on a coarse and a fine map (ObstacleManager.portalShape).
+        // Each is painted once for its look, zoom and place between two pixels, kept in portalPics, and laid down as a picture
+        // from then on. While the zoom changes they are scaled copies, painted afresh a few at a time.
+        // For Players drawObstacles() hands over a locked one as unlocked, so nothing here can tell them apart.
+        pc: ctx,             // where the portal functions paint: the map, or a picture to keep
+        portalPics: new Map(), // by id, least used first: { cv, look, scale, dx, dy, px, used, painted }
+        portalPx: 0,         // pixels kept
+        PORTAL_PX: 8e6,      // at most (32 MB)
+        portalTick: 0, portalStale: 0, portalWaiting: 0, portalPainted: 0, portalMoving: false, portalZoom: 0,
+        portalFrame() {
+          const z = State.camera.zoom * Viewport.dpr;
+          this.portalMoving = z !== this.portalZoom;
+          this.portalZoom = z;
+          this.portalTick++; this.portalWaiting = this.portalStale; this.portalStale = 0; this.portalPainted = 0;
+        },
+        dropPortalPic(id) {
+          const e = this.portalPics.get(id);
+          if (!e) return;
+          this.portalPics.delete(id); this.portalPx -= e.px; e.cv.width = e.cv.height = 0;
+        },
+        // Makes room for one more, never at the cost of one on the screen now
+        roomForPortalPic(px) {
+          for (const [id, old] of this.portalPics) {
+            if (this.portalPx + px <= this.PORTAL_PX && this.portalPics.size < 600) break;
+            if (old.used < this.portalTick) this.dropPortalPic(id);
+          }
+          return this.portalPx + px <= this.PORTAL_PX;
+        },
+        // The same for a handle or marker, kept once for all that look alike. reach: how far it goes from its middle, always in step with
+        // its size, since it is part of what tells two apart
+        layPortalMark(kind, mx, my, reach, paint) {
+          const m = ctx.getTransform(), scale = m.a, q = (v) => Math.round(v * 8) / 8, X = q(m.a * mx + m.e), Y = q(m.d * my + m.f);
+          const left = Math.floor(X - reach * scale) - 1, top = Math.floor(Y - reach * scale) - 1, size = Math.ceil(reach * scale * 2) + 4;
+          const id = `mark ${kind} ${scale.toFixed(4)} ${(reach * scale).toFixed(2)} ${X - Math.floor(X)} ${Y - Math.floor(Y)}`;
+          let e = this.portalPics.get(id);
+          if (!e) {
+            // Not worth keeping while the zoom moves; but a faded one has to fade as a whole
+            if ((this.portalMoving && ctx.globalAlpha === 1) || size > 500 || !this.roomForPortalPic(size * size)) { paint(mx, my); return; }
+            const cv = document.createElement("canvas");
+            cv.width = cv.height = size;
+            this.pc = cv.getContext("2d");
+            this.pc.setTransform(scale, 0, 0, scale, X - left, Y - top);
+            paint(0, 0);
+            this.pc = ctx;
+            this.portalPx += size * size;
+            e = { cv, px: size * size };
+          } else this.portalPics.delete(id);
+          e.used = this.portalTick;
+          this.portalPics.set(id, e);
+          ctx.save();
+          ctx.setTransform(1, 0, 0, 1, 0, 0);
+          ctx.drawImage(e.cv, left, top);
+          ctx.restore();
+        },
+        // Lays the kept picture of one down, painting it first when needed. false: too big to keep, paint it on the map
+        layPortalPic(obs, sh, isSel, box) {
+          const m = ctx.getTransform(), scale = m.a, X = m.a * obs.x1 + m.e, Y = m.d * obs.y1 + m.f;
+          const look = [obs.type, obs.opaque, obs.open, obs.locked && !obs.open, obs.secret && !obs.open, isSel, State.grid.cellSize, sh.th.toFixed(3), (obs.x2 - obs.x1).toFixed(3), (obs.y2 - obs.y1).toFixed(3)].join();
+          let e = this.portalPics.get(obs.id);
+          if (e && e.look !== look) { this.dropPortalPic(obs.id); e = null; }
+          if (e) {
+            const off = Math.max(Math.abs(X + e.dx - Math.round(X + e.dx)), Math.abs(Y + e.dy - Math.round(Y + e.dy)));
+            const zoomed = scale / e.scale;
+            if (zoomed !== 1 || off > 0.34 * Viewport.dpr) {
+              const turn = this.portalPainted < (this.portalMoving ? 2 : 6)
+                && (this.portalMoving ? zoomed > 1.15 || zoomed < 0.87 : this.portalTick - e.painted > this.portalWaiting / 6);
+              if (turn || zoomed > 1.6 || zoomed < 0.6) { this.dropPortalPic(obs.id); e = null; }
+              else this.portalStale++;
+            }
+          }
+          if (!e) {
+            const left = Math.floor(X + box[0] * scale) - 1, top = Math.floor(Y + box[1] * scale) - 1;
+            const w = Math.ceil(X + box[2] * scale) + 1 - left, h = Math.ceil(Y + box[3] * scale) + 1 - top, px = w * h;
+            if (px > this.PORTAL_PX / 3 || w > 4000 || h > 4000) return false;
+            if (!this.roomForPortalPic(px)) return false;
+            const cv = document.createElement("canvas");
+            cv.width = w; cv.height = h;
+            this.pc = cv.getContext("2d");
+            this.pc.setTransform(scale, 0, 0, scale, m.e - left, m.f - top);
+            this.paintPortal(obs, sh, isSel);
+            this.pc = ctx;
+            this.portalPainted++; this.portalPx += px;
+            e = { cv, look, scale, dx: left - X, dy: top - Y, px, painted: this.portalTick };
+          } else this.portalPics.delete(obs.id);
+          e.used = this.portalTick;
+          this.portalPics.set(obs.id, e);
+          const k = scale / e.scale;
+          ctx.save();
+          ctx.setTransform(1, 0, 0, 1, 0, 0);
+          ctx.imageSmoothingEnabled = true;
+          if (k === 1) ctx.drawImage(e.cv, Math.round(X + e.dx), Math.round(Y + e.dy));
+          else ctx.drawImage(e.cv, X + e.dx * k, Y + e.dy * k, e.cv.width * k, e.cv.height * k);
+          ctx.restore();
+          return true;
+        },
         _grain: {},
         // A strip of wood or stone, painted once and then laid over every leaf, frame and sill
         portalGrain(kind) {
@@ -20778,11 +20913,11 @@
               g.stroke();
             }
           }
-          return (this._grain[kind] = ctx.createPattern(cv, "repeat"));
+          return (this._grain[kind] = g.createPattern(cv, "repeat"));
         },
         // A block of one material: its shadow on the floor, its surface, and an edge that is bright towards the light and dark away from it
-        portalBlock(x, y, w, h, fill, { drop = 1, edge = 1, line = "rgba(18, 10, 4, 0.9)" } = {}) {
-          const m = ctx.getTransform(), z = Math.hypot(m.a, m.b), u = State.grid.cellSize / 100;
+        portalBlock(x, y, w, h, fill, { drop = 1, edge = 1, line = "rgba(18, 10, 4, 0.9)", u } = {}) {
+          const ctx = this.pc, m = ctx.getTransform(), z = Math.hypot(m.a, m.b);
           if (drop) {   // three soft layers, not a blur: a map can have a hundred doors
             const ox = 2.4 * u * drop, oy = 4 * u * drop, sx = (m.a * ox + m.b * oy) / z, sy = (m.c * ox + m.d * oy) / z;
             ctx.fillStyle = "rgba(0, 0, 0, 0.24)";
@@ -20808,6 +20943,7 @@
         },
         // Round metal in the page's own directions, whichever way the door runs. a, b, c: bright, middle, dark
         portalMetal(r, [a, b, c]) {
+          const ctx = this.pc;
           const g = ctx.createLinearGradient(-r, -r, r, r);
           g.addColorStop(0, a); g.addColorStop(0.45, b); g.addColorStop(1, c);
           return g;
@@ -20815,14 +20951,16 @@
         PORTAL_BRASS: ["#ffeeb8", "#d9a548", "#6d4714"],
         PORTAL_PEWTER: ["#ffffff", "#b9c1c4", "#59636a"],
         portalStud(x, y, r) {
+          const ctx = this.pc;
           ctx.fillStyle = "rgba(0, 0, 0, 0.6)"; ctx.beginPath(); ctx.arc(x + r * 0.3, y + r * 0.4, r * 1.1, 0, 7); ctx.fill();
           ctx.fillStyle = "#8d8f90"; ctx.beginPath(); ctx.arc(x, y, r, 0, 7); ctx.fill();
           ctx.fillStyle = "rgba(255, 246, 224, 0.75)"; ctx.beginPath(); ctx.arc(x - r * 0.3, y - r * 0.3, r * 0.4, 0, 7); ctx.fill();
         },
 
         // What tells players a shut door or window opens: a brass ring on a door, two pewter pulls on a window
-        drawPortalHandle(mx, my, angle, L, jambW, obs, invZ) {
-          const win = obs.type === "window", cell = State.grid.cellSize;
+        drawPortalHandle(mx, my, angle, u, obs, invZ) {
+          const ctx = this.pc;
+          const win = obs.type === "window", r = ObstacleManager.portalHandleR(obs, u, invZ);
           const metal = win ? this.PORTAL_PEWTER : this.PORTAL_BRASS;
           const ring = (x, y, r, w) => {
             ctx.save();
@@ -20838,10 +20976,9 @@
           ctx.save();
           ctx.translate(mx, my);
           if (win) {
-            const r = Math.max(cell * 0.062, 3.6 * invZ), d = r * 1.75;
+            const d = r * 1.75;
             for (const s of [-1, 1]) ring(Math.cos(angle) * d * s, Math.sin(angle) * d * s, r, r * 0.52);
           } else {
-            const r = Math.max(cell * 0.108, 5 * invZ);
             ring(0, r * 0.18, r, r * 0.4);
             ctx.translate(0, -r * 0.86);
             ctx.fillStyle = "rgba(14, 7, 2, 0.88)"; ctx.beginPath(); ctx.arc(0, 0, r * 0.52, 0, 7); ctx.fill();
@@ -20850,9 +20987,11 @@
           ctx.restore();
         },
 
+        portalMarkR(invZ) { return Math.max(9.5 * invZ, Math.min(13 * invZ, State.grid.cellSize * 0.16)); },
         // The round marker in the middle: open (tap to close), and for the DM locked, secret or picked
         drawPortalMedallion(mx, my, obs, isSel, invZ) {
-          const br = Math.max(9.5 * invZ, Math.min(13 * invZ, State.grid.cellSize * 0.16)), brass = this.PORTAL_BRASS;
+          const ctx = this.pc;
+          const br = this.portalMarkR(invZ), brass = this.PORTAL_BRASS;
           ctx.save();
           ctx.translate(mx, my);
           ctx.lineCap = "round"; ctx.lineJoin = "round";
@@ -20898,32 +21037,57 @@
         drawTexturedWindow(obs, isSel, onWallsLayer, invZ, isPlayerPOV = false) { this.drawPortal(obs, isSel, onWallsLayer, invZ, isPlayerPOV); },
 
         drawPortal(obs, isSel, onWallsLayer, invZ, isPlayerPOV) {
-          const dx = obs.x2 - obs.x1, dy = obs.y2 - obs.y1, L = Math.hypot(dx, dy);
-          if (L < 2) return;
-          const cell = State.grid.cellSize, u = cell / 100, angle = Math.atan2(dy, dx), win = obs.type === "window";
+          const sh = ObstacleManager.portalShape(obs);
+          if (sh.L < 2) return;
           const mx = (obs.x1 + obs.x2) / 2, my = (obs.y1 + obs.y2) / 2;
-          // The thickness set on the page counts from its default (12): the same number looks alike on every grid
-          const th = Math.max(5, Math.min(40, ObstacleManager.getThickness(obs))) / 12 * (win ? 15 : 17) * u;
-          const post = Math.min(L * 0.14, 11 * u), inner = L - post * 2;
-          const two = win || L >= cell * 1.5;
+          // The room it takes, from its first end: frame and leaves, with their thickness and shadow
+          const c = Math.cos(sh.angle), s = Math.sin(sh.angle), pad = sh.th * 0.95 + 9 * sh.u, xs = [0, c * sh.L], ys = [0, s * sh.L];
+          if (obs.open) for (const l of sh.leaves) { xs.push(c * l.x + Math.cos(sh.angle + l.turn) * sh.len); ys.push(s * l.x + Math.sin(sh.angle + l.turn) * sh.len); }
+          const box = [Math.min(...xs) - pad, Math.min(...ys) - pad, Math.max(...xs) + pad, Math.max(...ys) + pad];
+          const z = State.camera.zoom, more = 24;   // the handle and the ends can stick out of it when zoomed far out
+          if ((obs.x1 + box[2]) * z + State.camera.x < -more || (obs.y1 + box[3]) * z + State.camera.y < -more
+            || (obs.x1 + box[0]) * z + State.camera.x > Viewport.width + more || (obs.y1 + box[1]) * z + State.camera.y > Viewport.height + more) return;
+          if (!obs.id || !this.layPortalPic(obs, sh, isSel, box)) this.paintPortal(obs, sh, isSel);
+
+          // In the middle: a handle on a shut one; the round marker when it is open, and for the DM when locked, secret or picked
+          if (obs.open || (!isPlayerPOV && (obs.locked || obs.secret || isSel))) {
+            const font = obs.secret && !obs.open ? document.fonts?.check?.('600 12px Spectral') : "";
+            this.layPortalMark(`${obs.type} ${obs.open} ${obs.locked} ${obs.secret} ${isSel} ${font}`, mx, my, this.portalMarkR(invZ) * 1.5, (x, y) => this.drawPortalMedallion(x, y, obs, isSel, invZ));
+          } else {
+            this.layPortalMark(sh.win ? `pulls ${sh.angle.toFixed(4)}` : "ring", mx, my, ObstacleManager.portalHandleR(obs, sh.u, invZ) * (sh.win ? 3.5 : 1.7), (x, y) => this.drawPortalHandle(x, y, sh.angle, sh.u, obs, invZ));
+          }
+
+          if (onWallsLayer) {   // where to pull its ends
+            const er = (isSel ? 5.5 : 3) * invZ;
+            for (const [ex, ey] of [[obs.x1, obs.y1], [obs.x2, obs.y2]]) {
+              ctx.fillStyle = "rgba(14, 7, 2, 0.85)"; ctx.beginPath(); ctx.arc(ex, ey, er * 1.35, 0, 7); ctx.fill();
+              ctx.fillStyle = isSel ? "#ffffff" : "#ffe2a0"; ctx.beginPath(); ctx.arc(ex, ey, er, 0, 7); ctx.fill();
+            }
+          }
+        },
+
+        // The thing itself, without its handle: that one keeps a size on the screen
+        paintPortal(obs, sh, isSel) {
+          const ctx = this.pc, { win, u, th, L, angle, post, inner, two, len, leaves, leafTh } = sh;
+          const block = (x, y, w, h, fill, o = {}) => this.portalBlock(x, y, w, h, fill, { u, ...o });
           const secret = obs.secret && !obs.open, oak = this.portalGrain("oak"), stone = this.portalGrain("stone");
 
-          // One leaf from its hinge at 0 along x. dir: which side of it the hinge irons are on
+          // One leaf from its hinge at 0 along x.
           const doorLeaf = (len) => {
-            this.portalBlock(0, -th / 2, len, th, secret ? stone : oak, secret ? { line: "rgba(184, 150, 220, 0.95)" } : {});
+            block(0, -th / 2, len, th, secret ? stone : oak, secret ? { line: "rgba(184, 150, 220, 0.95)" } : {});
             if (secret) return;
             ctx.strokeStyle = "rgba(20, 9, 2, 0.75)"; ctx.lineWidth = 1.1 * u;
             ctx.beginPath(); ctx.moveTo(0, -th * 0.02); ctx.lineTo(len, -th * 0.02); ctx.stroke();
             ctx.strokeStyle = "rgba(240, 190, 122, 0.28)"; ctx.beginPath(); ctx.moveTo(0, th * 0.06); ctx.lineTo(len, th * 0.06); ctx.stroke();
             for (const f of two ? [0.16, 0.72] : [0.17, 0.83]) {
-              const w = 6.5 * u, x = len * f - w / 2;
-              this.portalBlock(x, -th / 2 - 0.9 * u, w, th + 1.8 * u, "#3b3a39", { drop: 0.3, edge: 0.75 });
+              const w = Math.min(6.5 * u, len * 0.24), x = len * f - w / 2;
+              block(x, -th / 2 - 0.9 * u, w, th + 1.8 * u, "#3b3a39", { drop: 0.3, edge: 0.75 });
               for (const y of [-th * 0.27, th * 0.27]) this.portalStud(x + w / 2, y, 1.5 * u);
             }
           };
           const glass = (len, h) => {
-            this.portalBlock(0, -h / 2, len, h, oak, { drop: 0.7 });
-            const b = h * 0.2, w = len - b * 2, gh = h - b * 2;
+            block(0, -h / 2, len, h, oak, { drop: 0.7 });
+            const b = Math.min(h * 0.2, len * 0.3), w = len - b * 2, gh = h - h * 0.4;
             if (w <= 0) return;
             ctx.save();
             ctx.beginPath(); ctx.rect(b, -gh / 2, w, gh); ctx.clip();
@@ -20939,15 +21103,15 @@
             ctx.restore();
           };
           const shutter = (len, h) => {
-            this.portalBlock(0, -h / 2, len, h, this.portalGrain("shutter"), { drop: 0.8 });
-            const n = Math.max(3, Math.round(len / (5.6 * u))), st = (len - h * 0.4) / n;
+            block(0, -h / 2, len, h, this.portalGrain("shutter"), { drop: 0.8 });
+            const n = Math.max(3, Math.round(len / (5.6 * u))), pad = Math.min(h * 0.2, len * 0.2), st = (len - pad * 2) / n;
             for (let i = 1; i < n; i++) {   // slats
-              const x = h * 0.2 + i * st;
+              const x = pad + i * st;
               ctx.fillStyle = "rgba(10, 9, 5, 0.72)"; ctx.fillRect(x, -h * 0.32, 1.3 * u, h * 0.64);
               ctx.fillStyle = "rgba(232, 224, 186, 0.32)"; ctx.fillRect(x + 1.3 * u, -h * 0.32, 0.8 * u, h * 0.64);
             }
           };
-          const leaf = !win ? doorLeaf : (len) => (obs.opaque ? shutter : glass)(len, th * (obs.open ? 0.66 : 0.86));
+          const leaf = !win ? doorLeaf : (len) => (obs.opaque ? shutter : glass)(len, leafTh);
 
           ctx.save();
           ctx.translate(obs.x1, obs.y1);
@@ -20957,30 +21121,15 @@
           if (win || obs.open) {
             ctx.save();
             ctx.globalAlpha *= win ? 1 : 0.6;
-            this.portalBlock(post, -th * (win ? 0.5 : 0.34), inner, th * (win ? 1 : 0.68), stone, { drop: win ? 0.6 : 0, edge: win ? 0.8 : -0.8, line: "rgba(18, 10, 4, 0.55)" });
+            block(post, -th * (win ? 0.5 : 0.34), inner, th * (win ? 1 : 0.68), stone, { drop: win ? 0.6 : 0, edge: win ? 0.8 : -0.8, line: "rgba(18, 10, 4, 0.55)" });
             ctx.restore();
           }
-          const swing = win ? (obs.opaque ? 0.62 : 0.36) : 0.43;
-          const part = two ? inner / 2 - 0.5 * u : inner, len = obs.open ? (win ? Math.min(inner * 0.42, cell * 0.65) : two ? inner * 0.48 : inner) : part;
-          ctx.save(); ctx.translate(post, 0); if (obs.open) ctx.rotate(Math.PI * swing); leaf(len); ctx.restore();
-          if (two) { ctx.save(); ctx.translate(L - post, 0); ctx.rotate(obs.open ? Math.PI * (1 - swing) : Math.PI); leaf(len); ctx.restore(); }
+          for (const l of leaves) { ctx.save(); ctx.translate(l.x, 0); ctx.rotate(l.turn); leaf(len); ctx.restore(); }
           if (obs.locked && !obs.open) {   // an iron bar across it. Players never get here with it: they find out by trying
-            this.portalBlock(post * 0.4, -th * 0.17, L - post * 0.8, th * 0.34, "#4a4846", { drop: 0.5 });
+            block(post * 0.4, -th * 0.17, L - post * 0.8, th * 0.34, "#4a4846", { drop: 0.5 });
           }
-          for (const x of [0, L - post]) this.portalBlock(x, -th * 0.72, post, th * 1.44, stone);
+          for (const x of [0, L - post]) block(x, -th * 0.72, post, th * 1.44, stone);
           ctx.restore();
-
-          // In the middle: a handle on a shut one; the round marker when it is open, and for the DM when locked, secret or picked
-          if (obs.open || (!isPlayerPOV && (obs.locked || obs.secret || isSel))) this.drawPortalMedallion(mx, my, obs, isSel, invZ);
-          else this.drawPortalHandle(mx, my, angle, L, post, obs, invZ);
-
-          if (onWallsLayer) {   // where to pull its ends
-            const er = (isSel ? 5.5 : 3) * invZ;
-            for (const [ex, ey] of [[obs.x1, obs.y1], [obs.x2, obs.y2]]) {
-              ctx.fillStyle = "rgba(14, 7, 2, 0.85)"; ctx.beginPath(); ctx.arc(ex, ey, er * 1.35, 0, 7); ctx.fill();
-              ctx.fillStyle = isSel ? "#ffffff" : "#ffe2a0"; ctx.beginPath(); ctx.arc(ex, ey, er, 0, 7); ctx.fill();
-            }
-          }
         },
 
         drawWallDrawPreview() {
@@ -20988,10 +21137,10 @@
           const colorMap = {
             "draw-wall": "#fbbf24",
             "draw-invisible-wall": "#22d3ee",
-            "draw-door": "#f5a65b",
-            "draw-secret-door": "#c084fc",
-            "draw-window": "#38bdf8",
-            "draw-opaque-window": "#818cf8"
+            "draw-door": "#e3b45c",          // brass, the violet of a secret door, pewter, weathered shutters: as they are drawn
+            "draw-secret-door": "#b896dc",
+            "draw-window": "#c9d1d3",
+            "draw-opaque-window": "#b9b38e"
           };
           const col = colorMap[State.activeTool] || "#fbbf24";
 
@@ -21011,14 +21160,21 @@
 
           if (State.wallDraw.active) {
             const { startX, startY, curX, curY, orthoAxis } = State.wallDraw;
-            ctx.strokeStyle = col;
-            ctx.lineWidth = 3.5 * invZ;
-            ctx.setLineDash([7 * invZ, 5 * invZ]);
-            ctx.beginPath();
-            ctx.moveTo(startX, startY);
-            ctx.lineTo(curX, curY);
-            ctx.stroke();
-            ctx.setLineDash([]);
+            const portal = /door|window/.test(State.activeTool) && {
+              type: /door/.test(State.activeTool) ? "door" : "window", secret: State.activeTool === "draw-secret-door", opaque: State.activeTool === "draw-opaque-window",
+              x1: startX, y1: startY, x2: curX, y2: curY, open: false, locked: false, thickness: null
+            };
+            if (portal) this.drawPortal(portal, false, false, invZ, false);   // the thing itself, as it will stand there
+            else {
+              ctx.strokeStyle = col;
+              ctx.lineWidth = 3.5 * invZ;
+              ctx.setLineDash([7 * invZ, 5 * invZ]);
+              ctx.beginPath();
+              ctx.moveTo(startX, startY);
+              ctx.lineTo(curX, curY);
+              ctx.stroke();
+              ctx.setLineDash([]);
+            }
 
             // Start anchor dot
             ctx.fillStyle = "#ffffff";
@@ -21038,7 +21194,7 @@
               ctx.font = `600 ${11 * invZ}px "Barlow Semi Condensed", "Arial Narrow", Arial, sans-serif`;
               const tw = ctx.measureText(txt).width;
               const mx = (startX + curX) / 2;
-              const my = (startY + curY) / 2 - 14 * invZ;
+              const my = (startY + curY) / 2 - 14 * invZ - (portal ? ObstacleManager.portalShape(portal).th * 0.72 + 12 * invZ : 0);
               ctx.fillStyle = "rgba(14, 17, 24, 0.9)";
               ctx.fillRect(mx - tw / 2 - 5 * invZ, my - 9 * invZ, tw + 10 * invZ, 18 * invZ);
               ctx.strokeStyle = col;
@@ -25999,7 +26155,7 @@
           const L = State.activeLayer;
           if (L === "effects") return Boolean(PropManager.hitTestSelectedHandles(w.x, w.y) || EffectsManager.hitTestAnnotation(w.x, w.y) || PropManager.hitTestProp(w.x, w.y) || EffectsManager.hitTestEffect(w.x, w.y));
           if (L === "fog") return Boolean(LightManager.hitTest(w.x, w.y));
-          if (L === "walls") return Boolean(ObstacleManager.hitTestDoorBadge(w.x, w.y) || ObstacleManager.hitTestObstacle(w.x, w.y, false) || ObstacleManager.hitTestEndpoint(w.x, w.y, ObstacleManager.getSelected()));
+          if (L === "walls") return Boolean(ObstacleManager.hitTestDoorBadge(w.x, w.y) || ObstacleManager.hitTestObstacle(w.x, w.y, false, { leaves: false }) || ObstacleManager.hitTestEndpoint(w.x, w.y, ObstacleManager.getSelected()));
           return false;
         },
         // A moment later, so that a second touch (a drag right after a tap) still finds the hero where they were
