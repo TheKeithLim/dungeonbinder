@@ -429,6 +429,7 @@ const setPortals = (p) => p.evaluate((list) => {
   const T = window.__T; const S = T.State; S.obstacles = list.map(o => ({ thickness: null, ...o })); S.lighting.enabled = true; S.lighting.globalMode = 'bright'; S.tokens = [T.TokenManager.makeTokenObject({ type: 'player', name: 'ZZ Test Wren', x: 1155, y: 385 })];
   T.Viewport.fitToMap(); T.FogEngine.markDirty(true); T.FogEngine.recompute(); T.Renderer.requestRender();
 }, PORTALS);
+// Bright metal pixels in the middle: 0 without a handle, 11 or more with one (aged brass since the new look)
 // Draws the page's map twice, changing `set` in between, and says how many pixels differ
 const differ = (p, set, ids = null) => p.evaluate(([set, ids]) => {
   const T = window.__T, c = document.getElementById('vtt-canvas'), g = c.getContext('2d'); const shot = () => { T.Renderer.draw(); return g.getImageData(0, 0, c.width, c.height).data.slice(); };
@@ -455,12 +456,12 @@ async function sectionD(b) {
   await dm.click('#btn-view-player'); await wait(dm, 500); same['Player View'] = await differ(dm, { locked: true }); looks['Player View'] = [await px(dm, 210, 140, 9), await px(dm, 210, 350, 9), await px(dm, 210, 560, 9)];
   await L.shot(dm, 'b14b-map-player-1440'); await dm.click('#btn-view-dm'); await wait(dm, 500);
   chk('B14-D1', 'A locked door, clear window or shutter looks exactly like an unlocked one, at four angles: joined player, Co-DM, pop-out, TV Mode, Player View, also when the DM opened it', Object.values(same).every(n => n === 0), same);
-  chk('B14-D2', 'Shut doors carry a brass ring and shut windows silver pulls, in every player view', Object.values(looks).every(([d, w, s]) => d.brass > 15 && w.silver > 8 && s.silver > 8), looks);
+  chk('B14-D2', 'Shut doors carry a brass ring and shut windows silver pulls, in every player view', Object.values(looks).every(([d, w, s]) => d.brass > 8 && w.silver > 8 && s.silver > 8), looks);
   // The DM's own drawing: since the redesign the DM sees the same ring and pulls on shut ones, and a mark of its own
   // for locked, secret and open ones
   await setPortals(dm); await wait(dm, 400);
   const views = {}, marks = {}; for (const [k, set] of [['warm-up', { open: true }], ['shut', {}], ['locked', { locked: true }], ['open', { open: true }], ['secret', { secret: true }]]) { await dm.evaluate((set) => { const T = window.__T; T.State.obstacles.forEach(o => Object.assign(o, { open: false, locked: false, secret: false }, set)); T.FogEngine.markDirty(true); T.FogEngine.recompute(); }, set); views[k] = await canvasUrl(dm); if (k === 'shut') marks.shut = [await px(dm, 210, 140, 9), await px(dm, 210, 350, 9), await px(dm, 210, 560, 9)]; } delete views['warm-up'];
-  chk('B14-D3', "The DM's drawing tells shut, locked, open and secret ones apart; shut ones carry the ring and the pulls there too", new Set(Object.values(views)).size === 4 && marks.shut[0].brass > 15 && marks.shut[1].silver > 8 && marks.shut[2].silver > 8 && dmLock > 200 && dmBefore.length > 1000, { different: new Set(Object.values(views)).size, marks, dmLock });
+  chk('B14-D3', "The DM's drawing tells shut, locked, open and secret ones apart; shut ones carry the ring and the pulls there too", new Set(Object.values(views)).size === 4 && marks.shut[0].brass > 8 && marks.shut[1].silver > 8 && marks.shut[2].silver > 8 && dmLock > 200 && dmBefore.length > 1000, { different: new Set(Object.values(views)).size, marks, dmLock });
   await setPortals(dm); await dm.evaluate(() => window.__T.SyncManager.broadcastNow({ includeMap: true })); await wait(tv, 900);
   // Hidden ones stay hidden, remembered ones stay faded with their mark, open ones keep the round marker
   const vis = await tv.evaluate(() => {

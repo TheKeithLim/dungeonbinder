@@ -3772,8 +3772,11 @@
             const mx = (obs.x1 + obs.x2) / 2;
             const my = (obs.y1 + obs.y2) / 2;
             const sh = this.portalShape(obs);
-            const mark = obs.open ? 0 : this.portalHandleR(obs, sh.u, 1 / State.camera.zoom) * (sh.win ? 3.27 : 1.6);
-            if (Math.hypot(wx - mx, wy - my) <= Math.max(r, mark)) return obs;
+            if (Math.hypot(wx - mx, wy - my) <= r) return obs;
+            if (!obs.open) {   // its handle: a ring, or two pulls side by side along it (not wider, or it takes presses from the next square)
+              const hr = this.portalHandleR(obs, sh.u, 1 / State.camera.zoom), d = sh.win ? hr * 1.75 : 0, c = Math.cos(sh.angle) * d, s = Math.sin(sh.angle) * d;
+              if (Geometry.pointToSegmentDist(wx, wy, mx - c, my - s, mx + c, my + s) <= hr * (sh.win ? 1.52 : 1.6)) return obs;
+            }
             if (includeBody && !obs.open) {
               const bodyTol = Math.max(9 / State.camera.zoom, sh.th * 0.75);
               if (Geometry.pointToSegmentDist(wx, wy, obs.x1, obs.y1, obs.x2, obs.y2) <= bodyTol) {
