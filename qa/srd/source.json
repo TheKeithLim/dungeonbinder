@@ -1,0 +1,2157 @@
+{
+ "from": "This work includes material taken from the System Reference Document 5.1 (“SRD 5.1”) by Wizards of the Coast LLC and available at https://dnd.wizards.com/resources/systems-reference-document. The SRD 5.1 is licensed under the Creative Commons Attribution 4.0 International License available at https://creativecommons.org/licenses/by/4.0/legalcode.",
+ "monsters": {
+  "Goblin": {
+   "id": "goblin",
+   "str": 8,
+   "dex": 14,
+   "con": 10,
+   "int": 10,
+   "wis": 8,
+   "cha": 8,
+   "ac": 15,
+   "hp": 7,
+   "cr": 0.25,
+   "creatureType": "humanoid",
+   "actions": [
+    {
+     "id": "scimitar",
+     "name": "Scimitar",
+     "text": "*Melee Weapon Attack:* +4 to hit, reach 5 ft., one target. *Hit:* 5 (1d6 + 2) slashing damage.",
+     "attack": "melee",
+     "toHit": 4,
+     "reach": 5,
+     "damage": "1d6 + 2",
+     "damageType": "slashing"
+    },
+    {
+     "id": "shortbow",
+     "name": "Shortbow",
+     "text": "*Ranged Weapon Attack:* +4 to hit, range 80/320 ft., one target. *Hit:* 5 (1d6 + 2) piercing damage.",
+     "attack": "ranged",
+     "toHit": 4,
+     "normalRange": 80,
+     "longRange": 320,
+     "damage": "1d6 + 2",
+     "damageType": "piercing"
+    }
+   ]
+  },
+  "Hobgoblin": {
+   "id": "hobgoblin",
+   "str": 13,
+   "dex": 12,
+   "con": 12,
+   "int": 10,
+   "wis": 10,
+   "cha": 9,
+   "ac": 18,
+   "hp": 11,
+   "cr": 0.5,
+   "creatureType": "humanoid",
+   "actions": [
+    {
+     "id": "longsword",
+     "name": "Longsword",
+     "text": "*Melee Weapon Attack:* +3 to hit, reach 5 ft., one target. *Hit:* 5 (1d8 + 1) slashing damage, or 6 (1d10 + 1) slashing damage if used with two hands.",
+     "attack": "melee",
+     "toHit": 3,
+     "reach": 5,
+     "damage": "1d8 + 1",
+     "damageType": "slashing",
+     "versatileDamage": "1d10 + 1"
+    },
+    {
+     "id": "longbow",
+     "name": "Longbow",
+     "text": "*Ranged Weapon Attack:* +3 to hit, range 150/600 ft., one target. *Hit:* 5 (1d8 + 1) piercing damage.",
+     "attack": "ranged",
+     "toHit": 3,
+     "normalRange": 150,
+     "longRange": 600,
+     "damage": "1d8 + 1",
+     "damageType": "piercing"
+    }
+   ]
+  },
+  "Bugbear": {
+   "id": "bugbear",
+   "str": 15,
+   "dex": 14,
+   "con": 13,
+   "int": 8,
+   "wis": 11,
+   "cha": 9,
+   "ac": 16,
+   "hp": 27,
+   "cr": 1,
+   "creatureType": "humanoid",
+   "actions": [
+    {
+     "id": "morningstar",
+     "name": "Morningstar",
+     "text": "*Melee Weapon Attack:* +4 to hit, reach 5 ft., one target. *Hit:* 11 (2d8 + 2) piercing damage.",
+     "attack": "melee",
+     "toHit": 4,
+     "reach": 5,
+     "damage": "2d8 + 2",
+     "damageType": "piercing"
+    },
+    {
+     "id": "javelin",
+     "name": "Javelin",
+     "text": "*Melee or Ranged Weapon Attack:* +4 to hit, reach 5 ft. or range 30/120 ft., one target. *Hit:* 9 (2d6 + 2) piercing damage in melee or 5 (1d6 + 2) piercing damage at range.",
+     "attack": "melee",
+     "toHit": 4,
+     "reach": 5,
+     "normalRange": 30,
+     "longRange": 120,
+     "damage": "2d6 + 2",
+     "damageType": "piercing"
+    }
+   ]
+  },
+  "Kobold": {
+   "id": "kobold",
+   "str": 7,
+   "dex": 15,
+   "con": 9,
+   "int": 8,
+   "wis": 7,
+   "cha": 8,
+   "ac": 12,
+   "hp": 5,
+   "cr": 0.125,
+   "creatureType": "humanoid",
+   "actions": [
+    {
+     "id": "dagger",
+     "name": "Dagger",
+     "text": "*Melee Weapon Attack:* +4 to hit, reach 5 ft., one target. *Hit:* 4 (1d4 + 2) piercing damage.",
+     "attack": "melee",
+     "toHit": 4,
+     "reach": 5,
+     "damage": "1d4 + 2",
+     "damageType": "piercing"
+    },
+    {
+     "id": "sling",
+     "name": "Sling",
+     "text": "*Ranged Weapon Attack:* +4 to hit, range 30/120 ft., one target. *Hit:* 4 (1d4 + 2) bludgeoning damage.",
+     "attack": "ranged",
+     "toHit": 4,
+     "normalRange": 30,
+     "longRange": 120,
+     "damage": "1d4 + 2",
+     "damageType": "bludgeoning"
+    }
+   ]
+  },
+  "Skeleton": {
+   "id": "skeleton",
+   "str": 10,
+   "dex": 14,
+   "con": 15,
+   "int": 6,
+   "wis": 8,
+   "cha": 5,
+   "ac": 13,
+   "hp": 13,
+   "cr": 0.25,
+   "creatureType": "undead",
+   "damageImmunities": [
+    "damage.poison"
+   ],
+   "damageVulnerabilities": [
+    "damage.bludgeoning"
+   ],
+   "actions": [
+    {
+     "id": "shortsword",
+     "name": "Shortsword",
+     "text": "*Melee Weapon Attack:* +4 to hit, reach 5 ft., one target. *Hit:* 5 (1d6 + 2) piercing damage.",
+     "attack": "melee",
+     "toHit": 4,
+     "reach": 5,
+     "damage": "1d6 + 2",
+     "damageType": "piercing"
+    },
+    {
+     "id": "shortbow",
+     "name": "Shortbow",
+     "text": "*Ranged Weapon Attack:* +4 to hit, range 80/320 ft., one target. *Hit:* 5 (1d6 + 2) piercing damage.",
+     "attack": "ranged",
+     "toHit": 4,
+     "normalRange": 80,
+     "longRange": 320,
+     "damage": "1d6 + 2",
+     "damageType": "piercing"
+    }
+   ]
+  },
+  "Zombie": {
+   "id": "zombie",
+   "str": 13,
+   "dex": 6,
+   "con": 16,
+   "int": 3,
+   "wis": 6,
+   "cha": 5,
+   "ac": 8,
+   "hp": 22,
+   "cr": 0.25,
+   "creatureType": "undead",
+   "saves": [
+    "save.wis"
+   ],
+   "damageImmunities": [
+    "damage.poison"
+   ],
+   "actions": [
+    {
+     "id": "slam",
+     "name": "Slam",
+     "text": "*Melee Weapon Attack:* +3 to hit, reach 5 ft., one target. *Hit:* 4 (1d6 + 1) bludgeoning damage.",
+     "attack": "melee",
+     "toHit": 3,
+     "reach": 5,
+     "damage": "1d6 + 1",
+     "damageType": "bludgeoning"
+    }
+   ]
+  },
+  "Ghoul": {
+   "id": "ghoul",
+   "str": 13,
+   "dex": 15,
+   "con": 10,
+   "int": 7,
+   "wis": 10,
+   "cha": 6,
+   "ac": 12,
+   "hp": 22,
+   "cr": 1,
+   "creatureType": "undead",
+   "damageImmunities": [
+    "damage.poison"
+   ],
+   "actions": [
+    {
+     "id": "bite",
+     "name": "Bite",
+     "text": "*Melee Weapon Attack:* +2 to hit, reach 5 ft., one creature. *Hit:* 9 (2d6 + 2) piercing damage.",
+     "attack": "melee",
+     "toHit": 2,
+     "reach": 5,
+     "damage": "2d6 + 2",
+     "damageType": "piercing"
+    },
+    {
+     "id": "claws",
+     "name": "Claws",
+     "text": "*Melee Weapon Attack:* +4 to hit, reach 5 ft., one target. *Hit:* 7 (2d4 + 2) slashing damage. If the target is a creature other than an elf or undead, it must succeed on a DC 10 Constitution saving throw or be paralyzed for 1 minute. The target can repeat the saving throw at the end of each of its turns, ending the effect on itself on a success.",
+     "attack": "melee",
+     "toHit": 4,
+     "reach": 5,
+     "damage": "2d4 + 2",
+     "damageType": "slashing",
+     "save": "con",
+     "saveDc": 10,
+     "condition": "conditions.paralyzed"
+    }
+   ]
+  },
+  "Ghast": {
+   "id": "ghast",
+   "str": 16,
+   "dex": 17,
+   "con": 10,
+   "int": 11,
+   "wis": 10,
+   "cha": 8,
+   "ac": 13,
+   "hp": 36,
+   "cr": 2,
+   "creatureType": "undead",
+   "damageResistances": [
+    "damage.necrotic"
+   ],
+   "damageImmunities": [
+    "damage.poison"
+   ],
+   "actions": [
+    {
+     "id": "bite",
+     "name": "Bite",
+     "text": "*Melee Weapon Attack:* +3 to hit, reach 5 ft., one creature. *Hit:* 12 (2d8 + 3) piercing damage.",
+     "attack": "melee",
+     "toHit": 3,
+     "reach": 5,
+     "damage": "2d8 + 3",
+     "damageType": "piercing"
+    },
+    {
+     "id": "claws",
+     "name": "Claws",
+     "text": "*Melee Weapon Attack:* +5 to hit, reach 5 ft., one target. *Hit:* 10 (2d6 + 3) slashing damage. If the target is a creature other than an undead, it must succeed on a DC 10 Constitution saving throw or be paralyzed for 1 minute. The target can repeat the saving throw at the end of each of its turns, ending the effect on itself on a success.",
+     "attack": "melee",
+     "toHit": 5,
+     "reach": 5,
+     "damage": "2d6 + 3",
+     "damageType": "slashing",
+     "save": "con",
+     "saveDc": 10,
+     "condition": "conditions.paralyzed"
+    }
+   ]
+  },
+  "Wight": {
+   "id": "wight",
+   "str": 15,
+   "dex": 14,
+   "con": 16,
+   "int": 10,
+   "wis": 13,
+   "cha": 15,
+   "ac": 14,
+   "hp": 45,
+   "cr": 3,
+   "creatureType": "undead",
+   "damageResistances": [
+    "damage.necrotic",
+    "nonmagical-unsilvered"
+   ],
+   "damageImmunities": [
+    "damage.poison"
+   ],
+   "actions": [
+    {
+     "id": "multiattack",
+     "name": "Multiattack",
+     "text": "The wight makes two longsword attacks or two longbow attacks. It can use its Life Drain in place of one longsword attack."
+    },
+    {
+     "id": "life-drain",
+     "name": "Life Drain",
+     "text": "*Melee Weapon Attack:* +4 to hit, reach 5 ft., one creature. *Hit:* 5 (1d6 + 2) necrotic damage. The target must succeed on a DC 13 Constitution saving throw or its hit point maximum is reduced by an amount equal to the damage taken. This reduction lasts until the target finishes a long rest. The target dies if this effect reduces its hit point maximum to 0.\n\nA humanoid slain by this attack rises 24 hours later as a zombie under the wight's control, unless the humanoid is restored to life or its body is destroyed. The wight can have no more than twelve zombies under its control at one time.",
+     "attack": "melee",
+     "toHit": 4,
+     "reach": 5,
+     "damage": "1d6 + 2",
+     "damageType": "necrotic",
+     "save": "con",
+     "saveDc": 13
+    },
+    {
+     "id": "longsword",
+     "name": "Longsword",
+     "text": "*Melee Weapon Attack:* +4 to hit, reach 5 ft., one target. *Hit:* 6 (1d8 + 2) slashing damage, or 7 (1d10 + 2) slashing damage if used with two hands.",
+     "attack": "melee",
+     "toHit": 4,
+     "reach": 5,
+     "damage": "1d8 + 2",
+     "damageType": "slashing",
+     "versatileDamage": "1d10 + 2"
+    },
+    {
+     "id": "longbow",
+     "name": "Longbow",
+     "text": "*Ranged Weapon Attack:* +4 to hit, range 150/600 ft., one target. *Hit:* 6 (1d8 + 2) piercing damage.",
+     "attack": "ranged",
+     "toHit": 4,
+     "normalRange": 150,
+     "longRange": 600,
+     "damage": "1d8 + 2",
+     "damageType": "piercing"
+    }
+   ]
+  },
+  "Wraith": {
+   "id": "wraith",
+   "str": 6,
+   "dex": 16,
+   "con": 16,
+   "int": 12,
+   "wis": 14,
+   "cha": 15,
+   "ac": 13,
+   "hp": 67,
+   "cr": 5,
+   "creatureType": "undead",
+   "damageResistances": [
+    "damage.acid",
+    "damage.cold",
+    "damage.fire",
+    "damage.lightning",
+    "damage.thunder",
+    "nonmagical-unsilvered"
+   ],
+   "damageImmunities": [
+    "damage.necrotic",
+    "damage.poison"
+   ],
+   "actions": [
+    {
+     "id": "life-drain",
+     "name": "Life Drain",
+     "text": "*Melee Weapon Attack:* +6 to hit, reach 5 ft., one creature. *Hit:* 21 (4d8 + 3) necrotic damage. The target must succeed on a DC 14 Constitution saving throw or its hit point maximum is reduced by an amount equal to the damage taken. This reduction lasts until the target finishes a long rest. The target dies if this effect reduces its hit point maximum to 0.",
+     "attack": "melee",
+     "toHit": 6,
+     "reach": 5,
+     "damage": "4d8 + 3",
+     "damageType": "necrotic",
+     "save": "con",
+     "saveDc": 14
+    },
+    {
+     "id": "create-specter",
+     "name": "Create Specter",
+     "text": "The wraith targets a humanoid within 10 feet of it that has been dead for no longer than 1 minute and died violently. The target's spirit rises as a specter in the space of its corpse or in the nearest unoccupied space. The specter is under the wraith's control. The wraith can have no more than seven specters under its control at one time."
+    }
+   ]
+  },
+  "Specter": {
+   "id": "specter",
+   "str": 1,
+   "dex": 14,
+   "con": 11,
+   "int": 10,
+   "wis": 10,
+   "cha": 11,
+   "ac": 12,
+   "hp": 22,
+   "cr": 1,
+   "creatureType": "undead",
+   "damageResistances": [
+    "damage.acid",
+    "damage.cold",
+    "damage.fire",
+    "damage.lightning",
+    "damage.thunder",
+    "nonmagical"
+   ],
+   "damageImmunities": [
+    "damage.necrotic",
+    "damage.poison"
+   ],
+   "actions": [
+    {
+     "id": "life-drain",
+     "name": "Life Drain",
+     "text": "*Melee Spell Attack:* +4 to hit, reach 5 ft., one creature. *Hit:* 10 (3d6) necrotic damage. The target must succeed on a DC 10 Constitution saving throw or its hit point maximum is reduced by an amount equal to the damage taken. This reduction lasts until the creature finishes a long rest. The target dies if this effect reduces its hit point maximum to 0.",
+     "attack": "melee",
+     "spell": true,
+     "toHit": 4,
+     "reach": 5,
+     "damage": "3d6",
+     "damageType": "necrotic",
+     "save": "con",
+     "saveDc": 10
+    }
+   ]
+  },
+  "Shadow": {
+   "id": "shadow",
+   "str": 6,
+   "dex": 14,
+   "con": 13,
+   "int": 6,
+   "wis": 10,
+   "cha": 8,
+   "ac": 12,
+   "hp": 16,
+   "cr": 0.5,
+   "creatureType": "undead",
+   "damageResistances": [
+    "damage.acid",
+    "damage.cold",
+    "damage.fire",
+    "damage.lightning",
+    "damage.thunder",
+    "nonmagical"
+   ],
+   "damageImmunities": [
+    "damage.necrotic",
+    "damage.poison"
+   ],
+   "damageVulnerabilities": [
+    "damage.radiant"
+   ],
+   "actions": [
+    {
+     "id": "strength-drain",
+     "name": "Strength Drain",
+     "text": "*Melee Weapon Attack:* +4 to hit, reach 5 ft., one creature. *Hit:* 9 (2d6 + 2) necrotic damage, and the target's Strength score is reduced by 1d4. The target dies if this reduces its Strength to 0. Otherwise, the reduction lasts until the target finishes a short or long rest.\n\nIf a non-evil humanoid dies from this attack, a new shadow rises from the corpse 1d4 hours later.",
+     "attack": "melee",
+     "toHit": 4,
+     "reach": 5,
+     "damage": "2d6 + 2",
+     "damageType": "necrotic"
+    }
+   ]
+  },
+  "Ghost": {
+   "id": "ghost",
+   "str": 7,
+   "dex": 13,
+   "con": 10,
+   "int": 10,
+   "wis": 12,
+   "cha": 17,
+   "ac": 11,
+   "hp": 45,
+   "cr": 4,
+   "creatureType": "undead",
+   "damageResistances": [
+    "damage.acid",
+    "damage.fire",
+    "damage.lightning",
+    "damage.thunder",
+    "nonmagical"
+   ],
+   "damageImmunities": [
+    "damage.cold",
+    "damage.necrotic",
+    "damage.poison"
+   ],
+   "actions": [
+    {
+     "id": "withering-touch",
+     "name": "Withering Touch",
+     "text": "*Melee Weapon Attack:* +5 to hit, reach 5 ft., one target. *Hit:* 17 (4d6 + 3) necrotic damage.",
+     "attack": "melee",
+     "toHit": 5,
+     "reach": 5,
+     "damage": "4d6 + 3",
+     "damageType": "necrotic"
+    },
+    {
+     "id": "etherealness",
+     "name": "Etherealness",
+     "text": "The ghost enters the Ethereal Plane from the Material Plane, or vice versa. It is visible on the Material Plane while it is in the Border Ethereal, and vice versa, yet it can't affect or be affected by anything on the other plane."
+    },
+    {
+     "id": "horrifying-visage",
+     "name": "Horrifying Visage",
+     "text": "Each non-undead creature within 60 feet of the ghost that can see it must succeed on a DC 13 Wisdom saving throw or be frightened for 1 minute. If the save fails by 5 or more, the target also ages 1d4 × 10 years. A frightened target can repeat the saving throw at the end of each of its turns, ending the frightened condition on itself on a success. If a target's saving throw is successful or the effect ends for it, the target is immune to this ghost's Horrifying Visage for the next 24 hours. The aging effect can be reversed with a *greater restoration* spell, but only within 24 hours of it occurring.",
+     "save": "wis",
+     "saveDc": 13,
+     "condition": "conditions.frightened"
+    },
+    {
+     "id": "possession",
+     "name": "Possession",
+     "text": "One humanoid that the ghost can see within 5 feet of it must succeed on a DC 13 Charisma saving throw or be possessed by the ghost; the ghost then disappears, and the target is incapacitated and loses control of its body. The ghost now controls the body but doesn't deprive the target of awareness. The ghost can't be targeted by any attack, spell, or other effect, except ones that turn undead, and it retains its alignment, Intelligence, Wisdom, Charisma, and immunity to being charmed and frightened. It otherwise uses the possessed target's statistics, but doesn't gain access to the target's knowledge, class features, or proficiencies.\n\nThe possession lasts until the body drops to 0 hit points, the ghost ends it as a bonus action, or the ghost is turned or forced out by an effect like the *dispel evil and good* spell. When the possession ends, the ghost reappears in an unoccupied space within 5 feet of the body. The target is immune to this ghost's Possession for 24 hours after succeeding on the saving throw or after the possession ends.",
+     "recharge": 6
+    }
+   ]
+  },
+  "Vampire Spawn": {
+   "id": "vampire-spawn",
+   "str": 16,
+   "dex": 16,
+   "con": 16,
+   "int": 11,
+   "wis": 10,
+   "cha": 12,
+   "ac": 15,
+   "hp": 82,
+   "cr": 5,
+   "creatureType": "undead",
+   "saves": [
+    "save.dex",
+    "save.wis"
+   ],
+   "damageResistances": [
+    "damage.necrotic",
+    "nonmagical"
+   ],
+   "actions": [
+    {
+     "id": "multiattack",
+     "name": "Multiattack",
+     "text": "The vampire makes two attacks, only one of which can be a bite attack."
+    },
+    {
+     "id": "claws",
+     "name": "Claws",
+     "text": "*Melee Weapon Attack:* +6 to hit, reach 5 ft., one creature. *Hit:* 8 (2d4 + 3) slashing damage. Instead of dealing damage, the vampire can grapple the target (escape DC 13).",
+     "attack": "melee",
+     "toHit": 6,
+     "reach": 5,
+     "damage": "2d4 + 3",
+     "damageType": "slashing"
+    },
+    {
+     "id": "bite",
+     "name": "Bite",
+     "text": "*Melee Weapon Attack:* +6 to hit, reach 5 ft., one willing creature, or a creature that is grappled by the vampire, incapacitated, or restrained. *Hit:* 6 (1d6 + 3) piercing damage plus 7 (2d6) necrotic damage. The target's hit point maximum is reduced by an amount equal to the necrotic damage taken, and the vampire regains hit points equal to that amount. The reduction lasts until the target finishes a long rest. The target dies if this effect reduces its hit point maximum to 0.",
+     "attack": "melee",
+     "toHit": 6,
+     "reach": 5,
+     "damage": "1d6 + 3",
+     "damageType": "piercing",
+     "damage2": "2d6",
+     "damage2Type": "necrotic"
+    }
+   ]
+  },
+  "Vampire": {
+   "id": "vampire",
+   "str": 18,
+   "dex": 18,
+   "con": 18,
+   "int": 17,
+   "wis": 15,
+   "cha": 18,
+   "ac": 16,
+   "hp": 144,
+   "cr": 13,
+   "creatureType": "undead",
+   "saves": [
+    "save.dex",
+    "save.wis",
+    "save.cha"
+   ],
+   "damageResistances": [
+    "damage.necrotic",
+    "nonmagical"
+   ],
+   "actions": [
+    {
+     "id": "multiattack",
+     "name": "Multiattack (Vampire Form Only)",
+     "text": "The vampire makes two attacks, only one of which can be a bite attack."
+    },
+    {
+     "id": "unarmed-strike",
+     "name": "Unarmed Strike (Vampire Form Only)",
+     "text": "*Melee Weapon Attack:* +9 to hit, reach 5 ft., one creature. *Hit:* 8 (1d8 + 4) bludgeoning damage. Instead of dealing damage, the vampire can grapple the target (escape DC 18).",
+     "attack": "melee",
+     "toHit": 9,
+     "reach": 5,
+     "damage": "1d8 + 4",
+     "damageType": "bludgeoning"
+    },
+    {
+     "id": "bite",
+     "name": "Bite (Bat or Vampire Form Only)",
+     "text": "*Melee Weapon Attack:* +9 to hit, reach 5 ft., one willing creature, or a creature that is grappled by the vampire, incapacitated, or restrained. *Hit:* 7 (1d6 + 4) piercing damage plus 10 (3d6) necrotic damage. The target's hit point maximum is reduced by an amount equal to the necrotic damage taken, and the vampire regains hit points equal to that amount. The reduction lasts until the target finishes a long rest. The target dies if this effect reduces its hit point maximum to 0. A humanoid slain in this way and then buried in the ground rises the following night as a vampire spawn under the vampire's control.",
+     "attack": "melee",
+     "toHit": 9,
+     "reach": 5,
+     "damage": "1d6 + 4",
+     "damageType": "piercing",
+     "damage2": "3d6",
+     "damage2Type": "necrotic"
+    },
+    {
+     "id": "charm",
+     "name": "Charm",
+     "text": "The vampire targets one humanoid it can see within 30 feet of it. If the target can see the vampire, the target must succeed on a DC 17 Wisdom saving throw against this magic or be charmed by the vampire. The charmed target regards the vampire as a trusted friend to be heeded and protected. Although the target isn't under the vampire's control, it takes the vampire's requests or actions in the most favorable way it can, and it is a willing target for the vampire's bite attack. Each time the vampire or the vampire's companions do anything harmful to the target, it can repeat the saving throw, ending the effect on itself on a success. Otherwise, the effect lasts 24 hours or until the vampire is destroyed, is on a different plane of existence than the target, or takes a bonus action to end the effect.",
+     "save": "wis",
+     "saveDc": 17,
+     "condition": "conditions.charmed"
+    },
+    {
+     "id": "children-of-the-night",
+     "name": "Children of the Night (1/Day)",
+     "text": "The vampire magically calls 2d4 swarms of bats or rats, provided that the sun isn't up. While outdoors, the vampire can call 3d6 wolves instead. The called creatures arrive in 1d4 rounds, acting as allies of the vampire and obeying its spoken commands. The beasts remain for 1 hour, until the vampire dies, or until the vampire dismisses them as a bonus action.",
+     "perDay": 1
+    }
+   ]
+  },
+  "Lich": {
+   "id": "lich",
+   "str": 11,
+   "dex": 16,
+   "con": 16,
+   "int": 20,
+   "wis": 14,
+   "cha": 16,
+   "ac": 17,
+   "hp": 135,
+   "cr": 21,
+   "creatureType": "undead",
+   "saves": [
+    "save.con",
+    "save.int",
+    "save.wis"
+   ],
+   "damageResistances": [
+    "damage.cold",
+    "damage.lightning",
+    "damage.necrotic"
+   ],
+   "damageImmunities": [
+    "damage.poison",
+    "nonmagical"
+   ],
+   "actions": [
+    {
+     "id": "spellcasting",
+     "name": "Spellcasting",
+     "text": "",
+     "spellAbility": "int",
+     "spellDc": 20,
+     "spellAttack": 12,
+     "casterLevel": 18,
+     "slots1": 4,
+     "slots2": 3,
+     "slots3": 3,
+     "slots4": 3,
+     "slots5": 3,
+     "slots6": 1,
+     "slots7": 1,
+     "slots8": 1,
+     "slots9": 1
+    },
+    {
+     "id": "paralyzing-touch",
+     "name": "Paralyzing Touch",
+     "text": "*Melee Spell Attack:* +12 to hit, reach 5 ft., one creature. *Hit:* 10 (3d6) cold damage. The target must succeed on a DC 18 Constitution saving throw or be paralyzed for 1 minute. The target can repeat the saving throw at the end of each of its turns, ending the effect on itself on a success.",
+     "attack": "melee",
+     "spell": true,
+     "toHit": 12,
+     "reach": 5,
+     "damage": "3d6",
+     "damageType": "cold",
+     "save": "con",
+     "saveDc": 18,
+     "condition": "conditions.paralyzed"
+    }
+   ]
+  },
+  "Orc": {
+   "id": "orc",
+   "str": 16,
+   "dex": 12,
+   "con": 16,
+   "int": 7,
+   "wis": 11,
+   "cha": 10,
+   "ac": 13,
+   "hp": 15,
+   "cr": 0.5,
+   "creatureType": "humanoid",
+   "actions": [
+    {
+     "id": "greataxe",
+     "name": "Greataxe",
+     "text": "*Melee Weapon Attack:* +5 to hit, reach 5 ft., one target. *Hit:* 9 (1d12 + 3) slashing damage.",
+     "attack": "melee",
+     "toHit": 5,
+     "reach": 5,
+     "damage": "1d12 + 3",
+     "damageType": "slashing"
+    },
+    {
+     "id": "javelin",
+     "name": "Javelin",
+     "text": "*Melee or Ranged Weapon Attack:* +5 to hit, reach 5 ft. or range 30/120 ft., one target. *Hit:* 6 (1d6 + 3) piercing damage.",
+     "attack": "melee",
+     "toHit": 5,
+     "reach": 5,
+     "normalRange": 30,
+     "longRange": 120,
+     "damage": "1d6 + 3",
+     "damageType": "piercing"
+    }
+   ]
+  },
+  "Ogre": {
+   "id": "ogre",
+   "str": 19,
+   "dex": 8,
+   "con": 16,
+   "int": 5,
+   "wis": 7,
+   "cha": 7,
+   "ac": 11,
+   "hp": 59,
+   "cr": 2,
+   "creatureType": "giant",
+   "actions": [
+    {
+     "id": "greatclub",
+     "name": "Greatclub",
+     "text": "*Melee Weapon Attack:* +6 to hit, reach 5 ft., one target. *Hit:* 13 (2d8 + 4) bludgeoning damage.",
+     "attack": "melee",
+     "toHit": 6,
+     "reach": 5,
+     "damage": "2d8 + 4",
+     "damageType": "bludgeoning"
+    },
+    {
+     "id": "javelin",
+     "name": "Javelin",
+     "text": "*Melee or Ranged Weapon Attack:* +6 to hit, reach 5 ft. or range 30/120 ft., one target. *Hit:* 11 (2d6 + 4) piercing damage.",
+     "attack": "melee",
+     "toHit": 6,
+     "reach": 5,
+     "normalRange": 30,
+     "longRange": 120,
+     "damage": "2d6 + 4",
+     "damageType": "piercing"
+    }
+   ]
+  },
+  "Troll": {
+   "id": "troll",
+   "str": 18,
+   "dex": 13,
+   "con": 20,
+   "int": 7,
+   "wis": 9,
+   "cha": 7,
+   "ac": 15,
+   "hp": 84,
+   "cr": 5,
+   "creatureType": "giant",
+   "actions": [
+    {
+     "id": "multiattack",
+     "name": "Multiattack",
+     "text": "The troll makes three attacks: one with its bite and two with its claws."
+    },
+    {
+     "id": "bite",
+     "name": "Bite",
+     "text": "*Melee Weapon Attack:* +7 to hit, reach 5 ft., one target. *Hit:* 7 (1d6 + 4) piercing damage.",
+     "attack": "melee",
+     "toHit": 7,
+     "reach": 5,
+     "damage": "1d6 + 4",
+     "damageType": "piercing"
+    },
+    {
+     "id": "claw",
+     "name": "Claw",
+     "text": "*Melee Weapon Attack:* +7 to hit, reach 5 ft., one target. *Hit:* 11 (2d6 + 4) slashing damage.",
+     "attack": "melee",
+     "toHit": 7,
+     "reach": 5,
+     "damage": "2d6 + 4",
+     "damageType": "slashing"
+    }
+   ]
+  },
+  "Hill Giant": {
+   "id": "hill-giant",
+   "str": 21,
+   "dex": 8,
+   "con": 19,
+   "int": 5,
+   "wis": 9,
+   "cha": 6,
+   "ac": 13,
+   "hp": 105,
+   "cr": 5,
+   "creatureType": "giant",
+   "actions": [
+    {
+     "id": "multiattack",
+     "name": "Multiattack",
+     "text": "The giant makes two greatclub attacks."
+    },
+    {
+     "id": "greatclub",
+     "name": "Greatclub",
+     "text": "*Melee Weapon Attack:* +8 to hit, reach 10 ft., one target. *Hit:* 18 (3d8 + 5) bludgeoning damage.",
+     "attack": "melee",
+     "toHit": 8,
+     "reach": 10,
+     "damage": "3d8 + 5",
+     "damageType": "bludgeoning"
+    },
+    {
+     "id": "rock",
+     "name": "Rock",
+     "text": "*Ranged Weapon Attack:* +8 to hit, range 60/240 ft., one target. *Hit:* 21 (3d10 + 5) bludgeoning damage.",
+     "attack": "ranged",
+     "toHit": 8,
+     "normalRange": 60,
+     "longRange": 240,
+     "damage": "3d10 + 5",
+     "damageType": "bludgeoning"
+    }
+   ]
+  },
+  "Fire Giant": {
+   "id": "fire-giant",
+   "str": 25,
+   "dex": 9,
+   "con": 23,
+   "int": 10,
+   "wis": 14,
+   "cha": 13,
+   "ac": 18,
+   "hp": 162,
+   "cr": 9,
+   "creatureType": "giant",
+   "saves": [
+    "save.dex",
+    "save.con",
+    "save.cha"
+   ],
+   "damageImmunities": [
+    "damage.fire"
+   ],
+   "actions": [
+    {
+     "id": "multiattack",
+     "name": "Multiattack",
+     "text": "The giant makes two greatsword attacks."
+    },
+    {
+     "id": "greatsword",
+     "name": "Greatsword",
+     "text": "*Melee Weapon Attack:* +11 to hit, reach 10 ft., one target. *Hit:* 28 (6d6 + 7) slashing damage.",
+     "attack": "melee",
+     "toHit": 11,
+     "reach": 10,
+     "damage": "6d6 + 7",
+     "damageType": "slashing"
+    },
+    {
+     "id": "rock",
+     "name": "Rock",
+     "text": "*Ranged Weapon Attack:* +11 to hit, range 60/240 ft., one target. *Hit:* 29 (4d10 + 7) bludgeoning damage.",
+     "attack": "ranged",
+     "toHit": 11,
+     "normalRange": 60,
+     "longRange": 240,
+     "damage": "4d10 + 7",
+     "damageType": "bludgeoning"
+    }
+   ]
+  },
+  "Frost Giant": {
+   "id": "frost-giant",
+   "str": 23,
+   "dex": 9,
+   "con": 21,
+   "int": 9,
+   "wis": 10,
+   "cha": 12,
+   "ac": 15,
+   "hp": 138,
+   "cr": 8,
+   "creatureType": "giant",
+   "saves": [
+    "save.con",
+    "save.wis",
+    "save.cha"
+   ],
+   "damageImmunities": [
+    "damage.cold"
+   ],
+   "actions": [
+    {
+     "id": "multiattack",
+     "name": "Multiattack",
+     "text": "The giant makes two greataxe attacks."
+    },
+    {
+     "id": "greataxe",
+     "name": "Greataxe",
+     "text": "*Melee Weapon Attack:* +9 to hit, reach 10 ft., one target. *Hit:* 25 (3d12 + 6) slashing damage.",
+     "attack": "melee",
+     "toHit": 9,
+     "reach": 10,
+     "damage": "3d12 + 6",
+     "damageType": "slashing"
+    },
+    {
+     "id": "rock",
+     "name": "Rock",
+     "text": "*Ranged Weapon Attack:* +9 to hit, range 60/240 ft., one target. *Hit:* 28 (4d10 + 6) bludgeoning damage.",
+     "attack": "ranged",
+     "toHit": 9,
+     "normalRange": 60,
+     "longRange": 240,
+     "damage": "4d10 + 6",
+     "damageType": "bludgeoning"
+    }
+   ]
+  },
+  "Bandit Captain": {
+   "id": "bandit-captain",
+   "str": 15,
+   "dex": 16,
+   "con": 14,
+   "int": 14,
+   "wis": 11,
+   "cha": 14,
+   "ac": 15,
+   "hp": 65,
+   "cr": 2,
+   "creatureType": "humanoid",
+   "saves": [
+    "save.str",
+    "save.dex",
+    "save.wis"
+   ],
+   "actions": [
+    {
+     "id": "multiattack",
+     "name": "Multiattack",
+     "text": "The captain makes three melee attacks: two with its scimitar and one with its dagger. Or the captain makes two ranged attacks with its daggers."
+    },
+    {
+     "id": "scimitar",
+     "name": "Scimitar",
+     "text": "*Melee Weapon Attack:* +5 to hit, reach 5 ft., one target. *Hit:* 6 (1d6 + 3) slashing damage.",
+     "attack": "melee",
+     "toHit": 5,
+     "reach": 5,
+     "damage": "1d6 + 3",
+     "damageType": "slashing"
+    },
+    {
+     "id": "dagger",
+     "name": "Dagger",
+     "text": "*Melee or Ranged Weapon Attack:* +5 to hit, reach 5 ft. or range 20/60 ft., one target. *Hit:* 5 (1d4 + 3) piercing damage.",
+     "attack": "melee",
+     "toHit": 5,
+     "reach": 5,
+     "normalRange": 20,
+     "longRange": 60,
+     "damage": "1d4 + 3",
+     "damageType": "piercing"
+    }
+   ]
+  },
+  "Bandit": {
+   "id": "bandit",
+   "str": 11,
+   "dex": 12,
+   "con": 12,
+   "int": 10,
+   "wis": 10,
+   "cha": 10,
+   "ac": 12,
+   "hp": 11,
+   "cr": 0.125,
+   "creatureType": "humanoid",
+   "actions": [
+    {
+     "id": "scimitar",
+     "name": "Scimitar",
+     "text": "*Melee Weapon Attack:* +3 to hit, reach 5 ft., one target. *Hit:* 4 (1d6 + 1) slashing damage.",
+     "attack": "melee",
+     "toHit": 3,
+     "reach": 5,
+     "damage": "1d6 + 1",
+     "damageType": "slashing"
+    },
+    {
+     "id": "light-crossbow",
+     "name": "Light Crossbow",
+     "text": "*Ranged Weapon Attack:* +3 to hit, range 80 ft./320 ft., one target. *Hit:* 5 (1d8 + 1) piercing damage.",
+     "attack": "ranged",
+     "toHit": 3,
+     "normalRange": 80,
+     "longRange": 320,
+     "damage": "1d8 + 1",
+     "damageType": "piercing"
+    }
+   ]
+  },
+  "Cult Fanatic": {
+   "id": "cult-fanatic",
+   "str": 11,
+   "dex": 14,
+   "con": 12,
+   "int": 10,
+   "wis": 13,
+   "cha": 14,
+   "ac": 13,
+   "hp": 33,
+   "cr": 2,
+   "creatureType": "humanoid",
+   "actions": [
+    {
+     "id": "spellcasting",
+     "name": "Spellcasting",
+     "text": "",
+     "spellAbility": "wis",
+     "spellDc": 11,
+     "spellAttack": 3,
+     "casterLevel": 4,
+     "slots1": 4,
+     "slots2": 3
+    },
+    {
+     "id": "multiattack",
+     "name": "Multiattack",
+     "text": "The fanatic makes two melee attacks."
+    },
+    {
+     "id": "dagger",
+     "name": "Dagger",
+     "text": "*Melee or Ranged Weapon Attack:* +4 to hit, reach 5 ft. or range 20/60 ft., one creature. *Hit*: 4 (1d4 + 2) piercing damage.",
+     "attack": "melee",
+     "toHit": 4,
+     "reach": 5,
+     "normalRange": 20,
+     "longRange": 60,
+     "damage": "1d4 + 2",
+     "damageType": "piercing"
+    }
+   ]
+  },
+  "Cultist": {
+   "id": "cultist",
+   "str": 11,
+   "dex": 12,
+   "con": 10,
+   "int": 10,
+   "wis": 11,
+   "cha": 10,
+   "ac": 12,
+   "hp": 9,
+   "cr": 0.125,
+   "creatureType": "humanoid",
+   "actions": [
+    {
+     "id": "scimitar",
+     "name": "Scimitar",
+     "text": "*Melee Weapon Attack:* +3 to hit, reach 5 ft., one creature. *Hit:* 4 (1d6 + 1) slashing damage.",
+     "attack": "melee",
+     "toHit": 3,
+     "reach": 5,
+     "damage": "1d6 + 1",
+     "damageType": "slashing"
+    }
+   ]
+  },
+  "Guard": {
+   "id": "guard",
+   "str": 13,
+   "dex": 12,
+   "con": 12,
+   "int": 10,
+   "wis": 11,
+   "cha": 10,
+   "ac": 16,
+   "hp": 11,
+   "cr": 0.125,
+   "creatureType": "humanoid",
+   "actions": [
+    {
+     "id": "spear",
+     "name": "Spear",
+     "text": "*Melee or Ranged Weapon Attack:* +3 to hit, reach 5 ft. or range 20/60 ft., one target. *Hit:* 4 (1d6 + 1) piercing damage, or 5 (1d8 + 1) piercing damage if used with two hands to make a melee attack.",
+     "attack": "melee",
+     "toHit": 3,
+     "reach": 5,
+     "normalRange": 20,
+     "longRange": 60,
+     "damage": "1d6 + 1",
+     "damageType": "piercing",
+     "versatileDamage": "1d8 + 1"
+    }
+   ]
+  },
+  "Knight": {
+   "id": "knight",
+   "str": 16,
+   "dex": 11,
+   "con": 14,
+   "int": 11,
+   "wis": 11,
+   "cha": 15,
+   "ac": 18,
+   "hp": 52,
+   "cr": 3,
+   "creatureType": "humanoid",
+   "saves": [
+    "save.con",
+    "save.wis"
+   ],
+   "actions": [
+    {
+     "id": "multiattack",
+     "name": "Multiattack",
+     "text": "The knight makes two melee attacks."
+    },
+    {
+     "id": "greatsword",
+     "name": "Greatsword",
+     "text": "*Melee Weapon Attack:* +5 to hit, reach 5 ft., one target. *Hit:* 10 (2d6 + 3) slashing damage.",
+     "attack": "melee",
+     "toHit": 5,
+     "reach": 5,
+     "damage": "2d6 + 3",
+     "damageType": "slashing"
+    },
+    {
+     "id": "heavy-crossbow",
+     "name": "Heavy Crossbow",
+     "text": "*Ranged Weapon Attack:* +2 to hit, range 100/400 ft., one target. *Hit:* 5 (1d10) piercing damage.",
+     "attack": "ranged",
+     "toHit": 2,
+     "normalRange": 100,
+     "longRange": 400,
+     "damage": "1d10",
+     "damageType": "piercing"
+    },
+    {
+     "id": "leadership",
+     "name": "Leadership (Recharges after a Short or Long Rest)",
+     "text": "For 1 minute, the knight can utter a special command or warning whenever a nonhostile creature that it can see within 30 feet of it makes an attack roll or a saving throw. The creature can add a d4 to its roll provided it can hear and understand the knight. A creature can benefit from only one Leadership die at a time. This effect ends if the knight is incapacitated.",
+     "perRest": true
+    }
+   ]
+  },
+  "Archmage": {
+   "id": "archmage",
+   "str": 10,
+   "dex": 14,
+   "con": 12,
+   "int": 20,
+   "wis": 15,
+   "cha": 16,
+   "ac": 12,
+   "hp": 99,
+   "cr": 12,
+   "creatureType": "humanoid",
+   "saves": [
+    "save.int",
+    "save.wis"
+   ],
+   "damageResistances": [
+    "spell",
+    "nonmagical"
+   ],
+   "actions": [
+    {
+     "id": "spellcasting",
+     "name": "Spellcasting",
+     "text": "",
+     "spellAbility": "int",
+     "spellDc": 17,
+     "spellAttack": 9,
+     "casterLevel": 18,
+     "slots1": 4,
+     "slots2": 3,
+     "slots3": 3,
+     "slots4": 3,
+     "slots5": 3,
+     "slots6": 1,
+     "slots7": 1,
+     "slots8": 1,
+     "slots9": 1
+    },
+    {
+     "id": "dagger",
+     "name": "Dagger",
+     "text": "*Melee or Ranged Weapon Attack:* +6 to hit, reach 5 ft. or range 20/60 ft., one target. *Hit:* 4 (1d4 + 2) piercing damage.",
+     "attack": "melee",
+     "toHit": 6,
+     "reach": 5,
+     "normalRange": 20,
+     "longRange": 60,
+     "damage": "1d4 + 2",
+     "damageType": "piercing"
+    }
+   ]
+  },
+  "Mage": {
+   "id": "mage",
+   "str": 9,
+   "dex": 14,
+   "con": 11,
+   "int": 17,
+   "wis": 12,
+   "cha": 11,
+   "ac": 12,
+   "hp": 40,
+   "cr": 6,
+   "creatureType": "humanoid",
+   "saves": [
+    "save.int",
+    "save.wis"
+   ],
+   "actions": [
+    {
+     "id": "spellcasting",
+     "name": "Spellcasting",
+     "text": "",
+     "spellAbility": "int",
+     "spellDc": 14,
+     "spellAttack": 6,
+     "casterLevel": 9,
+     "slots1": 4,
+     "slots2": 3,
+     "slots3": 3,
+     "slots4": 3,
+     "slots5": 1
+    },
+    {
+     "id": "dagger",
+     "name": "Dagger",
+     "text": "*Melee or Ranged Weapon Attack:* +5 to hit, reach 5 ft. or range 20/60 ft., one target. *Hit:* 4 (1d4 + 2) piercing damage.",
+     "attack": "melee",
+     "toHit": 5,
+     "reach": 5,
+     "normalRange": 20,
+     "longRange": 60,
+     "damage": "1d4 + 2",
+     "damageType": "piercing"
+    }
+   ]
+  },
+  "Assassin": {
+   "id": "assassin",
+   "str": 11,
+   "dex": 16,
+   "con": 14,
+   "int": 13,
+   "wis": 11,
+   "cha": 10,
+   "ac": 15,
+   "hp": 78,
+   "cr": 8,
+   "creatureType": "humanoid",
+   "saves": [
+    "save.dex",
+    "save.int"
+   ],
+   "damageResistances": [
+    "damage.poison"
+   ],
+   "actions": [
+    {
+     "id": "multiattack",
+     "name": "Multiattack",
+     "text": "The assassin makes two shortsword attacks."
+    },
+    {
+     "id": "shortsword",
+     "name": "Shortsword",
+     "text": "*Melee Weapon Attack:* +6 to hit, reach 5 ft., one target. *Hit:* 6 (1d6 + 3) piercing damage, and the target must make a DC 15 Constitution saving throw, taking 24 (7d6) poison damage on a failed save, or half as much damage on a successful one.",
+     "attack": "melee",
+     "toHit": 6,
+     "reach": 5,
+     "damage": "1d6 + 3",
+     "damageType": "piercing",
+     "save": "con",
+     "saveDc": 15,
+     "saveDamage": "7d6",
+     "saveDamageType": "poison",
+     "saveEffect": "half"
+    },
+    {
+     "id": "light-crossbow",
+     "name": "Light Crossbow",
+     "text": "*Ranged Weapon Attack:* +6 to hit, range 80/320 ft., one target. *Hit:* 7 (1d8 + 3) piercing damage, and the target must make a DC 15 Constitution saving throw, taking 24 (7d6) poison damage on a failed save, or half as much damage on a successful one.",
+     "attack": "ranged",
+     "toHit": 6,
+     "normalRange": 80,
+     "longRange": 320,
+     "damage": "1d8 + 3",
+     "damageType": "piercing",
+     "save": "con",
+     "saveDc": 15,
+     "saveDamage": "7d6",
+     "saveDamageType": "poison",
+     "saveEffect": "half"
+    }
+   ]
+  },
+  "Dire Wolf": {
+   "id": "dire-wolf",
+   "str": 17,
+   "dex": 15,
+   "con": 15,
+   "int": 3,
+   "wis": 12,
+   "cha": 7,
+   "ac": 14,
+   "hp": 37,
+   "cr": 1,
+   "creatureType": "beast",
+   "actions": [
+    {
+     "id": "bite",
+     "name": "Bite",
+     "text": "*Melee Weapon Attack:* +5 to hit, reach 5 ft., one target. *Hit:* 10 (2d6 + 3) piercing damage. If the target is a creature, it must succeed on a DC 13 Strength saving throw or be knocked prone.",
+     "attack": "melee",
+     "toHit": 5,
+     "reach": 5,
+     "damage": "2d6 + 3",
+     "damageType": "piercing",
+     "save": "str",
+     "saveDc": 13,
+     "condition": "conditions.prone"
+    }
+   ]
+  },
+  "Wolf": {
+   "id": "wolf",
+   "str": 12,
+   "dex": 15,
+   "con": 12,
+   "int": 3,
+   "wis": 12,
+   "cha": 6,
+   "ac": 13,
+   "hp": 11,
+   "cr": 0.25,
+   "creatureType": "beast",
+   "actions": [
+    {
+     "id": "bite",
+     "name": "Bite",
+     "text": "*Melee Weapon Attack:* +4 to hit, reach 5 ft., one target. *Hit:* 7 (2d4 + 2) piercing damage. If the target is a creature, it must succeed on a DC 11 Strength saving throw or be knocked prone.",
+     "attack": "melee",
+     "toHit": 4,
+     "reach": 5,
+     "damage": "2d4 + 2",
+     "damageType": "piercing",
+     "save": "str",
+     "saveDc": 11,
+     "condition": "conditions.prone"
+    }
+   ]
+  },
+  "Giant Spider": {
+   "id": "giant-spider",
+   "str": 14,
+   "dex": 16,
+   "con": 12,
+   "int": 2,
+   "wis": 11,
+   "cha": 4,
+   "ac": 14,
+   "hp": 26,
+   "cr": 1,
+   "creatureType": "beast",
+   "actions": [
+    {
+     "id": "bite",
+     "name": "Bite",
+     "text": "*Melee Weapon Attack:* +5 to hit, reach 5 ft., one creature. *Hit:* 7 (1d8 + 3) piercing damage, and the target must make a DC 11 Constitution saving throw, taking 9 (2d8) poison damage on a failed save, or half as much damage on a successful one. If the poison damage reduces the target to 0 hit points, the target is stable but poisoned for 1 hour, even after regaining hit points, and is paralyzed while poisoned in this way.",
+     "attack": "melee",
+     "toHit": 5,
+     "reach": 5,
+     "damage": "1d8 + 3",
+     "damageType": "piercing",
+     "save": "con",
+     "saveDc": 11,
+     "saveDamage": "2d8",
+     "saveDamageType": "poison",
+     "saveEffect": "half"
+    },
+    {
+     "id": "web",
+     "name": "Web",
+     "text": "*Ranged Weapon Attack:* +5 to hit, range 30/60 ft., one creature. *Hit:* The target is restrained by webbing. As an action, the restrained target can make a DC 12 Strength check, bursting the webbing on a success. The webbing can also be attacked and destroyed (AC 10; hp 5; vulnerability to fire damage; immunity to bludgeoning, poison, and psychic damage).",
+     "attack": "ranged",
+     "toHit": 5,
+     "normalRange": 30,
+     "longRange": 60,
+     "condition": "conditions.restrained",
+     "recharge": 5
+    }
+   ]
+  },
+  "Giant Rat": {
+   "id": "giant-rat",
+   "str": 7,
+   "dex": 15,
+   "con": 11,
+   "int": 2,
+   "wis": 10,
+   "cha": 4,
+   "ac": 12,
+   "hp": 7,
+   "cr": 0.125,
+   "creatureType": "beast",
+   "actions": [
+    {
+     "id": "bite",
+     "name": "Bite",
+     "text": "*Melee Weapon Attack:* +4 to hit, reach 5 ft., one target. *Hit:* 4 (1d4 + 2) piercing damage.",
+     "attack": "melee",
+     "toHit": 4,
+     "reach": 5,
+     "damage": "1d4 + 2",
+     "damageType": "piercing"
+    }
+   ]
+  },
+  "Owlbear": {
+   "id": "owlbear",
+   "str": 20,
+   "dex": 12,
+   "con": 17,
+   "int": 3,
+   "wis": 12,
+   "cha": 7,
+   "ac": 13,
+   "hp": 59,
+   "cr": 3,
+   "creatureType": "monstrosity",
+   "actions": [
+    {
+     "id": "multiattack",
+     "name": "Multiattack",
+     "text": "The owlbear makes two attacks: one with its beak and one with its claws."
+    },
+    {
+     "id": "beak",
+     "name": "Beak",
+     "text": "*Melee Weapon Attack:* +7 to hit, reach 5 ft., one creature. *Hit:* 10 (1d10 + 5) piercing damage.",
+     "attack": "melee",
+     "toHit": 7,
+     "reach": 5,
+     "damage": "1d10 + 5",
+     "damageType": "piercing"
+    },
+    {
+     "id": "claws",
+     "name": "Claws",
+     "text": "*Melee Weapon Attack:* +7 to hit, reach 5 ft., one target. *Hit:* 14 (2d8 + 5) slashing damage.",
+     "attack": "melee",
+     "toHit": 7,
+     "reach": 5,
+     "damage": "2d8 + 5",
+     "damageType": "slashing"
+    }
+   ]
+  },
+  "Mimic": {
+   "id": "mimic",
+   "str": 17,
+   "dex": 12,
+   "con": 15,
+   "int": 5,
+   "wis": 13,
+   "cha": 8,
+   "ac": 12,
+   "hp": 58,
+   "cr": 2,
+   "creatureType": "monstrosity",
+   "damageImmunities": [
+    "damage.acid"
+   ],
+   "actions": [
+    {
+     "id": "pseudopod",
+     "name": "Pseudopod",
+     "text": "*Melee Weapon Attack:* +5 to hit, reach 5 ft., one target. *Hit:* 7 (1d8 + 3) bludgeoning damage. If the mimic is in object form, the target is subjected to its Adhesive trait.",
+     "attack": "melee",
+     "toHit": 5,
+     "reach": 5,
+     "damage": "1d8 + 3",
+     "damageType": "bludgeoning"
+    },
+    {
+     "id": "bite",
+     "name": "Bite",
+     "text": "*Melee Weapon Attack:* +5 to hit, reach 5 ft., one target. *Hit:* 7 (1d8 + 3) piercing damage plus 4 (1d8) acid damage.",
+     "attack": "melee",
+     "toHit": 5,
+     "reach": 5,
+     "damage": "1d8 + 3",
+     "damageType": "piercing",
+     "damage2": "1d8",
+     "damage2Type": "acid"
+    }
+   ]
+  },
+  "Gelatinous Cube": {
+   "id": "gelatinous-cube",
+   "str": 14,
+   "dex": 3,
+   "con": 20,
+   "int": 1,
+   "wis": 6,
+   "cha": 1,
+   "ac": 6,
+   "hp": 84,
+   "cr": 2,
+   "creatureType": "ooze",
+   "actions": [
+    {
+     "id": "pseudopod",
+     "name": "Pseudopod",
+     "text": "*Melee Weapon Attack:* +4 to hit, reach 5 ft., one creature. *Hit:* 10 (3d6) acid damage.",
+     "attack": "melee",
+     "toHit": 4,
+     "reach": 5,
+     "damage": "3d6",
+     "damageType": "acid"
+    },
+    {
+     "id": "engulf",
+     "name": "Engulf",
+     "text": "The cube moves up to its speed. While doing so, it can enter Large or smaller creatures' spaces. Whenever the cube enters a creature's space, the creature must make a DC 12 Dexterity saving throw.\n\nOn a successful save, the creature can choose to be pushed 5 feet back or to the side of the cube. A creature that chooses not to be pushed suffers the consequences of a failed saving throw.\n\nOn a failed save, the cube enters the creature's space, and the creature takes 10 (3d6) acid damage and is engulfed. The engulfed creature can't breathe, is restrained, and takes 21 (6d6) acid damage at the start of each of the cube's turns. When the cube moves, the engulfed creature moves with it.\n\nAn engulfed creature can try to escape by taking an action to make a DC 12 Strength check. On a success, the creature escapes and enters a space of its choice within 5 feet of the cube."
+    }
+   ]
+  },
+  "Gargoyle": {
+   "id": "gargoyle",
+   "str": 15,
+   "dex": 11,
+   "con": 16,
+   "int": 6,
+   "wis": 11,
+   "cha": 7,
+   "ac": 15,
+   "hp": 52,
+   "cr": 2,
+   "creatureType": "elemental",
+   "damageResistances": [
+    "nonmagical-not-adamantine"
+   ],
+   "damageImmunities": [
+    "damage.poison"
+   ],
+   "actions": [
+    {
+     "id": "multiattack",
+     "name": "Multiattack",
+     "text": "The gargoyle makes two attacks: one with its bite and one with its claws."
+    },
+    {
+     "id": "bite",
+     "name": "Bite",
+     "text": "*Melee Weapon Attack:* +4 to hit, reach 5 ft., one target. *Hit:* 5 (1d6 + 2) piercing damage.",
+     "attack": "melee",
+     "toHit": 4,
+     "reach": 5,
+     "damage": "1d6 + 2",
+     "damageType": "piercing"
+    },
+    {
+     "id": "claws",
+     "name": "Claws",
+     "text": "*Melee Weapon Attack:* +4 to hit, reach 5 ft., one target. *Hit:* 5 (1d6 + 2) slashing damage.",
+     "attack": "melee",
+     "toHit": 4,
+     "reach": 5,
+     "damage": "1d6 + 2",
+     "damageType": "slashing"
+    }
+   ]
+  },
+  "Basilisk": {
+   "id": "basilisk",
+   "str": 16,
+   "dex": 8,
+   "con": 15,
+   "int": 2,
+   "wis": 8,
+   "cha": 7,
+   "ac": 15,
+   "hp": 52,
+   "cr": 3,
+   "creatureType": "monstrosity",
+   "actions": [
+    {
+     "id": "bite",
+     "name": "Bite",
+     "text": "*Melee Weapon Attack:* +5 to hit, reach 5 ft., one target. H*it:* 10 (2d6 + 3) piercing damage plus 7 (2d6) poison damage.",
+     "attack": "melee",
+     "toHit": 5,
+     "reach": 5,
+     "damage": "2d6 + 3",
+     "damageType": "piercing",
+     "damage2": "2d6",
+     "damage2Type": "poison"
+    }
+   ]
+  },
+  "Minotaur": {
+   "id": "minotaur",
+   "str": 18,
+   "dex": 11,
+   "con": 16,
+   "int": 6,
+   "wis": 16,
+   "cha": 9,
+   "ac": 14,
+   "hp": 76,
+   "cr": 3,
+   "creatureType": "monstrosity",
+   "actions": [
+    {
+     "id": "greataxe",
+     "name": "Greataxe",
+     "text": "*Melee Weapon Attack:* +6 to hit, reach 5 ft., one target. *Hit:* 17 (2d12 + 4) slashing damage.",
+     "attack": "melee",
+     "toHit": 6,
+     "reach": 5,
+     "damage": "2d12 + 4",
+     "damageType": "slashing"
+    },
+    {
+     "id": "gore",
+     "name": "Gore",
+     "text": "*Melee Weapon Attack:* +6 to hit, reach 5 ft., one target. *Hit:* 13 (2d8 + 4) piercing damage.",
+     "attack": "melee",
+     "toHit": 6,
+     "reach": 5,
+     "damage": "2d8 + 4",
+     "damageType": "piercing"
+    }
+   ]
+  },
+  "Imp": {
+   "id": "imp",
+   "str": 6,
+   "dex": 17,
+   "con": 13,
+   "int": 11,
+   "wis": 12,
+   "cha": 14,
+   "ac": 13,
+   "hp": 10,
+   "cr": 1,
+   "creatureType": "fiend",
+   "damageResistances": [
+    "damage.cold",
+    "nonmagical-unsilvered"
+   ],
+   "damageImmunities": [
+    "damage.fire",
+    "damage.poison"
+   ],
+   "actions": [
+    {
+     "id": "sting",
+     "name": "Sting (Bite in Beast Form)",
+     "text": "*Melee Weapon Attack:* +5 to hit, reach 5 ft., one target. *Hit:* 5 (1d4 + 3) piercing damage, and the target must make on a DC 11 Constitution saving throw, taking 10 (3d6) poison damage on a failed save, or half as much damage on a successful one.",
+     "attack": "melee",
+     "toHit": 5,
+     "reach": 5,
+     "damage": "1d4 + 3",
+     "damageType": "piercing",
+     "save": "con",
+     "saveDc": 11,
+     "saveDamage": "3d6",
+     "saveDamageType": "poison",
+     "saveEffect": "half"
+    },
+    {
+     "id": "invisibility",
+     "name": "Invisibility",
+     "text": "The imp magically turns invisible until it attacks or until its concentration ends (as if concentrating on a spell). Any equipment the imp wears or carries is invisible with it."
+    }
+   ]
+  },
+  "Animated Armor": {
+   "id": "animated-armor",
+   "str": 14,
+   "dex": 11,
+   "con": 13,
+   "int": 1,
+   "wis": 3,
+   "cha": 1,
+   "ac": 18,
+   "hp": 33,
+   "cr": 1,
+   "creatureType": "construct",
+   "damageImmunities": [
+    "damage.poison",
+    "damage.psychic"
+   ],
+   "actions": [
+    {
+     "id": "multiattack",
+     "name": "Multiattack",
+     "text": "The armor makes two melee attacks."
+    },
+    {
+     "id": "slam",
+     "name": "Slam",
+     "text": "*Melee Weapon Attack:* +4 to hit, reach 5 ft., one target. *Hit:* 5 (1d6 + 2) bludgeoning damage.",
+     "attack": "melee",
+     "toHit": 4,
+     "reach": 5,
+     "damage": "1d6 + 2",
+     "damageType": "bludgeoning"
+    }
+   ]
+  },
+  "Flying Sword": {
+   "id": "flying-sword",
+   "str": 12,
+   "dex": 15,
+   "con": 11,
+   "int": 1,
+   "wis": 5,
+   "cha": 1,
+   "ac": 17,
+   "hp": 17,
+   "cr": 0.25,
+   "creatureType": "construct",
+   "saves": [
+    "save.dex"
+   ],
+   "damageImmunities": [
+    "damage.poison",
+    "damage.psychic"
+   ],
+   "actions": [
+    {
+     "id": "longsword",
+     "name": "Longsword",
+     "text": "*Melee Weapon Attack:* +3 to hit, reach 5 ft., one target. *Hit:* 5 (1d8 + 1) slashing damage.",
+     "attack": "melee",
+     "toHit": 3,
+     "reach": 5,
+     "damage": "1d8 + 1",
+     "damageType": "slashing"
+    }
+   ]
+  },
+  "Rug of Smothering": {
+   "id": "rug-of-smothering",
+   "str": 17,
+   "dex": 14,
+   "con": 10,
+   "int": 1,
+   "wis": 3,
+   "cha": 1,
+   "ac": 12,
+   "hp": 33,
+   "cr": 2,
+   "creatureType": "construct",
+   "damageImmunities": [
+    "damage.poison",
+    "damage.psychic"
+   ],
+   "actions": [
+    {
+     "id": "smother",
+     "name": "Smother",
+     "text": "*Melee Weapon Attack:* +5 to hit, reach 5 ft., one Medium or smaller creature. *Hit:* The creature is grappled (escape DC 13). Until this grapple ends, the target is restrained, blinded, and at risk of suffocating, and the rug can't smother another target. In addition, at the start of each of the target's turns, the target takes 10 (2d6 + 3) bludgeoning damage.",
+     "attack": "melee",
+     "toHit": 5,
+     "reach": 5
+    }
+   ]
+  },
+  "Grick": {
+   "id": "grick",
+   "str": 14,
+   "dex": 14,
+   "con": 11,
+   "int": 3,
+   "wis": 14,
+   "cha": 5,
+   "ac": 14,
+   "hp": 27,
+   "cr": 2,
+   "creatureType": "monstrosity",
+   "damageResistances": [
+    "nonmagical"
+   ],
+   "actions": [
+    {
+     "id": "multiattack",
+     "name": "Multiattack",
+     "text": "The grick makes one attack with its tentacles. If that attack hits, the grick can make one beak attack against the same target."
+    },
+    {
+     "id": "tentacles",
+     "name": "Tentacles",
+     "text": "*Melee Weapon Attack:* +4 to hit, reach 5 ft., one target. *Hit:* 9 (2d6 + 2) slashing damage.",
+     "attack": "melee",
+     "toHit": 4,
+     "reach": 5,
+     "damage": "2d6 + 2",
+     "damageType": "slashing"
+    },
+    {
+     "id": "beak",
+     "name": "Beak",
+     "text": "*Melee Weapon Attack:* +4 to hit, reach 5 ft., one target. *Hit:* 5 (1d6 + 2) piercing damage.",
+     "attack": "melee",
+     "toHit": 4,
+     "reach": 5,
+     "damage": "1d6 + 2",
+     "damageType": "piercing"
+    }
+   ]
+  },
+  "Shambling Mound": {
+   "id": "shambling-mound",
+   "str": 18,
+   "dex": 8,
+   "con": 16,
+   "int": 5,
+   "wis": 10,
+   "cha": 5,
+   "ac": 15,
+   "hp": 136,
+   "cr": 5,
+   "creatureType": "plant",
+   "damageResistances": [
+    "damage.cold",
+    "damage.fire"
+   ],
+   "damageImmunities": [
+    "damage.lightning"
+   ],
+   "actions": [
+    {
+     "id": "multiattack",
+     "name": "Multiattack",
+     "text": "The shambling mound makes two slam attacks. If both attacks hit a Medium or smaller target, the target is grappled (escape DC 14), and the shambling mound uses its Engulf on it."
+    },
+    {
+     "id": "slam",
+     "name": "Slam",
+     "text": "*Melee Weapon Attack:* +7 to hit, reach 5 ft., one target. *Hit:* 13 (2d8 + 4) bludgeoning damage.",
+     "attack": "melee",
+     "toHit": 7,
+     "reach": 5,
+     "damage": "2d8 + 4",
+     "damageType": "bludgeoning"
+    },
+    {
+     "id": "engulf",
+     "name": "Engulf",
+     "text": "The shambling mound engulfs a Medium or smaller creature grappled by it. The engulfed target is blinded, restrained, and unable to breathe, and it must succeed on a DC 14 Constitution saving throw at the start of each of the mound's turns or take 13 (2d8 + 4) bludgeoning damage. If the mound moves, the engulfed target moves with it. The mound can have only one creature engulfed at a time."
+    }
+   ]
+  },
+  "Swarm of Insects": {
+   "id": "swarm-of-insects",
+   "str": 3,
+   "dex": 13,
+   "con": 10,
+   "int": 1,
+   "wis": 7,
+   "cha": 1,
+   "ac": 12,
+   "hp": 22,
+   "cr": 0.5,
+   "creatureType": "beast",
+   "damageResistances": [
+    "damage.bludgeoning",
+    "damage.piercing",
+    "damage.slashing"
+   ],
+   "actions": [
+    {
+     "id": "bites",
+     "name": "Bites",
+     "text": "*Melee Weapon Attack:* +3 to hit, reach 0 ft., one target in the swarm's space. *Hit:* 10 (4d4) piercing damage, or 5 (2d4) piercing damage if the swarm has half of its hit points or fewer.",
+     "attack": "melee",
+     "toHit": 3,
+     "reach": 0,
+     "damage": "4d4",
+     "damageType": "piercing"
+    }
+   ]
+  },
+  "Swarm of Bats": {
+   "id": "swarm-of-bats",
+   "str": 5,
+   "dex": 15,
+   "con": 10,
+   "int": 2,
+   "wis": 12,
+   "cha": 4,
+   "ac": 12,
+   "hp": 22,
+   "cr": 0.25,
+   "creatureType": "beast",
+   "damageResistances": [
+    "damage.bludgeoning",
+    "damage.piercing",
+    "damage.slashing"
+   ],
+   "actions": [
+    {
+     "id": "bites",
+     "name": "Bites",
+     "text": "*Melee Weapon Attack:* +4 to hit, reach 0 ft., one creature in the swarm's space. *Hit:* 5 (2d4) piercing damage, or 2 (1d4) piercing damage if the swarm has half of its hit points or fewer.",
+     "attack": "melee",
+     "toHit": 4,
+     "reach": 0,
+     "damage": "2d4",
+     "damageType": "piercing"
+    }
+   ]
+  },
+  "Swarm of Spiders": {
+   "id": "swarm-of-spiders",
+   "str": 3,
+   "dex": 13,
+   "con": 10,
+   "int": 1,
+   "wis": 7,
+   "cha": 1,
+   "ac": 12,
+   "hp": 22,
+   "cr": 0.5,
+   "creatureType": "beast",
+   "damageResistances": [
+    "damage.bludgeoning",
+    "damage.piercing",
+    "damage.slashing"
+   ],
+   "actions": [
+    {
+     "id": "bites",
+     "name": "Bites",
+     "text": "*Melee Weapon Attack:* +3 to hit, reach 0 ft., one target in the swarm's space. *Hit:* 10 (4d4) piercing damage, or 5 (2d4) piercing damage if the swarm has half of its hit points or fewer.",
+     "attack": "melee",
+     "toHit": 3,
+     "reach": 0,
+     "damage": "4d4",
+     "damageType": "piercing"
+    }
+   ]
+  },
+  "Swarm of Ravens": {
+   "id": "swarm-of-ravens",
+   "str": 6,
+   "dex": 14,
+   "con": 8,
+   "int": 3,
+   "wis": 12,
+   "cha": 6,
+   "ac": 12,
+   "hp": 24,
+   "cr": 0.25,
+   "creatureType": "beast",
+   "damageResistances": [
+    "damage.bludgeoning",
+    "damage.piercing",
+    "damage.slashing"
+   ],
+   "actions": [
+    {
+     "id": "beaks",
+     "name": "Beaks",
+     "text": "*Melee Weapon Attack:* +4 to hit, reach 5 ft., one target in the swarm's space. *Hit:* 7 (2d6) piercing damage, or 3 (1d6) piercing damage if the swarm has half of its hit points or fewer.",
+     "attack": "melee",
+     "toHit": 4,
+     "reach": 5,
+     "damage": "2d6",
+     "damageType": "piercing"
+    }
+   ]
+  },
+  "Swarm of Rats": {
+   "id": "swarm-of-rats",
+   "str": 9,
+   "dex": 11,
+   "con": 9,
+   "int": 2,
+   "wis": 10,
+   "cha": 3,
+   "ac": 10,
+   "hp": 24,
+   "cr": 0.25,
+   "creatureType": "beast",
+   "damageResistances": [
+    "damage.bludgeoning",
+    "damage.piercing",
+    "damage.slashing"
+   ],
+   "actions": [
+    {
+     "id": "bites",
+     "name": "Bites",
+     "text": "*Melee Weapon Attack:* +2 to hit, reach 0 ft., one target in the swarm's space. *Hit:* 7 (2d6) piercing damage, or 3 (1d6) piercing damage if the swarm has half of its hit points or fewer.",
+     "attack": "melee",
+     "toHit": 2,
+     "reach": 0,
+     "damage": "2d6",
+     "damageType": "piercing"
+    }
+   ]
+  },
+  "Werewolf": {
+   "id": "werewolf",
+   "str": 15,
+   "dex": 13,
+   "con": 14,
+   "int": 10,
+   "wis": 11,
+   "cha": 10,
+   "ac": 11,
+   "hp": 58,
+   "cr": 3,
+   "creatureType": "humanoid",
+   "damageImmunities": [
+    "nonmagical-unsilvered"
+   ],
+   "actions": [
+    {
+     "id": "multiattack",
+     "name": "Multiattack (Humanoid or Hybrid Form Only)",
+     "text": "The werewolf makes two attacks: two with its spear (humanoid form) or one with its bite and one with its claws (hybrid form)."
+    },
+    {
+     "id": "bite",
+     "name": "Bite (Wolf or Hybrid Form Only)",
+     "text": "*Melee Weapon Attack:* +4 to hit, reach 5 ft., one target. *Hit:* 6 (1d8 + 2) piercing damage. If the target is a humanoid, it must succeed on a DC 12 Constitution saving throw or be cursed with werewolf lycanthropy.",
+     "attack": "melee",
+     "toHit": 4,
+     "reach": 5,
+     "damage": "1d8 + 2",
+     "damageType": "piercing"
+    },
+    {
+     "id": "claws",
+     "name": "Claws (Hybrid Form Only)",
+     "text": "*Melee Weapon Attack:* +4 to hit, reach 5 ft., one creature. *Hit:* 7 (2d4 + 2) slashing damage.",
+     "attack": "melee",
+     "toHit": 4,
+     "reach": 5,
+     "damage": "2d4 + 2",
+     "damageType": "slashing"
+    },
+    {
+     "id": "spear",
+     "name": "Spear (Humanoid Form Only)",
+     "text": "*Melee or Ranged Weapon Attack:* +4 to hit, reach 5 ft. or range 20/60 ft., one creature. *Hit:* 5 (1d6 + 2) piercing damage, or 6 (1d8 + 2) piercing damage if used with two hands to make a melee attack.",
+     "attack": "melee",
+     "toHit": 4,
+     "reach": 5,
+     "normalRange": 20,
+     "longRange": 60,
+     "damage": "1d6 + 2",
+     "damageType": "piercing",
+     "versatileDamage": "1d8 + 2"
+    }
+   ]
+  },
+  "Commoner": {
+   "id": "commoner",
+   "str": 10,
+   "dex": 10,
+   "con": 10,
+   "int": 10,
+   "wis": 10,
+   "cha": 10,
+   "ac": 10,
+   "hp": 4,
+   "cr": 0,
+   "creatureType": "humanoid",
+   "actions": [
+    {
+     "id": "club",
+     "name": "Club",
+     "text": "*Melee Weapon Attack:* +2 to hit, reach 5 ft., one target. *Hit:* 2 (1d4) bludgeoning damage.",
+     "attack": "melee",
+     "toHit": 2,
+     "reach": 5,
+     "damage": "1d4",
+     "damageType": "bludgeoning"
+    }
+   ]
+  }
+ }
+}
