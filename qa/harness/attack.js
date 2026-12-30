@@ -1,8 +1,8 @@
 // The attack test (Attack in index.html): the rules step by step, a Player in a real room and what they are sent,
 // a whole fight alone in one window at 1280 and 390, leaving and reloading in the middle, Undo, and that this copy
-// keeps to itself. Dice come from window.__dice. ATK_ONLY=SRDPQNI (rules, room, the fight at 1280, 390 and 844x390, the button and the first line, isolation) runs only those sections.
+// keeps to itself. Dice come from window.__dice. ATK_ONLY=SRDPQNIXYWZ (rules, room, the fight at 1280, 390 and 844x390, the button and the first line, isolation, all 54 monsters, typed numbers at 1280 and 390, typed numbers in a room) runs only those sections.
 const L = require('./lib.js');
-const only = process.env.ATK_ONLY || '';
+const pickOnly = process.env.ATK_ONLY || '';
 const wait = (p, ms = 250) => p.waitForTimeout(ms);
 const DESK = { viewport: { width: 1280, height: 800 } }, PHONE = { viewport: { width: 390, height: 640 }, hasTouch: true, isMobile: true }, LAND = { viewport: { width: 844, height: 390 }, hasTouch: true, isMobile: true };
 const ok = (id, kase, good, want, got) => L.check(id, 'Attack', kase, Boolean(good), want, typeof got === 'string' ? got : JSON.stringify(got));
@@ -117,7 +117,7 @@ async function rules(b) {
   await attack(p, 'Goblin 1', 'Maelis'); c = await card(p); const dis = await p.isDisabled('[data-atk="go:scimitar"]');
   await press(p, 'force'); await dice(p, 12, 2); await press(p, 'go:scimitar'); const c3 = await chat(p);
   ok('AT-T2', 'A used Action is shown and not offered; the DM can allow it; 16 now misses Armor Class 17', /Action used until the next turn/.test(c) && dis && /Scimitar\. 12 \+ 4 = 16\. Miss!/.test(c3), 'disabled, then a miss', `${c} | ${c3}`);
-  await undo(p); await undoAll(p); m = await who(p, 'Maelis');
+  await undoAll(p); m = await who(p, 'Maelis');   // the second one used nothing up, so there is one step
   ok('AT-T3', 'Undo brings back Action, Reaction, Shield and slot', !m.reaction && !m.shield && m.slots[1] === 4 && !(await who(p, 'Goblin 1')).action, 'all back', m);
   await dice(p, 10); await attack(p, 'Goblin 1', 'Maelis', 'scimitar'); await press(p, 'yes'); await nextTurn(p); m = await who(p, 'Maelis');
   ok('AT-T4', 'Reaction and Shield end when her turn starts; the goblin\'s Action stays used until its own', !m.reaction && !m.shield && (await who(p, 'Goblin 1')).action, 'fresh', m);
@@ -134,7 +134,7 @@ async function rules(b) {
   await p.click('#btn-more'); await wait(p); const times = await p.innerText('#atk-times'); await p.click('#btn-close-more');
   ok('AT-S24', 'Attack Times in More Tools: with and without a question', /Attack Times/.test(times) && /Without a question: \d+ attacks, [\d.]+ seconds/.test(times) && /With a question: \d+ attacks/.test(times), 'two averages', times);
 
-  await fresh(p, { Isaura: [8.5, 5.5] }); const vulTold = await p.evaluate(() => { const A = window.__T.Attack, id = (n) => window.__T.State.tokens.find(t => t.name === n).id, c = { atk: A.PEOPLE.ogre.attacks[0], d: { nat: 15 }, total: 21, damage: 26, parts: [{ dice: '2d8 + 4', type: 'bludgeoning', rolls: [4, 5], bonus: 4, raw: 13, note: 'vulnerable, double', final: 26 }] }; return A.storyText(A.story('hit', c, A.tok(id('Ogre')), A.tok(id('Skeleton')), false)); });
+  await fresh(p, { Isaura: [8.5, 5.5] }); const vulTold = await p.evaluate(() => { const A = window.__T.Attack, id = (n) => window.__T.State.tokens.find(t => t.name === n).id, c = { atk: { ...A.MONSTERS.Ogre.attacks[0], weapon: true }, d: { nat: 15 }, total: 21, damage: 26, parts: [{ dice: '2d8 + 4', type: 'bludgeoning', rolls: [4, 5], bonus: 4, raw: 13, note: 'vulnerable, double', final: 26 }] }; return A.storyText(A.story('hit', c, A.tok(id('Ogre')), A.tok(id('Skeleton')), false)); });
   ok('AT-S29', 'It hurts more than usual, with the final number', vulTold === 'Ogre attacks Skeleton with a Greatclub. Hit! 2d8 + 4 = 13 bludgeoning (4 + 5 + 4). It hurts Skeleton more than usual: 26. Skeleton takes 26 damage.', 'the words', vulTold);
   await p.emulateMedia({ reducedMotion: 'reduce' }); const still = await p.evaluate(() => { const T = window.__T, A = T.Attack; A.mark({ kind: 'hit', mark: '−8', tgt: T.State.tokens.find(t => t.name === 'Goblin 1').id }); const m = document.getElementById('atk-mark'), b = m.querySelector('b'), k = getComputedStyle(b); return [k.animationName, k.opacity, getComputedStyle(m.querySelector('i')).animationName]; }); await p.emulateMedia({ reducedMotion: null });
   ok('AT-S30', 'With reduced motion the number is just shown', still.join() === 'none,1,none', 'no movement', still);
@@ -364,6 +364,134 @@ async function beside(b, opts, name) {
   await p.context().close(); await pl.context().close();
 }
 
+// ---- Any fight: the numbers of all 54, typed numbers, Multiattack, reminders ----
+async function srd(b) {
+  // The table against the SRD's own text of every action (qa/srd/monsters.py checks each number and average)
+  let out = ''; try { out = require('child_process').execFileSync('python3', ['-I', __dirname + '/../srd/monsters.py', '--check']).toString(); } catch (e) { out = String(e.stdout || e.message); }
+  ok('AT-X1', 'All 54 match the SRD\'s text: to hit, reach, range, damage and its average, saves asked for, Multiattack', /^54 monsters, 88 attacks, \d+ reminders, \d+ bytes, 0 problems/m.test(out), '0 problems', out.slice(0, 500));
+  const p = await start(b, DESK);
+  const res = await p.evaluate(() => {
+    const T = window.__T, A = T.Attack, bad = [], none = []; let n = 0, notes = 0;
+    const list = T.Bestiary5e.BESTIARY, c = T.State.grid.cellSize; T.State.obstacles = []; T.State.lighting.enabled = false;
+    A.show = () => {}; const src = JSON.parse(JSON.stringify(A.MONSTERS));
+    for (const e of list) {
+      T.State.tokens = [];
+      const m = T.TokenManager.createToken({ type: 'monster', name: e.name + ' 2', x: 3.5 * c, y: 3.5 * c, size: e.size, hp: e.hp, maxHp: e.hp }), h = T.TokenManager.createToken({ type: 'player', name: 'Boris', x: 0, y: 0, hp: 500, maxHp: 500 });
+      const s = A.stat(m);
+      if (!s) { none.push(e.name); continue; }
+      const want = src[e.name];
+      if (s.ac !== want.ac || want.hp !== e.hp || Object.values(s.saves).join() !== want.sv.join()) bad.push([e.name, 'numbers']);
+      for (const a of s.attacks) {
+        n++; h.hp = 500; h.statuses = []; A.memo = null; A.pick = null; A.cur = null; A.queue = [];
+        // As far as it reaches
+        const near = a.reach !== undefined ? a.reach : a.range[0]; h.x = m.x + (near ? (near / 5 + (m.size - 1) / 2) * c : 0); h.y = m.y + (m.size % 2 ? 0 : c / 2);
+        A.die = (d) => (d === 20 ? 19 : Math.ceil(d / 2));
+        A.go({ att: m.id, tgt: h.id, atk: a.id, mode: '', force: true });
+        if (A.cur && A.cur.step === 'hit') A.answer(A.cur.id, 'hit', 'yes');
+        const w = want.attacks.find(q => q.name === a.name), sum = (d) => (d ? d[0] * Math.ceil(d[1] / 2) + d[2] : 0), exp = sum(w.dmg) + sum(w.dmg2);
+        if (w.dmg) { if (!A.cur || A.cur.step !== 'dm' || A.cur.damage !== exp || A.cur.total !== 19 + w.hit) { bad.push([e.name, a.name, A.cur && [A.cur.step, A.cur.damage, exp]]); A.cur = null; continue; } A.answer(A.cur.id, 'dm', 'allow'); }
+        if (500 - h.hp !== exp) bad.push([e.name, a.name, 'hit points', h.hp]);
+        if (Boolean(A.memo) !== Boolean(w.note) || (A.memo && /\{t\}/.test(A.memo.text))) bad.push([e.name, a.name, 'reminder']);
+        if (A.memo) notes++;
+        if (w.cond && !T.TokenManager.STATUS_LIST.includes(w.cond)) bad.push([e.name, 'condition', w.cond]);
+        // What Multiattack offers next exists
+        if (A.pick && A.pick.names.some(x => !s.attacks.some(q => q.name === x))) bad.push([e.name, 'next', A.pick.names]);
+      }
+    }
+    const seq = (n, ...u) => { const q = A.after(A.MONSTERS[n].multi, u, true); return q.names.sort().join('+') + ' of ' + q.of; };
+    return { n, notes, bad, none: none.sort(), multi: [seq('Troll', 'Claw'), seq('Troll', 'Claw', 'Bite'), seq('Troll', 'Claw', 'Claw', 'Bite'), seq('Wight', 'Life Drain'), seq('Wight', 'Longbow'), seq('Vampire Spawn', 'Bite'), seq('Hill Giant', 'Rock'), seq('Grick', 'Tentacles'), A.after(A.MONSTERS.Grick.multi, ['Tentacles'], false).names.join() || 'none', seq('Werewolf', 'Bite'), seq('Bandit Captain', 'Dagger')] };
+  });
+  ok('AT-X2', 'Each of the 88 attacks hits with exactly its own numbers; reminders where there is more', res.n === 88 && res.notes >= 20 && !res.bad.length, '88, nothing off', { n: res.n, notes: res.notes, bad: res.bad.slice(0, 6) });
+  ok('AT-X3', 'The other 13 have no numbers', res.none.join() === 'Banshee,Bear,Beholder,Broom of Animated Attack,Demon,Elemental,Giant,Goblin Boss,Golem,Mind Flayer,Skeleton Archer,Wyrmling,Young Dragon', 'thirteen', res.none.join());
+  ok('AT-X4', 'Multiattack: what may follow what', res.multi.join(' | ') === 'Bite+Claw of 3 | Claw of 3 |  of 0 | Longsword+Longsword (Two Hands) of 2 | Longbow of 2 | Claws of 2 |  of 0 | Beak of 2 | none | Claws of 2 | Dagger+Scimitar of 3', 'as in the SRD', res.multi.join(' | '));
+  const res2 = await p.evaluate(() => { const A = window.__T.Attack, c = (x, t, a) => A.covers(x, t, a), w = { weapon: true }; return [c('nonmagical', 'slashing', w), c('nonmagical', 'slashing', { ...w, made: 'magic' }), c('nonmagical', 'fire', w), c('nonmagical-unsilvered', 'piercing', { ...w, made: 'silver' }), c('nonmagical-unsilvered', 'piercing', { ...w, made: 'adamantine' }), c('nonmagical-not-adamantine', 'piercing', { ...w, made: 'adamantine' }), c('spell', 'fire', { weapon: false }), c('spell', 'slashing', w), c('nonmagical', 'radiant', {})].join(); });
+  ok('AT-X5', 'Ordinary, silver, adamantine and magic weapons, and spells', res2 === 'true,false,false,false,true,false,true,false,false', 'as in the SRD', res2);
+  const d = await p.evaluate(() => ['1d8+3', '2D6 - 1', 'd4', '7', '1d8 + 3', '1d7', '0d6', 'two', '1d8+', '1d83x', '-3', '99d6'].map(x => JSON.stringify(window.__T.Attack.readDice(x))).join(' '));
+  ok('AT-X6', 'Dice text: what is read and what is refused', d === '[1,8,3] [2,6,-1] [1,4,0] [0,0,7] [1,8,3] null null null null null null null', 'five read', d);
+  await p.context().close();
+}
+const typed = async (p, key, v) => { const q = `#an-${key}`; if (await p.evaluate(q => document.querySelector(q).tagName, q) === 'SELECT') await p.selectOption(q, v); else { await p.fill(q, v); await p.press(q, 'Enter'); } await wait(p, 200); };
+const said = (p) => p.evaluate(() => document.getElementById('toast').textContent);
+const add = (p, o) => p.evaluate(o => { const T = window.__T, c = T.State.grid.cellSize; const t = T.TokenManager.createToken({ ...o, x: o.x * c, y: o.y * c }); T.FogEngine.markDirty(); T.UI.renderInspector(); T.Renderer.requestRender(); return t.id; }, o);
+const only = async (p, ...names) => { await p.evaluate(names => { const T = window.__T; T.State.tokens = T.State.tokens.filter(t => names.includes(t.name)); T.SelectionManager.clear(); T.Attack.pick = null; T.Attack.memo = null; T.UI.setInspectorCollapsed(true); T.Viewport.fitToMap(); T.UI.renderInspector(); }, names); await wait(p, 300); };
+const atkOf = (p, n) => p.evaluate(n => { const t = window.__T.State.tokens.find(t => t.name === n); return t && t.atk ? JSON.parse(JSON.stringify(t.atk)) : null; }, n);
+async function numbers(b, opts, name) {
+  const p = await start(b, opts), phone = opts === PHONE;
+  await only(p, 'Goblin 1'); await add(p, { name: 'Boris', type: 'player', x: 6.5, y: 3.5, hp: 20, maxHp: 20 }); await add(p, { name: 'Beholder', type: 'monster', x: 6.5, y: 4.5, hp: 40, maxHp: 40 });
+  await tap(p, 'Boris'); await p.click('#atk-near'); await wait(p, 500);
+  const open = await p.evaluate(() => { const e = document.getElementById('atk-numbers'), r = e.getBoundingClientRect(); return { shut: e.classList.contains('collapsed'), top: r.top, seen: r.top < innerHeight - 60 && r.bottom > 60, page: window.__T.UI.pageOpen() }; }), msg = await said(p);
+  ok(`AT-Y1-${name}`, 'Attack on someone without numbers opens Attack Numbers and says what is missing', !open.shut && open.seen && open.page && /Boris has no attack yet/.test(msg) && !await card(p), 'open, said', { open, msg });
+  await p.click('[data-an-do="add"]'); await wait(p); await typed(p, '0-name', 'Rapier'); await typed(p, '0-hit', '+6'); await typed(p, '0-dmg', '1d8+x'); const no = [await said(p), await p.innerText('#atk-numbers .an-bad')];
+  await typed(p, '0-dmg', '1d8+4'); await typed(p, '0-type', 'piercing'); await typed(p, '0-hit', 'six'); const no2 = await said(p);
+  let a = await atkOf(p, 'Boris');
+  ok(`AT-Y2-${name}`, 'A new attack is typed; what is no dice or no number is refused in plain words and changes nothing', no.every(x => /Damage is dice and a bonus, like 1d8\+3/.test(x)) && /To Hit is a number like \+5/.test(no2) && JSON.stringify(a.at) === '[{"name":"Rapier","hit":6,"dmg":[1,8,4,"piercing"],"reach":5}]', 'Rapier +6 1d8+4', { no, no2, a });
+  if (phone) await p.evaluate(() => window.__T.UI.setInspectorCollapsed(true)); await wait(p, 400);
+  // The Beholder has no Armor Class: the DM is asked, with the roll
+  await dice(p, 9, 5); await attack(p, 'Boris', 'Beholder', 'rapier'); let c = await card(p); await press(p, 'yes'); const c2 = await card(p); await press(p, 'allow'); await wait(p, 900);
+  ok(`AT-Y3-${name}`, 'No Armor Class: "Does It Hit?" with the roll, then on as usual', /Does It Hit\?/.test(c) && /9 \+ 6 = 15/.test(c) && /Allow 9 Damage/.test(c2) && (await who(p, 'Beholder')).hp === 31 && /Boris attacks Beholder with a Rapier\. 9 \+ 6 = 15\. Hit! Beholder takes 1d8 \+ 4 = 9 piercing damage/.test(await chat(p)), 'asked, 40 → 31', { c, c2, chat: await chat(p) });
+  await dice(p, 9); await attack(p, 'Boris', 'Beholder', 'rapier'); await press(p, 'no');
+  ok(`AT-Y4-${name}`, 'And "It Misses"', /Miss!/.test(await chat(p)) && (await who(p, 'Beholder')).hp === 31, 'a miss', await chat(p));
+  // Armor Class typed for the one; built-in numbers changed for this goblin, and back; Undo
+  await tap(p, 'Goblin 1'); if (phone) await wait(p, 500); await p.evaluate(() => document.getElementById('atk-numbers').scrollIntoView());
+  const shown = await p.evaluate(() => ['ac', '0-name', '0-hit', '0-dmg', '0-type', '0-reach', '1-range'].map(k => document.getElementById('an-' + k).value).join('|'));
+  await typed(p, 'ac', '19'); await typed(p, '1-dmg', '3d4'); const g = await atkOf(p, 'Goblin 1'), st = await p.evaluate(() => { const T = window.__T, s = T.Attack.stat(T.State.tokens.find(t => t.name === 'Goblin 1')); return [s.ac, s.attacks[1].dmg.join(), s.saves.dex, s.attacks[0].name].join('|'); });
+  await undoAll(p); await undoAll(p); const g2 = await atkOf(p, 'Goblin 1');
+  await typed(p, 'ac', '19'); await p.click('[data-an-do="reset"]'); await wait(p); const g3 = await atkOf(p, 'Goblin 1');
+  ok(`AT-Y5-${name}`, 'Built-in numbers show filled in and change for that one only; Undo step by step; back to built in', shown === '15|Scimitar|+4|1d6+2|slashing|5|80/320' && st === '19|3,4,0,piercing|2|Scimitar' && g.k === 'Goblin' && !('ac' in g2) && !g2.at && !('ac' in g3) && !g3.at, 'shown, changed, back', { shown, st, g2, g3 });
+  // A copy, a new name, a saved table and an older one
+  await typed(p, 'ac', '19'); await p.evaluate(() => { const T = window.__T, t = T.State.tokens.find(t => t.name === 'Goblin 1'); T.State.selectedTokenId = t.id; T.TokenManager.duplicateSelected(); T.SelectionManager.setSelection('tokens', [t.id]); T.TokenManager.copySelected(); T.TokenManager.pasteClipboard?.(); t.name = 'Grik'; });
+  const saved = await p.evaluate(async () => { const T = window.__T, A = T.Attack, d = JSON.parse(JSON.stringify(T.SessionManager.serialize({ includeMap: true }))); const names = d.tokens.map(t => [t.name, t.atk && t.atk.ac, t.atk && t.atk.k]); const old = JSON.parse(JSON.stringify(d)); old.tokens.forEach(t => { delete t.atk; }); old.tokens.push({ ...old.tokens[0], id: 'tok_bad1', name: 'Odd', atk: { ac: '<img>', at: [{ name: '<b>x</b>', hit: 1e9, dmg: [1, 7, 0, 'fire'], note: 5, cond: 'Rich' }, 7] } });
+    await T.SessionManager.importFromObject(d); const back = T.State.tokens.map(t => { const s = A.stat(t); return [t.name, s && s.ac, s && s.attacks.length]; });
+    await T.SessionManager.importFromObject(old); const o = T.State.tokens.map(t => { const s = A.stat(t); return [t.name, s && s.ac, s && s.attacks.length]; }), odd = T.State.tokens.find(t => t.name === 'Odd').atk;
+    await T.SessionManager.importFromObject(d); return { names, back, o, odd }; });
+  await wait(p, 500);
+  const copies = saved.names.filter(x => /Goblin/.test(x[0]));
+  ok(`AT-Y6-${name}`, 'Typed numbers go along with a copy, into the saved table and back; a renamed goblin stays one', copies.length >= 1 && copies.every(x => x[1] === 19) && saved.back.some(x => x.join() === 'Grik,19,2') && saved.back.some(x => x.join() === 'Boris,,1') && saved.names.some(x => x[0] === 'Grik' && x[2] === 'Goblin'), '19 everywhere', saved);
+  ok(`AT-Y7-${name}`, 'A table without these fields opens as before; nonsense in a file is dropped', saved.o.some(x => x[0] === 'Boris' && x[1] === null) && saved.odd.ac === null && saved.odd.at.length === 1 && saved.odd.at[0].hit === 30 && saved.odd.at[0].dmg === null && !saved.odd.at[0].note && !saved.odd.at[0].cond, 'as before', saved);
+  const wide = await p.evaluate(() => { const T = window.__T; T.SelectionManager.setSelection('tokens', [T.State.tokens.find(t => t.name === 'Grik').id]); T.UI.collapsedCards['tok-attack'] = false; T.UI.setInspectorCollapsed(false); T.UI.renderInspector(); const e = document.getElementById('atk-numbers'), r = e.getBoundingClientRect(); return { over: [...e.querySelectorAll('input, select, button, p')].filter(q => { const k = q.getBoundingClientRect(); return k.width && (k.right > r.right + 1 || k.left < r.left - 1); }).length, small: [...e.querySelectorAll('input, select, button')].filter(q => { const k = q.getBoundingClientRect(); return k.width && k.height < 43.5; }).map(q => q.id || q.textContent) }; });
+  await wait(p, 400); await p.evaluate(() => document.getElementById('atk-numbers').scrollIntoView()); await L.shot(p, `attack-numbers-${name}`);
+  ok(`AT-Y8-${name}`, 'Everything in it fits and is 44 px', !wide.over && !wide.small.length, 'fits', wide);
+
+  // Multiattack and a reminder
+  await p.evaluate(() => window.__T.UI.setInspectorCollapsed(true)); await only(p, 'Boris'); await put(p, { Boris: [6.5, 3.5, 20] }); await add(p, { name: 'Troll', type: 'monster', x: 8, y: 4, size: 2, hp: 84, maxHp: 84 }); await add(p, { name: 'Wolf', type: 'monster', x: 5.5, y: 3.5, hp: 11, maxHp: 11 });
+  await p.evaluate(() => { const T = window.__T, t = T.State.tokens.find(t => t.name === 'Boris'); t.atk = { ...t.atk, ac: 14 }; }); await fight(p, ['Troll', 'Boris', 'Wolf']); await wait(p, 300);
+  await dice(p, 10, 1, 1); await attack(p, 'Troll', 'Boris', 'claw'); await press(p, 'allow'); c = await card(p);
+  const rows = await p.evaluate(() => [...document.querySelectorAll('#atk-card [data-atk^="go:"]')].map(b => b.dataset.atk + (b.disabled ? '-' : '+')).join());
+  ok(`AT-Y9-${name}`, 'Multiattack: "Attack Again", 1 of 3 used, the same target, although the Action is used', /Attack Again/.test(c) && /1 of 3 used/.test(c) && /Boris/.test(c) && rows === 'go:bite+,go:claw+' && (await who(p, 'Troll')).action, 'offered', { c, rows });
+  await dice(p, 2); await press(p, 'go:claw'); c = await card(p); const rows2 = await p.evaluate(() => [...document.querySelectorAll('#atk-card [data-atk^="go:"]')].map(b => b.dataset.atk + (b.disabled ? '-' : '+')).join());
+  await L.shot(p, `attack-again-${name}`); await dice(p, 2); await press(p, 'go:bite'); const end = await card(p);
+  ok(`AT-Y10-${name}`, 'After two claws only the bite is left; after that nothing', /2 of 3 used/.test(c) && rows2 === 'go:bite+,go:claw-' && !end, 'bite, then done', { c, rows2, end });
+  await undoAll(p); const act = (await who(p, 'Troll')).action; const hp = (await who(p, 'Boris')).hp;
+  ok(`AT-Y11-${name}`, 'Undo takes back the one that did something, with the Action it used', !act && hp === 20, 'fresh, 20', { act, hp });
+  await dice(p, 10, 1, 1); await attack(p, 'Troll', 'Boris', 'claw'); await press(p, 'allow'); const bar = await p.evaluate(() => !document.getElementById('undo-bar').hidden); await press(p, 'undo'); const back = (await who(p, 'Boris')).hp; await dice(p, 10, 1, 1); await attack(p, 'Troll', 'Boris', 'claw'); await press(p, 'allow'); await press(p, 'close'); const stopd = await card(p); await nextTurn(p); await nextTurn(p);
+  ok(`AT-Y12-${name}`, 'The card has the Undo in it instead of a message over it; and the DM can stop there', !stopd && !bar && back === 20, 'gone', { stopd, bar, back });
+  await dice(p, 15, 2, 2); await attack(p, 'Wolf', 'Boris', 'bite'); await press(p, 'allow'); c = await card(p); const sec = await p.evaluate(() => { const e = window.__T.TableChat.entries.filter(e => /Don’t forget/.test(e.text)).slice(-1)[0]; return e && e.secret; });
+  await L.shot(p, `attack-memo-${name}`); await press(p, 'make'); const prone = await p.evaluate(() => window.__T.State.tokens.find(t => t.name === 'Boris').statuses.join());
+  ok(`AT-Y13-${name}`, 'A wolf\'s bite: a reminder for the DM alone, with a button for the condition', /Don’t Forget/.test(c) && /Boris must make a DC 11 Strength save or fall prone/.test(c) && sec === true && prone === 'Prone' && !await card(p), 'said, Prone', { c, sec, prone });
+  ok(`AT-Y14-${name}`, 'No errors', !p.__errs.length, 'none', p.__errs);
+  await p.context().close();
+}
+// A Player with typed numbers, and what is sent when the monsters have typed ones too
+async function typedRoom(b) {
+  const dm = await start(b, DESK), code = 'TYPE-4821-K7QM'; await only(dm, 'Goblin 1');
+  await add(dm, { name: 'Boris', type: 'player', x: 6.5, y: 3.5, hp: 20, maxHp: 20 }); await add(dm, { name: 'Nadia', type: 'player', x: 6.5, y: 4.5, hp: 20, maxHp: 20 });
+  await dm.evaluate(() => { const T = window.__T, A = T.Attack, f = (n) => T.State.tokens.find(t => t.name === n); A.setNumbers(f('Boris'), { ac: 14, at: [{ name: 'Rapier', hit: 6, dmg: [1, 8, 4, 'piercing'], reach: 5 }, { name: 'Half Done', hit: null, dmg: null, reach: 5 }] }, 'x'); A.setNumbers(f('Nadia'), { ac: 13, at: [{ name: 'Moonblade', hit: 11, dmg: [9, 4, 31, 'cold'], reach: 5 }] }, 'x'); A.setNumbers(f('Goblin 1'), { ac: 23, at: [{ name: 'Zapper', hit: 17, dmg: [7, 12, 29, 'thunder'], reach: 5, note: 'SECRETNOTE {t} DC 27', cond: 'Prone' }] }, 'x'); });
+  await host(dm, code); const pl = await join(b, dm, 'Boris', PHONE, code); await wait(pl, 2500);
+  await tap(pl, 'Goblin 1'); const c = await card(pl); await dice(dm, 18, 5); await press(pl, 'go:rapier'); await until(dm, /Allow 9 Damage/); const cd = await card(dm); await press(dm, 'allow'); await heard(pl, /9 piercing/); const t = await told(pl);
+  ok('AT-Z1', 'A Player attacks with typed numbers as Isaura does; what isn\'t finished isn\'t shown', /Attack Goblin 1/.test(c) && /Rapier 1d8 \+ 4 piercing · \+6 to hit/.test(c) && !/Half Done/.test(c) && /against Armor Class 23/.test(cd) && /18 \+ 6 = 24/.test(t), 'the Rapier', { c, cd, t });
+  await dm.evaluate(() => { const T = window.__T, f = (n) => T.State.tokens.find(t => t.name === n); f('Goblin 1').hp = 7; const A = T.Attack; window.__dice = [15, 1, 1, 1, 1, 1, 1, 1]; A.go({ att: f('Goblin 1').id, tgt: f('Boris').id, atk: 'zapper', mode: '', force: true }); }); await until(pl, /You Take/); await press(pl, 'ask'); await until(dm, /Hits Boris/); await press(dm, 'change'); await dm.fill('#atk-amt', '2'); await press(dm, 'use'); await wait(dm, 500);
+  const memo = await card(dm), quiet = await card(pl); await press(dm, 'forget');
+  await dm.evaluate(() => { const T = window.__T, f = (n) => T.State.tokens.find(t => t.name === n), A = T.Attack; window.__dice = [15, 1, 1, 1, 1, 1, 1, 1]; A.go({ att: f('Goblin 1').id, tgt: f('Nadia').id, atk: 'zapper', mode: '', force: true }); }); await wait(dm, 300); await press(dm, 'nohit');
+  await pl.reload(); await linked(pl); await wait(pl, 1500);   // the whole table is sent again
+  const tv = await L.open(dm.context(), '#player', 'TV'); await wait(tv, 1500);
+  const all = async (q) => q.evaluate(() => { const T = window.__T; return JSON.stringify(window.__rx.map(r => r.data)) + JSON.stringify(T.State.tokens.map(t => ({ ...t, avatarDataUrl: null }))) + JSON.stringify(T.TableChat.entries); });
+  const x = await all(pl), y = await all(tv), low = [/\\*"atk\\*":\s*\{/, /Zapper[^.]{0,40}17|\b23\b[^0-9]{0,3}Armor|Armor Class 23/, /SECRETNOTE|DC 27/, /Moonblade/, /\[7,12,29/, /\+ 29|\+31/, /\\*"k\\*":\\*"Goblin/, /Don’t forget/];
+  const hits = [x, y].map(z => low.filter(q => q.test(z)).map(String));
+  ok('AT-Z2', 'Typed numbers, reminders and someone else\'s attacks are nowhere in what a Player or the TV gets: messages, map state, chat', !hits[0].length && !hits[1].length && x.length > 5000 && y.length > 3000 && /Goblin 1/.test(x) && /SECRETNOTE Boris DC 27/.test(memo) && !/SECRETNOTE/.test(quiet), 'none', { hits, memo, quiet });
+  ok('AT-Z3', 'No errors', !dm.__errs.length && !pl.__errs.length && !tv.__errs.length, 'none', [dm.__errs, pl.__errs, tv.__errs]);
+  await dm.context().close(); await pl.context().close();
+}
+
 async function apart(b) {
   const cx = await L.newContext(b, { plainStart: true, keepBook: true, ...DESK });
   await cx.addInitScript(() => { window.__names = []; const B = window.BroadcastChannel; window.BroadcastChannel = function (n) { window.__names.push('bc:' + n); return new B(n); }; const o = indexedDB.open.bind(indexedDB); indexedDB.open = (n, v) => { window.__names.push('db:' + n); return o(n, v); }; });
@@ -381,7 +509,7 @@ async function apart(b) {
 (async () => {
   L.setPass('attack');
   const b = await L.chromium.launch();
-  const all = { S: () => rules(b), R: () => room(b), D: () => solo(b, DESK, '1280'), P: () => solo(b, PHONE, '390'), Q: () => solo(b, LAND, '844'), N: () => Promise.all([beside(b, DESK, '1280'), beside(b, PHONE, '390'), beside(b, LAND, '844x390')]), I: () => apart(b) };
-  await Promise.all(Object.entries(all).filter(([k]) => !only || only.includes(k)).map(([k, fn]) => fn().catch(e => { crash.push(k); ok(`AT-${k}-crash`, 'Section ran to its end', false, 'no crash', e.message.slice(0, 400)); })));
+  const all = { S: () => rules(b), R: () => room(b), D: () => solo(b, DESK, '1280'), P: () => solo(b, PHONE, '390'), Q: () => solo(b, LAND, '844'), N: () => Promise.all([beside(b, DESK, '1280'), beside(b, PHONE, '390'), beside(b, LAND, '844x390')]), I: () => apart(b), X: () => srd(b), Y: () => numbers(b, DESK, '1280'), W: () => numbers(b, PHONE, '390'), Z: () => typedRoom(b) };
+  await Promise.all(Object.entries(all).filter(([k]) => !pickOnly || pickOnly.includes(k)).map(([k, fn]) => fn().catch(e => { crash.push(k); ok(`AT-${k}-crash`, 'Section ran to its end', false, 'no crash', e.message.slice(0, 400)); })));
   L.save('attack'); await b.close();
 })();
