@@ -116,7 +116,7 @@ async function covered(b) {
     const T = window.__T, v = T.Spotlight.visible, plain = (s) => String(s).toLowerCase().replace(/[’']/g, "'").replace(/\((ft|px|squares)\)/g, ' ').replace(/^take .* out of the fight$/, 'take out of the fight').replace(/[^a-z' ]+/g, ' ').replace(/\s+/g, ' ').trim();
     const texts = T.Help.topics().map(t => ' ' + plain([t.title, T.Help.textOf(t), ...(t.acts || (t.act ? [t.act] : [])).map(a => a[1])].join(' ')) + ' '), names = T.Help.topics().flatMap(t => (t.also || '').split('|').map(plain)).filter(Boolean), out = [];
     for (const e of document.querySelectorAll('button, a[href], select, input:not([type="file"]), textarea, [data-collapse-card]')) {
-      if (!v(e) || e.closest('[data-static="help"], .first-visit, #prompt-modal, .toast') || SETS.some(k => k in e.dataset) || ROWS.some(i => e.closest('#' + i))) continue;
+      if (!v(e) || e.closest('[data-static="help"], .first-visit, #prompt-modal, .toast-box') || SETS.some(k => k in e.dataset) || ROWS.some(i => e.closest('#' + i))) continue;
       const c = e.cloneNode(true); c.querySelectorAll('.key-cap, .card-note, .link-btn, .badge-pill, .on-off, .chat-unread-badge, small').forEach(x => x.remove());
       const own = e.matches('input, select, textarea') ? e.labels?.[0]?.querySelector('span')?.firstChild?.textContent || e.labels?.[0]?.textContent || e.getAttribute('aria-label') || e.placeholder || e.title : e.getAttribute('aria-label') || c.querySelector('strong')?.textContent || c.textContent || e.title;
       const name = String(own || '').replace(/\s+/g, ' ').trim(), k = plain(name); if (!k) continue;

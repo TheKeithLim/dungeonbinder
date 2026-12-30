@@ -20,7 +20,7 @@ const look = (p, sel) => p.evaluate(({ sel, CONTROLS }) => {
 const press = (p, at, touch) => touch ? p.touchscreen.tap(at[0], at[1]) : p.mouse.click(at[0], at[1]);
 // Presses to the end, back up, and the last control in reach
 async function panel(p, id, name, sel, touch) {
-  await wait(p, 420); const a = await look(p, sel); if (!a) return { name, gone: true };
+  await p.evaluate(() => window.__T.UI.hideToast()); await wait(p, 420); const a = await look(p, sel); if (!a) return { name, gone: true };
   if (a.over <= 16 || a.h < (/tabs-scroll|feed/.test(sel) ? 160 : 90)) return { name, fits: true, ok: !a.on, a };
   const bad = []; if (!a.on) return { name, ok: false, bad: ['no arrow'], a };
   if (a.btn.some(v => v < 44) || !a.name || !a.free || !a.fits || !a.through || a.covered) bad.push(['first', a]);
