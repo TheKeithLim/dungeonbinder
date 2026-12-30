@@ -208,6 +208,18 @@ Pick it on the map or under On the Map. The small bar beside a token shows for P
 | Screen, world and cell position | Measure page | `hud-screen`, `hud-world`, `hud-grid` |
 | Tooltips on the rail | Gone: every tool has its name | |
 
+## Campaigns (new, December 2026; only on the DM's page)
+
+| What | Where | Id |
+|---|---|---|
+| Your Campaigns | The start screen (See Them), and More, under The Table | `btn-fv-campaigns`, `btn-campaigns` |
+| Make This Table a Campaign | More, while no campaign is open | `btn-make-campaign` |
+| Campaign | The tool bar, while a campaign is open: to the prep screen | `btn-rail-campaign` |
+| Save Campaign, Go to the Map, Close | The strap of the campaign's page. Save or Open says Save Campaign too while one is open | `btn-camp-save`, `btn-camp-map`, `btn-camp-close` |
+| When it was last saved to a file | The strap; a narrow screen: a card on Next Session | `camp-sign` |
+| Next Session, Maps, Party | The dividers: left on a computer, on top on a phone | `camp-tabs` |
+| What a campaign has to say (other tab, full browser, reminder) | A slip at the bottom, with an x | `camp-note`, `btn-camp-note-hide` |
+
 ## Windows
 
 They kept their fields and buttons: Online Room (host, join, Herobinder, Co-DM, links, tavern extras), Keyboard Keys, rename and questions, notes, the name window, Give XP, darts, two DM tabs, room lost.

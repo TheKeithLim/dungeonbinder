@@ -80,6 +80,7 @@ Everything lives inside one IIFE in `index.html`. Nearly every module is a `cons
 | `SessionManager` | `serialize()` / `importFromObject()` for session and campaign JSON |
 | `SceneManager` | Multi-scene tabs, live scene vs. prep scene, `sanitizePayloadForPlayers()` |
 | `AutosaveManager` | IndexedDB `arcanetable_autosave_v1`, a few seconds after the last change (at most every 10 s, never during a drag or while a map is being opened, also in See What Players See), with a restore prompt on load. A change is reported by `State.hasUnsavedChanges = true`, a broadcast or `changed()`; it must not clear the fog marks (`keepFogDirty`), or Players miss an update. A sample that was only opened isn't saved; one that was played on is (`MapManager.sampleMark`), and so is one opened from a saved table |
+| `CampaignStore`, `CampaignFile`, `Campaign`, `CampaignPage` | Campaigns (see "Campaigns" below): kept in the browser, as a file, the open one, and its pages. DM's page only |
 | `OnlineRoom` | PeerJS 1.5.4 from unpkg or jsdelivr; `sendChunked` (CHUNK_SIZE 46000) |
 | `SyncManager` | BroadcastChannel and postMessage to the Player TV; pairing; heartbeats; `sendVideoToRoom`; `stopSharing()` |
 | `UndoManager`, `PingManager`, `AoEManager`, `DiceRoller`, `InitiativeTracker`, `TableChat` | Undo, pings, area-of-effect templates, dice, initiative, chat |
@@ -100,6 +101,18 @@ Everything lives inside one IIFE in `index.html`. Nearly every module is a `cons
 - **Order of DM updates:** a player's page applies them through `SyncManager.inOrder()`, so a slow map picture can't put older tokens back over newer ones. A full copy (picture and fog) makes the updates still waiting before it unnecessary, so those are skipped.
 - **The DM's page keeps its room code:** when PeerJS loses the connection server, `hostRoom()` calls `peer.reconnect()` with growing gaps; players already connected stay. After the fourth lost try (about 8 s) `#room-lost-notice` stays up and the Share dots are amber (`setServerLost`).
 - `#room=<code>`: an **Online Room** player client. It reconnects by itself: it keeps trying the same code (gaps up to 15 s, at once when visible or back online) until Leave Room. Both sides send `room-ping` every 4 s; a link silent for 12 s counts as lost (on the player's side also before its first ping arrives). New room codes look like `DRAGON-4821-K7QM`; older typed codes still work.
+
+### Campaigns (phase 1)
+- **What:** several tables side by side, each with maps, party and notes. `CampaignStore` reads and writes the browser's database, `CampaignFile` turns a campaign into a file and back; neither knows the map or the page, so a campaign could later be saved elsewhere. `Campaign` holds the open one (`current`, null for a table without a campaign), `CampaignPage` builds and draws the pages, on the DM's own page only.
+- **Never sent:** nothing about campaigns goes to Players, the TV, a Co-DM or a room, not even that one is open. Two tabs find out about each other through Web Locks and the database, never through the sync channel. Test: `campaign` CA-P2 searches every message.
+- **Database:** `arcanetable_campaigns_v1` (through `StorageScope`): `campaigns` (one record each: name, notes, list of maps, small picture), `maps` (`<campaign>|<map>`: the snapshot as JSON without its picture), `media` (`…|pic`, `…|video`). Every save is one transaction over all three, so a failed one leaves the version before.
+- **Saving:** `AutosaveManager.saveNow()` hands over to `Campaign.save()` while a campaign is open, so its timing and its care (drags, map switches, imports) count here too, and the one slot `latest` is never touched. Only what differs is written. `counter` and `stamp` change with content only: views, cameras, the live map, when it was played or saved to a file don't count. Reading a map in may write it a little differently: `Campaign.arrived()` and `enter()` take that as the starting point.
+- **Two tabs:** each save names the `write` it builds on. If another tab wrote since: this tab changed nothing, so it is told and offered the newer one; both changed, so this tab goes on as a new campaign beside the other.
+- **Leaving:** `Campaign.mayLeave()` saves first and asks when something would be lost or Players watch. `importCampaignObject()` puts an open campaign away before a plain table takes its place.
+- **File:** `app` and `campaignVersion` as in a whole table (the older app opens it as one), plus `format: "dungeonbinder-campaign"`, `formatVersion` (raise it when older apps must not read it), `campaignId`, `counter`, `stamp`, `trail`, `next`, `partyNotes`, and empty `monsters`, `items`, `handouts`, `journal`. `trail` lists the stamps that went into files: a file is newer only if it carries the browser's stamp, older only if the browser carries the file's; else both changed. Fields this app doesn't know are kept in `scene.keep`, `scene.extra`, `rec.extra`, beside the snapshot and never in it (a snapshot is what Players are sent). When a snapshot gets a new field, add it to `CampaignFile.SNAP`, `PARTS` or `LISTS`: otherwise a file's value isn't read. The chat is left out.
+- **Chat and rolls** are kept per campaign (`arcanetable_chat_log_v1_<campaign>`). Monster sets stay the browser's.
+- **Herobinder:** the table key is the browser's, not the campaign's. Heroes who joined before a campaign was opened and stand on none of its maps are `away`: not placed until "Place token".
+- **The tutorial's map** is never part of a campaign, not even by "Keep It".
 
 ### CharForge link
 - Links tokens to heroes on CharForge (the owner's character-sheet app). HP changes made at the table go to the hero's sheet, and the sheet's own changes come back.
@@ -201,6 +214,7 @@ The keys below are the base names (DM-side, per browser):
 - `arcanetable_charforge_table_v1` (table key, table, remembered room code, deleted hero tokens) and `arcanetable_charforge_queue_v1` (unsent HP changes, each with its table id). The table key never goes into exports, autosaves, chat, the clipboard or anything sent to players.
 - `arcanetable_codm_v1` (DM: room code, player numbers by device, Co-DM grants as hashes); on room players' devices `arcanetable_room_device_v1` and `arcanetable_codm_secret_v1`. The secret never goes into broadcasts, chat, exports, autosaves or links.
 - `arcanetable_room_players_v1` (DM: room code, hero links with secret hashes only, self-made token devices, used ticket hashes); on room players' devices `arcanetable_room_link_v1`.
+- `arcanetable_campaign_last_v1` (the campaign open last, offered at the next start) and `arcanetable_chat_log_v1_<campaign>`.
 - `arcanetable_init_autoroll_v1`, `arcanetable_charforge_init_v1` (initiative queue and sent states, with the table id), `arcanetable_touch_box_hint_v1`, `arcanetable_tavern_extras_v1`.
 - `arcanetable.dockCollapsed`, `arcanetable.sheetSnap`: from the layout work. They use a dot where every other key uses an underscore; see 8.4.
 - The legacy `arcanetable_assistant_settings_v1` is removed on load.
@@ -257,6 +271,7 @@ cd qa/harness && ./run-all.sh
   - Come and go between runs: P7-22, P7-24.
   - Fails on Windows: P8-D2.
 - **Scripts:**
+  - `campaign` CA-S side by side, L the table without one, W failed writes, T two tabs, F the file, O files and autosaves from before (written by `live-app.html`, the build of 25965cf), V videos, H hostile files, P nothing is sent, N sizes and keys, K tutorial and reminder, D Herobinder, G preview builds. `CAMP_ONLY=SLWTFOVHPNKDG`; `CAMP_SHOTS=1` takes pictures.
   - `pass1`–`pass11`: the area sweeps.
   - `hpstates`: player HP states.
   - `doors` D1–D7: door memory.
@@ -320,6 +335,7 @@ cd qa/harness && ./run-all.sh
 
 ## 7. History of shipped work (newest first)
 
+- **Campaigns, phase 1** (preview): Your Campaigns, a prep screen with Next Session, Maps and Party, one file per campaign, and Make This Table a Campaign.
 - **A tutorial** (preview): Learn by Playing on the start screen, Build Your Own Map after it, both again from Help.
 - **Help you can search** (preview): about 85 answers for the DM and 25 for Players, each with Show Me.
 - **After the redesign** (preview): the phone view, the turn order and the autosave as described above; a light's color is multiplied onto the floor (`paintLightTint`), so lit floor is never above Bright.
