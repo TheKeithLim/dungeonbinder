@@ -940,6 +940,8 @@
       .fv-foot { padding: 0 16px 24px; font-size: 17px; }
     }
     @media (max-width: 359px) { .brand svg { display: none; } .tool-btn { width: 60px; } }
+    /* A DM looking through the Players' eyes: the way back needs the room */
+    @media (max-width: 479px) { .app-shell.player-mode:not(.locked-player-client) .brand span { display: none; } .app-shell.player-mode:not(.locked-player-client) .brand svg { display: block; } }
     .pic-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
     .pic-btn { display: flex; flex-direction: column; align-items: center; gap: 4px; min-height: 76px; padding: 8px 4px 6px; border: 1px solid var(--edge); border-radius: 6px; background: var(--field); color: var(--ink); font-weight: 600; font-size: 15px; line-height: 1.15; cursor: pointer; }
     .pic-btn:hover { border-color: var(--green); }
