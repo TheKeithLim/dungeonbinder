@@ -27,8 +27,8 @@ const play = async (p, touch, shots) => {
   for (let k = 0; k < 60; k++) {
     await wait(p, 480); const s = await st(p); if (!s.on || s.end) break; if (s.ticked) { await wait(p, 600); continue; }
     const a = await aim(p), key = s.i + a.id; if (key === last) { if (++same > 3) { bad.push({ stuck: key, a }); break; } } else same = 0;
-    last = key; log.push(`${s.i + 1}:${a.id}`); if (!a.seen || a.covered || !a.cardIn) bad.push({ at: key, ...a }); if (shots) await L.shot(p, `tut-${shots}-${s.i + 1}-${a.id}`);
-    if (a.id === 'invite') { await h.tap(...a.pts[0]); await wait(p, 300); if (await p.evaluate(() => document.getElementById('room-modal').classList.contains('visible') || window.__T.OnlineRoom.status === 'hosting')) bad.push('the room opened'); await p.click('[data-tutor="next"]'); }
+    last = key; log.push(`${s.i + 1}:${a.id}`); const say = await p.evaluate(() => document.querySelector('#tutor-card [role="status"]').textContent); if (/^way-|^tool$|^view$/.test(a.id) && !/(Press|Pick) (More|Walls and Doors|Light and Fog|See What Players See|Wall|Door|Window)/.test(say)) bad.push({ unnamed: key, say }); if (!a.seen || a.covered || !a.cardIn) bad.push({ at: key, ...a }); if (shots) await L.shot(p, `tut-${shots}-${s.i + 1}-${a.id}`);
+    if (a.id === 'invite') { await h.tap(...a.pts[0]); await wait(p, 300); if (await p.evaluate(() => document.getElementById('room-modal').classList.contains('visible') || window.__T.OnlineRoom.status === 'hosting')) bad.push('the room opened'); if (!(await st(p)).end) bad.push('pressing Invite did not move on'); }
     else if (a.id === 'drag') await h.drag(a.pts[0], a.pts[1]); else if (a.id === 'paint') await h.drag([a.pts[0][0] - 12, a.pts[0][1]], [a.pts[0][0] + 14, a.pts[0][1] + 8]);
     else if (a.id === 'end') await h.tap(...a.pts[1]); else await h.tap(...a.pts[0]);
   }

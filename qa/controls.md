@@ -198,6 +198,8 @@ Pick it on the map or under On the Map. The small bar beside a token shows for P
 | Reset card order | Help, an answer with its button: Put the Parts Back in Order | `btn-inspector-reset-layout` |
 | Drag a card to reorder | Drag its title | |
 | Drag the page's edge, double-click to reset | The same | `inspector-resizer` |
+| New: an x on messages, the undo message, the phone's next step, the start screen and the name window | Esc does the same | `btn-toast-hide`, `btn-undo-hide` |
+| New: a panel that scrolls shows an arrow while there is more below | Bottom of the panel; a tap shows the next part | |
 | Phone sheet: drag or tap the handle | The same | `sheet-grab` |
 | Shortcut hint bar | Help: Move people and slide the map | |
 | Tutorial | The start screen (Learn by Playing, or Do the Tutorial), Help, and once a note on a first own map | `fv-learn`, `fv-just`, `btn-help-tutorial`, `btn-practice-back` |
