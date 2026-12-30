@@ -10,11 +10,13 @@ OLD_REV="${OLD_REV:-117c56c}"
 mkdir -p runs/old-src && git -C "$REPO" show "$OLD_REV:index.html" > runs/old-src/index.html && REPO="$PWD/runs/old-src" PREFIX=old- ./build.sh
 # b14 needs the build before the tavern (c4bb736): old14-app-cf.html
 mkdir -p runs/old14-src && git -C "$REPO" show "${OLD14_REV:-c4bb736}:index.html" > runs/old14-src/index.html && REPO="$PWD/runs/old14-src" PREFIX=old14- ./build.sh
+# portals needs the build before the new doors and windows (25965cf): oldp-app.html
+mkdir -p runs/oldp-src && git -C "$REPO" show "${OLDP_REV:-25965cf}:index.html" > runs/oldp-src/index.html && REPO="$PWD/runs/oldp-src" PREFIX=oldp- ./build.sh
 mkdir -p runs shots
 # Each script runs with its own web server and stand-in. Where the machine allows it (Linux, root) every script also
 # gets its own 127.0.0.1, so JOBS of them run side by side; otherwise they run one after another.
 # Usage: ./run-all.sh [script ...]   JOBS=3 ./run-all.sh   (no names: the whole suite)
-ALL="notices below tutorial help review2 b14 b12 b13 b8 pass7 codm b9 cfcond pass6 b8sel b10 b11 pass1 pass2 pass2b pass3 pass4 pass5 pass5b pass8 pass9 pass10 pass11 hpstates doors share props vscene layout reconnect cflink cfconn cffix cfhp cfroom cffix2 cfdead cfjoint cfoff cfcond2 codm2 b8scene b8join b8hold give review1 redesign effects light"
+ALL="notices below tutorial help review2 b14 b12 b13 b8 pass7 codm b9 cfcond pass6 b8sel b10 b11 pass1 pass2 pass2b pass3 pass4 pass5 pass5b pass8 pass9 pass10 pass11 hpstates doors share props vscene layout reconnect cflink cfconn cffix cfhp cfroom cffix2 cfdead cfjoint cfoff cfcond2 codm2 b8scene b8join b8hold give review1 redesign effects light portals"
 one() {
   python3 -m http.server 8765 --bind 127.0.0.1 >/dev/null 2>&1 & local srv=$!
   node cf-standin.js >/dev/null 2>&1 & local cfs=$!
