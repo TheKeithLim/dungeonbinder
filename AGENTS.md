@@ -190,7 +190,7 @@ Everything lives inside one IIFE in `index.html`. Nearly every module is a `cons
 - One finger on empty map pans and keeps the selection; a tap clears it. Double tap and drag draws the box (a ring shows when the second press lands); a second finger cancels the box. The first one-finger pan shows "Double-tap and drag to select tokens" once (`arcanetable_touch_box_hint_v1`). Mouse and pen are unchanged, as are the other layers.
 
 ### Doors and windows as players see them (B14b)
-- In every player view (`isPlayerPOV`) a shut door has a brass ring and a shut window two silver pulls (`drawPortalHandle`); an open one has the round marker, as in the DM's view. Hidden ones aren't drawn, remembered ones fade with their handle.
+- In every player view (`isPlayerPOV`) a shut door has a brass ring and a shut window two pewter pulls (`drawPortalHandle`); an open one has the round marker, as in the DM's view. Hidden ones aren't drawn, remembered ones fade with their handle.
 - Players must not see that one is locked before they try it: their drawing gets a copy with `locked: false`, and locking is written in the DM's log only. Trying it says "The door is locked" or "The window is locked".
 
 ### Sync messages
@@ -239,7 +239,11 @@ The keys below are the base names (DM-side, per browser):
 - **Overlays:** anything new inside `.viewport` must be added to the stopPropagation list in `bindCanvasEvents()`, or presses on it reach the map.
 - **Phones (≤768 px):** tools at the bottom (Move, Add, Dice, Fight, More; Players: Move, Point, Dice, Chat, My Hero). The page is a sheet with peek, half and full heights (`#sheet-grab`); a tap on someone opens theirs a moment later, so a drag right after the tap still works.
 - **Players:** their own hero's hit points (`#hero-slip`, from data they already had), Leave in the strap, the rest under My Hero. On a phone a new map starts close to their hero (`UI.startAtHero`), unless they moved the view; the same map sent again leaves a room player's view alone (`UI.showNewMap`). Their Turn Order closes when the fight ends; the DM's when the last number is in.
-- **Doors and windows:** the DM sees the same ring and pulls on shut ones as Players, and a round mark on locked, secret and open ones.
+- **Doors and windows:** the DM sees the same ring and pulls on shut ones as Players, a brass padlock on locked ones, and a round mark on secret, open and picked ones.
+  - Drawn as oak, iron, brass, stone and leaded glass, lit from the top left (`Renderer.paintPortal`, `portalBlock`, `portalMetal`). While one is being drawn, `drawWallDrawPreview` shows it as it will stand there.
+  - **Size:** `ObstacleManager.portalShape()` is the one source for the drawing and for what a press reaches (`hitTestDoorBadge`, `hitTestObstacle`, `distToLeaves`). It follows the grid but stops shrinking on small squares, so none is thinner than its thickness setting; saved thicknesses keep their numbers. The swung leaf of an open one can be picked by the DM, but never takes a press from a token.
+  - **Kept pictures:** each is painted once and laid down as a picture (`layPortalPic`, handles and markers `layPortalMark`, in `portalPics`, at most 32 MB, never at the cost of one on the screen). Anything that changes the look must be in `look` (or in the mark's `kind`), or an old picture stays. While the zoom moves they are scaled copies, sharpened a few per frame.
+  - **Players:** `drawObstacles()` skips hidden ones (and drops their picture) and turns `locked` off before anything else, so the drawing, its pictures and their timing never see it. Keep that order. `portals` PO-16 to PO-19 check it pixel by pixel.
 
 ## 5. Product rules (don't break these)
 
@@ -314,6 +318,7 @@ cd qa/harness && ./run-all.sh
   - `redesign` RD-C the controls list and all shortcuts; RD-F the first visit, an untouched one, the question about the last table; RD-G Getting Ready; RD-S the Sunken Keep (no light leaks, nobody through walls, door or river, the bridge, saving, a table with the first one drawn as before); RD-M Move; RD-N Snap to Squares in its three places and for a Player; RD-K the keycaps; RD-T the fight; RD-L sizes, contrast, targets, words and icons on every page at 1440, 1024 and 390; RD-P a Player's phone, what is sent, the TV; RD-W the other windows (names, tavern, darts, room, Herobinder, Give XP, a Co-DM). `RD_ONLY=CFGSMNKTLPW` runs only those sections.
   - `effects` EF-1–8: the new effect and furniture pictures against the build before them: Magical Darkness hides at least what it hid (pixel by pixel), old default colors get no wash, an old table opens unchanged, twenty effects draw no slower, less motion.
   - `light` LT-1–11: Bright, Dim and Dark as three clear steps, torchlight and colored lights 95 to 100% of Bright on dark and light floor, hand-revealed areas, the TV; who sees what compared with the build before in 48 cases; speed. `LIGHT_APP` picks another build.
+  - `portals` PO-1–21: doors and windows against the build before their new look (`oldp-app.html`, built by `run-all.sh` from `OLDP_REV`, default 25965cf): speed with 13 and 100, kept pictures (sharp, no jump while zooming, every change at once, memory), thickness and reach on 35 to 200 px squares, odd shapes, picked ones, the one being drawn, and that a Player sees locked and unlocked ones the same in every frame. `PORTAL_SHOTS=1` takes pictures.
   - `cfoff` CF-O1–O3: the shipped build (switch as in `index.html`) has the link on, and with no table the DM, Player TV and Room player make no CharForge calls.
 - **Reaching a control:** `reach.js` wraps `click`, `tap`, `fill` and the like: it first opens the page, menu or part a control sits in, by the app's own buttons. So older tests kept their checks. `old-sample.json` is the first Sunken Keep, which older tests start on (`lib.js`).
 - **Speed:** `JOBS=3 ./run-all.sh [names]` runs scripts side by side, each with its own 127.0.0.1 (Linux, root).
@@ -335,7 +340,8 @@ cd qa/harness && ./run-all.sh
 
 ## 7. History of shipped work (newest first)
 
-- **Campaigns, phase 1** (preview): Your Campaigns, a prep screen with Next Session, Maps and Party, one file per campaign, and Make This Table a Campaign.
+- **Campaigns, phase 1**: Your Campaigns, a prep screen with Next Session, Maps and Party, one file per campaign, and Make This Table a Campaign.
+- **Doors and windows** drawn as real things (December 2026), no thinner than before on any grid and quicker to draw.
 - **A tutorial** (preview): Learn by Playing on the start screen, Build Your Own Map after it, both again from Help.
 - **Help you can search** (preview): about 85 answers for the DM and 25 for Players, each with Show Me.
 - **After the redesign** (preview): the phone view, the turn order and the autosave as described above; a light's color is multiplied onto the floor (`paintLightTint`), so lit floor is never above Bright.

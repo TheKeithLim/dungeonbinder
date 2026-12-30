@@ -455,12 +455,12 @@ async function sectionD(b) {
   await dm.click('#btn-view-player'); await wait(dm, 500); same['Player View'] = await differ(dm, { locked: true }); looks['Player View'] = [await px(dm, 210, 140, 9), await px(dm, 210, 350, 9), await px(dm, 210, 560, 9)];
   await L.shot(dm, 'b14b-map-player-1440'); await dm.click('#btn-view-dm'); await wait(dm, 500);
   chk('B14-D1', 'A locked door, clear window or shutter looks exactly like an unlocked one, at four angles: joined player, Co-DM, pop-out, TV Mode, Player View, also when the DM opened it', Object.values(same).every(n => n === 0), same);
-  chk('B14-D2', 'Shut doors carry a brass ring and shut windows silver pulls, in every player view', Object.values(looks).every(([d, w, s]) => d.brass > 15 && w.silver > 8 && s.silver > 8), looks);
+  chk('B14-D2', 'Shut doors carry a brass ring and shut windows silver pulls, in every player view', Object.values(looks).every(([d, w, s]) => d.brass > 8 && w.silver > 8 && s.silver > 8), looks);
   // The DM's own drawing: since the redesign the DM sees the same ring and pulls on shut ones, and a mark of its own
   // for locked, secret and open ones
   await setPortals(dm); await wait(dm, 400);
   const views = {}, marks = {}; for (const [k, set] of [['warm-up', { open: true }], ['shut', {}], ['locked', { locked: true }], ['open', { open: true }], ['secret', { secret: true }]]) { await dm.evaluate((set) => { const T = window.__T; T.State.obstacles.forEach(o => Object.assign(o, { open: false, locked: false, secret: false }, set)); T.FogEngine.markDirty(true); T.FogEngine.recompute(); }, set); views[k] = await canvasUrl(dm); if (k === 'shut') marks.shut = [await px(dm, 210, 140, 9), await px(dm, 210, 350, 9), await px(dm, 210, 560, 9)]; } delete views['warm-up'];
-  chk('B14-D3', "The DM's drawing tells shut, locked, open and secret ones apart; shut ones carry the ring and the pulls there too", new Set(Object.values(views)).size === 4 && marks.shut[0].brass > 15 && marks.shut[1].silver > 8 && marks.shut[2].silver > 8 && dmLock > 200 && dmBefore.length > 1000, { different: new Set(Object.values(views)).size, marks, dmLock });
+  chk('B14-D3', "The DM's drawing tells shut, locked, open and secret ones apart; shut ones carry the ring and the pulls there too", new Set(Object.values(views)).size === 4 && marks.shut[0].brass > 8 && marks.shut[1].silver > 8 && marks.shut[2].silver > 8 && dmLock > 200 && dmBefore.length > 1000, { different: new Set(Object.values(views)).size, marks, dmLock });
   await setPortals(dm); await dm.evaluate(() => window.__T.SyncManager.broadcastNow({ includeMap: true })); await wait(tv, 900);
   // Hidden ones stay hidden, remembered ones stay faded with their mark, open ones keep the round marker
   const vis = await tv.evaluate(() => {
@@ -504,6 +504,8 @@ async function sectionS(b) {
   const o0 = (await room(dm)).obs.length; await put(dm, W, 315, 875); await wait(A, 400); await drag(A, { x: 315, y: 875 }, { x: 385, y: 875 }); const walked = near(await tokOf(dm, W), 385, 875); const covered = await A.evaluate(() => { const T = window.__T, W = T.WaitingRoom, c = document.getElementById('vtt-canvas'), k = c.width / T.Viewport.width; const a = T.Coords.worldToScreen(367, 857), z = T.State.camera.zoom; const grab = () => { T.Renderer.draw(); return [...c.getContext('2d').getImageData(Math.round(a.x * k), Math.round(a.y * k), Math.round(36 * z * k), Math.round(36 * z * k)).data].join(); }; const on = grab(), was = W.drawSigns; W.drawSigns = () => {}; const off = grab(); W.drawSigns = was; return on === off; });
   await put(dm, W, 385, 595); await wait(A, 400); const n0 = await count(dm, 'player-action'); await tapAt(A, 130, 722); await tapAt(A, 400, 875); const quietTap = (await count(dm, 'player-action')) === n0;
   await switchTo(dm, 'Waiting Room'); const onRoom = await signPx(dm); await switchTo(dm, SECRET); const elsewhere = await signPx(dm);
+  const side = await A.evaluate(() => { const T = window.__T, z = T.State.camera.zoom; T.State.camera.zoom = 0.42; const h = T.ObstacleManager.hitTestDoorBadge; const f = (x, y) => h.call(T.ObstacleManager, x, y, { includeBody: true })?.type || null; const r = [f(280, 875), f(280, 893), f(319, 875)]; T.State.camera.zoom = z; return r; });
+  chk('B14-S4', 'Zoomed far out, a press on a window or its pulls reaches it, and one on a hero beside it does not', JSON.stringify(side) === '["window","window",null]', side);
   chk('B14-S3', "Heroes walk over a sign and stand on top of it, tapping one does nothing; the DM sees them in the room only", walked && covered && quietTap && o0 === 6 && onRoom.every(Boolean) && !elsewhere.some(Boolean), { walked, covered, quietTap, onRoom, elsewhere });
   await tv.close(); await close(A, dm);
 }
