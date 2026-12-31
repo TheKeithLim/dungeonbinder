@@ -19,8 +19,8 @@ const tour = async (p, ready, again = false) => {
   const ids = await p.evaluate(() => window.__T.Help.topics().filter(t => t.show).map(t => t.id)), bad = [], none = []; let n = 0;
   for (const id of ids) {
     const s = await p.evaluate(({ id, ready }) => {
-      const T = window.__T, U = T.UI, H = T.Help; T.Spotlight.hide(); T.OnlineRoom.closeModal(); T.InitiativeTracker.toggle(false); U.setDiceChat(false); U.toggleMore(false); U.toggleMaps(false); document.getElementById('undo-bar')?.classList.remove('show', 'visible'); document.querySelectorAll('.toast').forEach(t => { t.style.display = 'none'; });
-      const dm = T.State.viewMode === 'dm'; if (dm) { U.go('move'); if (ready) T.SelectionManager.setSelection('tokens', [T.State.tokens[0].id]); }
+      const T = window.__T, U = T.UI, H = T.Help; T.Spotlight.hide(); T.CampaignPage?.close(); T.OnlineRoom.closeModal(); T.InitiativeTracker.toggle(false); U.setDiceChat(false); U.toggleMore(false); U.toggleMaps(false); document.getElementById('undo-bar')?.classList.remove('show', 'visible'); document.querySelectorAll('.toast').forEach(t => { t.style.display = 'none'; });
+      const dm = T.State.viewMode === 'dm'; if (dm) { U.go('move'); if (ready) T.SelectionManager.setSelection('tokens', [(ready === 'camp' ? T.State.tokens.find(t => t.mon) : T.State.tokens[0]).id]); }
       window.__ser = () => { const s = T.SessionManager.serialize({ keepFogDirty: true }); delete s.exportedAt; return JSON.stringify(s) + T.Coords.isSnapEnabled() + T.State.showVisionRings + JSON.stringify(Object.entries(localStorage).filter(([k]) => !/chat_log|charforge|codm|room_players/.test(k))); };
       window.__was = window.__ser(); window.__tool = T.State.activeTool; U.go('help'); const t = H.topics().find(t => t.id === id); H.setQuery(t.title);
       const btn = document.querySelector(`[data-help-show="${id}"]`); if (!btn) return null; window.__say = H.textOf(t); btn.click(); return true;
@@ -44,11 +44,12 @@ const tour = async (p, ready, again = false) => {
 };
 
 async function dmTopics(b) {
-  await Promise.all([['1280', DESK], ['390', PHONE]].flatMap(([w, opts]) => [false, true].map(async (ready) => {
+  await Promise.all([['1280', DESK], ['390', PHONE]].flatMap(([w, opts]) => [false, true, 'camp'].map(async (ready) => {
     const p = await page(b, opts); await keep(p); let a = null;
-    if (ready) { const code = `HELP-${w}-K7QM`; await host(p, code); a = await join(b, PHONE, code, 'Isaura', p); await p.evaluate(() => { const T = window.__T; T.InitiativeTracker.setAutoRoll(true); T.InitiativeTracker.addTokens(T.State.tokens, { start: true }); }); }
+    if (ready === 'camp') { await p.evaluate(async () => { const T = window.__T, M = T.Monsters; await T.Campaign.create('Road'); T.CampaignPage.close(); T.MapManager.loadSampleDungeon(); M.add(M.fromSrd(T.Srd.get('Adult Red Dragon'))); M.push('fights', { id: 'f1', name: 'Ambush', monsters: [{ id: M.all[0].id, n: 1 }], map: '', note: '', hidden: true }); T.TokenManager.spawnFromBestiary(T.Bestiary5e.all().find(b => b.name === 'Wight')); await T.Campaign.save(); T.UndoManager.clear(); }); await wait(p, 500); }
+    else if (ready) { const code = `HELP-${w}-K7QM`; await host(p, code); a = await join(b, PHONE, code, 'Isaura', p); await p.evaluate(() => { const T = window.__T; T.InitiativeTracker.setAutoRoll(true); T.InitiativeTracker.addTokens(T.State.tokens, { start: true }); }); }
     const r = await tour(p, ready); const count = await p.evaluate(() => window.__T.Help.topics().length);
-    chk(`HP-D1-${w}-${ready ? 'ready' : 'bare'}`, `The DM at ${w}, ${ready ? 'with a room, a Player, a fight and a hero picked' : 'with nobody picked and no room'}: every Show Me lands on a control in plain sight, changes nothing and leaves no drawing tool in hand; every bold name is there`, count >= 30 && r.n >= 28 && !r.bad.length && !r.none.length, { count, ...r });
+    chk(`HP-D1-${w}-${ready === 'camp' ? 'camp' : ready ? 'ready' : 'bare'}`, `The DM at ${w}, ${ready === 'camp' ? 'with a campaign, monsters and one of them picked' : ready ? 'with a room, a Player, a fight and a hero picked' : 'with nobody picked and no room'}: every Show Me lands on a control in plain sight, changes nothing and leaves no drawing tool in hand; every bold name is there`, count >= 30 && r.n >= 28 && !r.bad.length && !r.none.length, { count, ...r });
     if (p.__errs.length) chk(`HP-D1-errs-${w}-${ready}`, 'No page errors', false, p.__errs.slice(0, 3)); await p.__ctx.close(); if (a) await a.__ctx.close();
   })));
 }
@@ -107,7 +108,7 @@ async function layout(b) {
 // ---------- C: no control without an answer ----------
 // Left out on purpose: closing and finishing, one of a set of swatches, pictures, dice or steps (their answer names the
 // set), the rows of a list (people, maps), and what a number box beside it does already
-const NOT = [[/^(Close|Done|Cancel|Help|More|More Tools|Undo|Delete|Duplicate|Clear)$/, 'says what it does, or closes'], [/^Welcome|^$/, 'no name']];
+const NOT = [[/^(Detect|Tail Attack|Wing Attack)/, 'a monster\'s own legendary actions'], [/^(Close|Done|Cancel|Help|More|More Tools|Undo|Delete|Duplicate|Clear)$/, 'says what it does, or closes'], [/^Welcome|^$/, 'no name']];
 const ROWS = ['fight-open', 'turn-banner', 'next-slip'];   // say what is going on now; 'See whose turn it is' and the first steps are about them
 const SETS = ['drawColor', 'drawSize', 'aoeColor', 'aoeSize', 'trType', 'trRad', 'pickFxType', 'spawnBuiltinProp', 'tokColor', 'litColor', 'noteColor', 'noteSize', 'fxColor', 'fxRad', 'gridColor', 'ambientTint', 'dvSet', 'nudgeSize', 'nudgeOx', 'nudgeOy', 'hpDelta', 'propScale', 'propRot', 'quickDie', 'selectTok', 'fightTok', 'tokStatus', 'editMsetMon', 'sceneId'];
 async function covered(b) {
@@ -130,7 +131,8 @@ async function covered(b) {
     await grab(p, at('start')); for (const g of ['home', 'add', 'walls', 'light', 'measure', 'draw', 'shapes', 'ground', 'furniture', 'notes', 'point', 'route', 'map', 'grid', 'save']) { await p.evaluate((g) => { const U = window.__T.UI; U.go(g); U.setInspectorCollapsed(false); }, g); await unfold(p); await grab(p, at(g)); }
     await p.evaluate(() => { const T = window.__T; T.TokenManager.bestiaryOpen = true; T.UI.go('add'); }); await grab(p, at('monster list'));
     const pick = async (name, f) => { await p.evaluate(f); await p.evaluate(() => { const U = window.__T.UI; U.renderInspector(); U.setInspectorCollapsed(false); }); await wait(p, 100); await unfold(p); await grab(p, at(name)); };
-    await pick('hero', () => { const T = window.__T; T.UI.go('move'); T.SelectionManager.setSelection('tokens', [T.State.tokens[0].id]); }); await pick('monster', () => { const T = window.__T; T.SelectionManager.setSelection('tokens', [T.State.tokens[2].id]); }); await pick('several', () => { const T = window.__T; T.SelectionManager.setSelection('tokens', T.State.tokens.map(t => t.id)); });
+    await pick('hero', () => { const T = window.__T; T.UI.go('move'); T.SelectionManager.setSelection('tokens', [T.State.tokens[0].id]); }); await pick('monster', () => { const T = window.__T; T.SelectionManager.setSelection('tokens', [T.State.tokens[2].id]); }); await pick('monster with numbers', () => { const T = window.__T, B = T.Monsters, m = B.fromSrd(T.Srd.get('Adult Red Dragon')); m.powers.push({ kind: 'day', name: 'Call', text: 'x', n: 2 }, { kind: 'hp', name: 'Angry', text: 'x', at: 'half', ac: 12 }); const k = T.TokenManager.createToken({ ...B.token(m), name: 'Red', x: 1200, y: 300, hp: 20 }); T.MonsterPlay.open = { attacks: true, all: true }; k.mon.out = [m.powers.findIndex(p => p.kind === 'roll')]; k.mon.spent = { [m.powers.findIndex(p => p.kind === 'day')]: 1 }; T.SelectionManager.setSelection('tokens', [k.id]); }); await p.evaluate(() => { const T = window.__T; T.UndoManager.clear(); T.State.tokens = T.State.tokens.filter(t => t.name !== 'Red'); });
+    await pick('several', () => { const T = window.__T; T.SelectionManager.setSelection('tokens', T.State.tokens.map(t => t.id)); });
     await pick('door', () => { const T = window.__T; T.UI.go('walls'); T.UI.setTool('select'); T.SelectionManager.setSelection('walls', [T.State.obstacles.find(o => o.type === 'door').id]); }); await pick('light', () => { const T = window.__T; T.UI.go('light'); T.SelectionManager.setSelection('fog', [T.State.lights[0].id]); T.State.selectedLightId = T.State.lights[0].id; });
     await pick('note', () => { const T = window.__T; T.UI.go('notes'); T.UI.setTool('select'); T.State.selectedAnnotationId = T.State.annotations[0].id; }); await pick('furniture', () => { const T = window.__T; T.State.selectedAnnotationId = null; T.UI.go('furniture'); document.querySelector('[data-spawn-builtin-prop]').click(); });
     await pick('ground', () => { const T = window.__T, S = T.State; S.selectedPropId = null; T.UI.go('ground'); T.UI.setTool('select'); S.groundEffects.push({ id: 'f1', type: 'fire', shape: 'circle', x: 300, y: 300, radiusFt: 10, opacity: 0.9, seed: 3, label: '', hidden: false, exemptTokenIds: [] }); S.selectedEffectId = 'f1'; });

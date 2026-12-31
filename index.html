@@ -10222,6 +10222,11 @@
                 return t;
               });
           }
+          // New pictures: only of those who are sent. A hidden one's picture goes out with it, once it is shown
+          if (payload.avatars && Array.isArray(out.tokens)) {
+            const sent = new Set(out.tokens.map(t => t.avatarHash));
+            out.avatars = Object.fromEntries(Object.entries(payload.avatars).filter(([h]) => { if (sent.has(h)) return true; AvatarStore.sentHashes.delete(h); return false; }));
+          }
           if (Array.isArray(payload.obstacles)) {
             out.obstacles = payload.obstacles.map(o => {
               if ((o.type === "door" || o.type === "window") && !o.open && (o.secret || ObstacleManager.isCoveredByWall(o, payload.obstacles))) {
@@ -27593,6 +27598,8 @@
         },
         bar: (desk, go) => () => (UI.isPhone() ? ["more", `[data-go="${go}"]`] : ["here", desk, "#btn-dock-fold"]),
         more: (go) => () => ["more", `[data-go="${go}"]`],
+        // The Monsters page of the open campaign; without one, the way to a campaign
+        camp: (...sels) => () => (Campaign.current ? ["monsters", ...sels] : ["more", "#btn-campaigns"]),
         _topics: null,
         topics() {
           const ph = () => UI.isPhone();
@@ -27611,7 +27618,7 @@
               { id: "dark", often: 1, title: "Make a room dark, with torches", also: "Bright|Dim|Kind of light|Torches and Other Lights", more: "light night lamp fire candle dim bright brightness lantern darkness",
                 text: "On **Light and Fog**, press **Dark**. Then **Place a Light** puts a torch where you tap. A hero can carry a torch too.", show: () => ["light", "#btn-light-dark"] },
               { id: "save", often: 1, title: "Save the table for next time", also: "Save the Whole Table|Save or Open", more: "saving export download file backup campaign session store keep load open import restore",
-                text: "**Save the Whole Table** puts all your maps in one file on this device. The same button is in your list of maps. Bring it back with **Open a Saved Table**.", show: () => ["save", "#btn-menu-save-campaign"] },
+                text: () => (Campaign.current ? "**Save Campaign** puts the whole campaign in one file on this device. The same button is in your list of maps and on the campaign's page. Bring it back under Your Campaigns, or with **Open a Saved Table**." : "**Save the Whole Table** puts all your maps in one file on this device. The same button is in your list of maps. Bring it back with **Open a Saved Table**."), show: () => ["save", "#btn-menu-save-campaign"] },
               { id: "snap", title: "Snap to Squares", key: "snap", more: "magnet align grid free placement snapping anywhere",
                 text: "**Snap to Squares** makes tokens and walls follow the squares. Turn it off to put them anywhere.", show: () => ["more", "#btn-toggle-snap"] },
               { id: "grid", title: "Line Up the Grid", also: "Exact Numbers|Size of one square|Move sideways|Move up or down|Reset the Grid", key: "align", more: "align size match squares scale calibrate cell hex offset",
@@ -27626,6 +27633,21 @@
               { id: "campaign-file", title: "Back up a campaign, or move it to another device", also: "Save Campaign", more: "campaign file export download backup copy laptop computer transfer older newer",
                 text: () => (Campaign.current ? "**Save Campaign** puts the whole campaign in one file. On the other device, open it under Your Campaigns, with Open a File. If both have changed, nothing is lost: you can keep both." : "Open the campaign under **Your Campaigns**, then press Save Campaign. On the other device, open the file in the same place."),
                 show: () => (Campaign.current ? ["save", "#btn-menu-save-campaign"] : ["more", "#btn-campaigns"]) },
+              { id: "monsters", title: "Keep the monsters of a campaign", also: "Monsters|Find a monster|New Group|Rename Group|Delete Group|Bosses|Bring In|Read all of it|Add as It Is|Every kind|Every Challenge|Take It Out of the Campaign", more: "bestiary list collection group challenge srd free rules stat block library enemies",
+                text: () => (Campaign.current ? `**Monsters** holds the ones you want to use in this campaign, in groups if you like. **Add a Monster** has all ${Srd.COUNT} of the free rules, found by name, kind or Challenge.` : `A campaign has a page for its monsters, with all ${Srd.COUNT} of the free rules to choose from. Make one, or open one, under **Your Campaigns**.`),
+                show: this.camp('[data-camp="mon-add"]') },
+              { id: "own-monster", title: "Make my own monster or a boss", also: "Boss|Monster|Start from Nothing|Change a Copy|Change Picture|Choose a Picture|Add an Attack|Add a Power|Notes for Me|Write Notes for Me|More: saves, senses, resistances, languages|Size, Kind and Groups|Keep It", more: "build create homebrew custom edit stat block villain legendary actions resistance lair attack power armor challenge stronger",
+                text: () => (Campaign.current ? "Press **Add a Monster**, then Change a Copy of one from the rules, or Start from Nothing. Its page has its numbers, attacks and powers. Press Boss there for legendary actions. Tap one in the list to change it later." : "You make them in a campaign: open one, or make one, under **Your Campaigns**. Its Monsters page lets you change a copy or start from nothing."),
+                show: this.camp('[data-camp="mon-add"]') },
+              { id: "ready-fight", title: "Prepare a fight ahead of time", also: "Prepare a Fight|Fights Ready|For which map?|To remember in this fight|Delete This Fight|Add from the Campaign", more: "encounter battle ambush plan group xp experience ready set up before session",
+                text: () => (Campaign.current ? "**Prepare a Fight** puts a few monsters together, with how many of each and what to remember. It counts the XP. In play you put all of them on the map in one go." : "You prepare fights in a campaign: open one, or make one, under **Your Campaigns**."),
+                show: this.camp('[data-camp="fight-new"]') },
+              { id: "place", title: "Put my monsters on the map", also: "Place|Place the Rest|Left to Place|Stop|Stop placing|Find a monster or a fight|Hidden from Players until I show them|Fights", more: "add token deploy spawn drop encounter fight tap several at once",
+                text: () => (!Campaign.current ? "In a campaign you place whole fights with a few taps: open one, or make one, under **Your Campaigns**. Without one, use the list on Add a Hero or Monster." : Monsters.all.length ? "Press **Place** beside a monster or a fight, then tap the map for each one. Place the Rest puts the others beside the last. Players don’t see them until you show them." : "First bring some in with **Add a Monster**. Each one then has a button that puts it on the map."),
+                show: this.camp('[data-camp="fight-place"]', '[data-camp="mon-place"]', '[data-camp="mon-add"]') },
+              { id: "monster-play", title: "Use a monster’s attacks and powers", also: "Attacks|All Its Numbers|New Day|Use One|Use one|Give one back|I Used It|Roll for It|It’s Back|Skip|Armor Class to|Legendary Actions|Legendary Resistance", more: "legendary action resistance recharge breath weapon multiattack armor numbers stat block boss half reminder turn counter",
+                text: () => (this.picked() && MonsterPlay.has(this.picked()) ? "**Attacks** and **All Its Numbers** open here, on its page. Powers it can use only sometimes have a counter: tap to use one. Its page reminds you when its turn starts, or when it is down to some hit points. You roll and deal the damage yourself." : "Tap a monster on the map first. One from the free rules or from your campaign has its attacks, powers and counters on its page."),
+                show: () => (this.picked() && MonsterPlay.has(this.picked()) ? ["token", '[data-mon="attacks"]'] : ["home", ".token-row", "[data-foot='add']"]) },
               { id: "codm", title: "Make a Player a Co-DM", also: "Remove Co-DM", more: "cohost co-host helper assistant second dm help run gm",
                 text: () => (this.hosting() && OnlineRoom.connections.some(c => c.open && c.__num && !CoDm.grantFor(c)) ? "Under **In the room**, press **Make Co-DM** beside their name. They can then damage, heal and move in a fight, but still see only what Players see." : "They have to be in your room first: open it under **Invite Players** and send them the link. Their name then shows there, with a button to make them a Co-DM."),
                 show: () => ["invite", "[data-codm-make]", "#codm-panel", "#btn-start-host"] },
@@ -27686,7 +27708,7 @@
               { id: "foundry", title: "Open a map from Foundry or Dungeondraft", also: "Open a Map with Walls in It", more: "import vtt uvtt dd2vtt module dungeon alchemist json zip",
                 text: "**Choose a File** opens Foundry scenes and modules, .dd2vtt and .uvtt files. Their walls and lights come along.", show: () => ["map", "#btn-upload-map"] },
               { id: "carry-on", title: "Carry On from Last Time", more: "autosave restore lost recover refresh reload crash yesterday continue resume automatic",
-                text: "The table saves itself in this browser and asks at the next start if you want to carry on. It keeps only the latest table, and only in this browser: for anything else use **Save the Whole Table**.", show: () => ["save", "#btn-menu-save-campaign"] },
+                text: () => (Campaign.current ? "The campaign saves itself in this browser, and the next start asks if you want to carry on. It is only in this browser: **Save Campaign** makes a file, as a backup." : "The table saves itself in this browser and asks at the next start if you want to carry on. It keeps only the latest table, and only in this browser: for anything else use **Save the Whole Table**."), show: () => ["save", "#btn-menu-save-campaign"] },
               { id: "room-lost", title: "My room lost its connection", also: "Send Everything Again", more: "disconnect offline reconnect internet network drop wifi broken players gone",
                 text: () => (this.hosting() ? "Keep this page open: it tries again by itself. Players already here stay. If a map looks wrong for them, press **Send Everything Again**." : "Your room isn't open now. Under **Invite Players**, press **Open the Room**. With the same code, your Players come back to it by themselves."),
                 show: () => ["invite", "#btn-modal-resync", "#btn-start-host"] },
@@ -27859,6 +27881,7 @@
           if (UI.isPhone() || !dm) { if (dm) UI.setInspectorCollapsed(true); else if (UI.isPhone()) this.closeForPlayer(); }
           if (["here", "more", "maps", "invite", "fight"].includes(place)) { UI.toggleMore(place === "more"); UI.toggleMaps(place === "maps"); }
           if (place === "invite") OnlineRoom.openModal("host");
+          else if (place === "monsters") CampaignPage.show("monsters");
           else if (place === "fight") InitiativeTracker.toggle(true);
           else if (place === "dice" || place === "chat") { UI.toggleMore(false); UI._dcFocus = place; UI.setDiceChat(true); UI.showDiceChatPart(); UI.syncRail(); }
           else if (place === "token") { UI.section = ""; if (State.activeLayer !== "tokens") UI.setLayer("tokens"); UI.renderInspector(); UI.setInspectorCollapsed(false); }

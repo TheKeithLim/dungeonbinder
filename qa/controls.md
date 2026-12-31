@@ -227,3 +227,19 @@ They kept their fields and buttons: Online Room (host, join, Herobinder, Co-DM, 
 ## Keyboard
 
 As before, and X Snap to Squares. On a computer each key shows beside its name. V Move, P route, R measure, Q or Ctrl point, T spell shapes, E fire and ice, A notes, B draw, H slide, G grid, W I D S N M walls and doors, O and L open and lock the picked door, 1 to 5 layers, C Dice and Chat, 0 + − zoom, ? the list, Ctrl+Z, C, V, A, Del, arrows, Shift, Space, Enter, Esc.
+
+## Monsters of a campaign (new, December 2026; only on the DM's page)
+
+| What | Where | Id |
+|---|---|---|
+| Monsters | A tab of the campaign's page, between Next Session and Maps. Prepared fights also show on Next Session, once their map is picked | |
+| Find a monster, the groups, New Group, Rename Group, Delete Group | Monsters | |
+| Place, on a monster or a fight | Monsters, Next Session, and the fight's own page: goes to the map | |
+| Prepare a Fight, Bring In (a monster set) | Monsters | |
+| Add a Monster: Find one of 322, kind, Challenge, Read all of it, Change a Copy, Add as It Is, Start from Nothing | Monsters, Add a Monster | |
+| A monster's name, numbers, Monster or Boss, Change (size, kind, groups), Change Picture, attacks, powers, More, Notes for Me, Take It Out of the Campaign | Tap a monster in the list | |
+| Attack, Power, Legendary Actions, More, Notes for Me, Size Kind and Groups | Windows over that page, one at a time | |
+| A fight's name, who is in it, map, what to remember, hidden at first, Delete This Fight | Prepare a Fight, or tap a fight | |
+| Stop placing; Find a monster or a fight; Left to Place; Hidden from Players until I show them; Place the Rest, Stop | The page on the right while placing. Campaign is lit in the tool bar | `btn-place-close`, `place-page`, `place-tip` |
+| Reminder at some hit points, Legendary Actions, Legendary Resistance, uses of a day, Roll for It, Attacks, All Its Numbers, New Day | The page of a placed monster, under its hit points | |
+| Pick from 335 Monsters | Add a Hero or Monster, as before; it was 67 | `btn-toggle-bestiary` |
