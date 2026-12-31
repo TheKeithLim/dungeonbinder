@@ -353,6 +353,7 @@ cd qa/harness && ./run-all.sh
 
 ## 7. History of shipped work (newest first)
 
+- phase 2: done
 - **Campaigns, phase 2**: a Monsters page for each campaign with all 322 of the free rules, a builder for monsters and bosses, fights prepared ahead, one tap for each to place them, and a placed monster's page with its attacks, powers and counters.
 - **Campaigns, phase 1**: Your Campaigns, a prep screen with Next Session, Maps and Party, one file per campaign, and Make This Table a Campaign.
 - **Doors and windows** drawn as real things (December 2026), no thinner than before on any grid and quicker to draw.
