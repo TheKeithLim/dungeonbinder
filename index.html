@@ -12745,7 +12745,12 @@
           else if (id === "hp") m.hp = int(1, 9999, m.hp);
           else if (id === "speed") m.speed = Monsters.text(v, 120);
           else if (id === "cr") { const c = Monsters.crFrom(v); if (c !== null) { if (c !== m.cr) delete m.xp; m.cr = c; } else if (done) CampaignPage.say("Challenge is 0, 1/8, 1/4, 1/2, or 1 to 30."); }
-          else if (t.dataset.ab) { const i = Number(t.dataset.ab); m.ab[i] = int(1, 30, m.ab[i]); this.el(`mon-mod-${i}`).textContent = Monsters.signed(Monsters.mod(m.ab[i])); }
+          else if (t.dataset.ab) {
+            const i = Number(t.dataset.ab), best = () => Monsters.mod(Math.max(m.ab[0], m.ab[1])), before = best();
+            m.ab[i] = int(1, 30, m.ab[i]);
+            // The damage of an attack that is worked out goes along too, if it had this bonus
+            if (best() !== before) for (const a of m.attacks) if (a.auto && !a.spell && Number.isFinite(a.hit) && a.dmg?.[0] && a.dmg[2] === before) a.dmg[2] = best();
+            this.el(`mon-mod-${i}`).textContent = Monsters.signed(Monsters.mod(m.ab[i])); }
           if (done && id === "speed") this.el("mon-nums").classList.toggle("long", m.speed.length > 9);
           if (done) t.value = id === "ac" ? m.ac : id === "hp" ? m.hp : id === "speed" ? m.speed : id === "cr" ? Monsters.crText(m.cr) : t.dataset.ab ? m.ab[Number(t.dataset.ab)] : v;
           if (JSON.stringify([m.ac, m.hp, m.speed, m.cr, m.ab]) === was) return;
@@ -13290,26 +13295,28 @@
           this.ghost = null;
           this.after([this.put(it, p)]);
         },
-        // Free spots for this size, the nearest first: on foot from the last one, so never through a wall or off the map
+        // Free spots for this size, the nearest first: on foot from the last one, so never through a wall or off the map.
+        // It walks square by square, and a big one stands with a corner on each: beside a wall its own middle could be in it
         *spots(size, from) {
           const s = State.grid.cellSize, h = s * size / 2, W = State.map.width, H = State.map.height;
-          const blocks = State.obstacles.filter(o => ObstacleManager.blocksMovement(o)), opts = { obstacles: blocks, cellSize: s }, tok = { size };
-          const inMap = (p) => p.x - h > -1 && p.y - h > -1 && p.x + h < W + 1 && p.y + h < H + 1;
+          const blocks = State.obstacles.filter(o => ObstacleManager.blocksMovement(o)), opts = { obstacles: blocks, cellSize: s }, tok = { size: 1 }, off = size % 2 ? 0 : s / 2;
+          const inMap = (p, h) => p.x - h > -1 && p.y - h > -1 && p.x + h < W + 1 && p.y + h < H + 1;
           // No wall runs through the squares it takes
           const clear = (p) => { const k = h - Math.min(3, s * 0.08); return !blocks.some(o => this.cuts(o, p.x - k, p.y - k, p.x + k, p.y + k)); };
-          const start = Coords.snapTokenCenter(Math.max(h, Math.min(W - h, from.x)), Math.max(h, Math.min(H - h, from.y)), size, Coords.isSnapEnabled());
+          const start = Coords.snapTokenCenter(Math.max(s / 2, Math.min(W - s / 2, from.x)), Math.max(s / 2, Math.min(H - s / 2, from.y)), 1, Coords.isSnapEnabled());
           const seen = new Set(["0,0"]), heap = [{ i: 0, j: 0, ...start }];
           let looked = 0;
           while (heap.length && looked++ < 3000) {
             let b = 0;
             for (let k = 1; k < heap.length; k++) if (Math.hypot(heap[k].i, heap[k].j) < Math.hypot(heap[b].i, heap[b].j)) b = k;
             const p = heap.splice(b, 1)[0];
-            if (inMap(p) && clear(p)) yield p;
+            const at = { x: p.x + off, y: p.y + off };
+            if (inMap(at, h) && clear(at)) yield at;
             for (const [di, dj] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
               const key = `${p.i + di},${p.j + dj}`;
               if (seen.has(key)) continue;
               const q = { i: p.i + di, j: p.j + dj, x: p.x + di * s, y: p.y + dj * s };
-              if (!inMap(q) || Movement.canTraverseSegment(p, q, tok, opts).blocked) continue;
+              if (!inMap(q, s / 2) || Movement.canTraverseSegment(p, q, tok, opts).blocked) continue;
               seen.add(key);
               heap.push(q);
             }
