@@ -141,6 +141,7 @@ Pick it on the map or under On the Map. The small bar beside a token shows for P
 | Before | Now | Id |
 |---|---|---|
 | + Player, + Monster, + Custom Portrait | New Hero, New Monster, Start from a Picture | `btn-add-player`, `btn-add-monster`, `btn-add-custom-portrait` |
+| (new) | Your Party: Add, Add All, and On this map (picks that hero). Above New Hero, only with a party | |
 | Copy Party, Paste | Copy the Party, Paste What You Copied | `btn-copy-party`, `btn-paste-tokens` |
 | 5e Bestiary: search, number, + Map, + Set | Pick from … Monsters | `btn-toggle-bestiary`, `inp-bestiary-search`, `inp-bestiary-qty`, `sel-bestiary-target-set` |
 | Monster sets: new, rename, delete, add, edit, deploy, deploy hidden, export, import | Monster Sets | `btn-toggle-msets`, `inp-mset-name`, `btn-mset-new`, `btn-mset-export`, `btn-mset-import` |
@@ -219,9 +220,9 @@ Pick it on the map or under On the Map. The small bar beside a token shows for P
 | When it was last saved to a file | The strap; a narrow screen: a card on Next Session | `camp-sign` |
 | Next Session, Maps, Party | The dividers: left on a computer, on top on a phone | `camp-tabs` |
 | Maps: Next Time, Rename, Delete, Set Up the Map (was Open; also on Next Session) | A row for each map | |
-| Choose a File, Empty Grid | Maps, Add a Map. The page stays open; what it says about the new map has an x (while a file is read, the x stops it) | `camp-map-input`, `camp-added` |
+| Choose a File, Empty Grid | Maps, Add a Map. The page stays open; what it says about the new map has an x (while a file is read, the x stops it) | `camp-map-input` |
 | Back to the Campaign, with an x | The strap, once a map was opened with Set Up the Map | `camp-return`, `btn-camp-return`, `btn-camp-return-hide` |
-| First Steps: Add a Map, Add Monsters, Prepare a Fight, with an x | Next Session, until the campaign has all three | `camp-steps` |
+| First Steps: Add a Map, Add Monsters, Prepare a Fight, with an x | Next Session, until the campaign has all three | |
 | What a campaign has to say (other tab, full browser, reminder) | A slip at the bottom, with an x | `camp-note`, `btn-camp-note-hide` |
 
 ## Windows

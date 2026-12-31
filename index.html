@@ -380,6 +380,15 @@
     .token-row:hover, .obs-row:hover { background: var(--paper-hover); }
     .token-row.selected, .obs-row.selected { background: var(--field); box-shadow: inset 0 0 0 2px var(--green); }
     .token-meta { flex: 1; min-width: 0; }
+    .party-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; min-height: 44px; }
+    .party-head h2 { font-size: 21px; }
+    .party-pick .token-row { min-height: 64px; cursor: default; }
+    .party-pick .token-row:not(.party-here):hover { background: none; }
+    .party-pick .party-here { width: 100%; border: 0 solid var(--rule); background: none; text-align: left; color: var(--ink); cursor: pointer; }
+    .party-pick .token-row + .party-here { border-top-width: 1px; }
+    .party-name { flex: 1; min-width: 0; }
+    .party-name strong { display: block; font-size: 18px; font-weight: 600; overflow-wrap: anywhere; }
+    .party-name small { font-size: 16px; color: var(--ink-2); }
     .token-name-line { display: flex; align-items: center; justify-content: space-between; gap: 8px; font-size: 18px; font-weight: 600; margin-bottom: 5px; }
     .token-name-txt { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
     .token-hp-txt { flex: none; font-size: 16px; color: var(--ink-2); }
@@ -11713,24 +11722,28 @@
         isAway(heroId) { const c = this.current; return Boolean(c) && (c.rec.away || []).includes(heroId); },
         welcome(heroId) { const c = this.current; if (c) c.rec.away = (c.rec.away || []).filter(id => id !== heroId); },
 
-        // Every hero on the campaign's maps, once, with the DM's words about them. Notes about someone who is on no map
-        // any more stay in the list
-        party() {
-          const out = [];
-          const is = (p, q) => (p.cf && q.cf ? p.cf === q.cf : p.ids.some(id => q.ids.includes(id)) || (p.name && p.name.trim().toLowerCase() === q.name.trim().toLowerCase()));
+        // Every hero on the table's maps, once; toks: all their tokens, as [map, token]
+        sameHero: (p, q) => (p.cf && q.cf ? p.cf === q.cf : p.ids.some(id => q.ids.includes(id)) || (p.name && p.name.trim().toLowerCase() === q.name.trim().toLowerCase())),
+        heroes() {
+          const out = [], is = this.sameHero;
           for (const s of this.own()) {
             for (const t of (s.id === SceneManager.activeSceneId ? State.tokens : s.snapshot?.tokens) || []) {
               if (!t || t.type !== "player") continue;
-              const one = { cf: t.cfHero || null, ids: [t.id], name: String(t.name || "Hero"), pic: t.avatarDataUrl || "", label: String(t.label || ""), maps: [s.name], note: null };
+              const one = { cf: t.cfHero || null, ids: [t.id], name: String(t.name || "Hero"), pic: t.avatarDataUrl || "", label: String(t.label || ""), maps: [s.name], note: null, toks: [[s, t]] };
               const had = out.find(p => is(p, one));
-              if (had) { had.ids.push(t.id); had.cf = had.cf || one.cf; had.pic = had.pic || one.pic; if (!had.maps.includes(s.name)) had.maps.push(s.name); }
+              if (had) { had.toks.push([s, t]); had.ids.push(t.id); had.cf = had.cf || one.cf; had.pic = had.pic || one.pic; if (!had.maps.includes(s.name)) had.maps.push(s.name); }
               else out.push(one);
             }
           }
+          return out;
+        },
+        // With the DM's words about them. Notes about someone who is on no map any more stay in the list
+        party() {
+          const out = this.heroes();
           for (const n of this.current.rec.party) {
-            const p = out.find(p => !p.note && is(p, n));
+            const p = out.find(p => !p.note && this.sameHero(p, n));
             if (p) p.note = n;
-            else if (n.text) out.push({ cf: n.cf, ids: n.ids, name: n.name, pic: "", label: "", maps: [], note: n });
+            else if (n.text) out.push({ cf: n.cf, ids: n.ids, name: n.name, pic: "", label: "", maps: [], note: n, toks: [] });
           }
           return out;
         },
@@ -15481,6 +15494,23 @@
             CharForge.saveStored();
           }
         },
+        // They stand there again: Show Players, Herobinder's reads and a returning Player treat them as before they were
+        // deleted. Answers what was taken away, for remember()
+        forgetDeleted(sc, players) {
+          const keys = new Set(players.map(t => this.partyKey(t))), cf = new Set(players.filter(t => t.cfHero).map(t => `${sc.id}:${t.cfHero}`)), ids = new Set(players.map(t => t.id));
+          const cut = (list, set) => [(list || []).filter(k => !set.has(k)), (list || []).filter(k => set.has(k))];
+          const was = { keys: [], cf: [], ids: [] };
+          if (Array.isArray(sc.partyGone)) [sc.partyGone, was.keys] = cut(sc.partyGone, keys);
+          if (cf.size && Array.isArray(CharForge.deleted)) { [CharForge.deleted, was.cf] = cut(CharForge.deleted, cf); CharForge.saveStored(); }
+          RoomPlayers.ensure();
+          if (Array.isArray(RoomPlayers.gone) && RoomPlayers.gone.some(x => ids.has(x))) { [RoomPlayers.gone, was.ids] = cut(RoomPlayers.gone, ids); RoomPlayers.save(); }
+          return was;
+        },
+        remember(sc, was) {
+          if (was.keys.length) sc.partyGone = [...new Set([...(sc.partyGone || []), ...was.keys])].slice(-200);
+          if (was.cf.length) { CharForge.deleted = [...new Set([...(CharForge.deleted || []), ...was.cf])].slice(-200); CharForge.saveStored(); }
+          RoomPlayers.noteGone(was.ids);
+        },
         goneFrom(sc, t) {
           const k = this.partyKey(t);
           if (Array.isArray(sc.partyGone) && sc.partyGone.includes(k)) return true;
@@ -15647,6 +15677,89 @@
           }
           State.hasUnsavedChanges = true;
           SceneManager.setLiveScene(target.id);
+        }
+      };
+
+      /* "Your Party" on the page Add a Hero or Monster: the same heroes on this map too, by the rules the party goes to
+         another map by (WaitingRoom). DM's page only. */
+      const PartyPick = {
+        _drawn: "",
+        // [{ key, name, here: their token on this map, from: the token to copy, or hero: one from Herobinder with no token yet }]
+        list() {
+          if (State.viewMode !== "dm" || !CharForge.dmRoute || Tutorial.practising()) return [];
+          const all = Campaign.heroes(), now = SceneManager.activeSceneId, live = SceneManager.liveSceneId;
+          for (const h of CharForge.last?.heroes || []) {
+            if (all.some(p => p.cf === h.id)) continue;
+            const v = { cf: h.id, ids: [], name: String(h.name || "Hero"), toks: [], hero: h }, had = all.find(p => !p.cf && Campaign.sameHero(p, v));
+            if (had) Object.assign(had, { cf: h.id, hero: h }); else all.push(v);
+          }
+          return all.map(p => {
+            const linked = p.toks.filter(([, t]) => !p.cf || t.cfHero === p.cf);
+            // As on Show Players: the one on the map Players see. On none there: the first in the list of maps
+            const from = (linked.find(([s]) => s.id === live) || linked[0] || [])[1] || null;
+            return { ...p, key: p.cf ? `cf:${p.cf}` : `id:${p.ids[0]}`, from, here: (p.toks.find(([s]) => s.id === now) || [])[1] || null };
+          }).filter(p => Campaign.current || p.hero || p.toks.some(([s]) => s.id !== now));
+        },
+        face(p) { const t = p.from || p.here; return UI.faceHtml(t ? { ...t, avatarDataUrl: this.pic(t) } : { type: "player", label: TokenManager.initialsFromName(p.name), avatarDataUrl: CharForge.portraits?.[p.hero.portrait] || null }); },
+        pic: (t) => t.avatarDataUrl || (t.avatarHash ? AvatarStore.resolve(t.avatarHash) : null),
+        sign(list) { return JSON.stringify(list.map(p => [p.key, p.name, p.here?.id])); },
+        html() {
+          const list = this.list(), away = list.filter(p => !p.here);
+          this._drawn = this.sign(list);
+          if (!list.length) return "";
+          return `<div class="card plain party-pick" id="party-pick" data-pg="add">
+              <div class="party-head"><h2>Your Party</h2>${away.length > 1 ? `<button type="button" class="btn" data-party-all>Add All</button>` : ""}</div>
+              <div class="slip token-list">${list.map(p => (p.here
+                ? `<button type="button" class="token-row party-here" data-party="${escapeHtml(p.key)}" title="Show who it is">${this.face(p)}<span class="party-name"><strong>${escapeHtml(p.name)}</strong><small>On this map</small></span></button>`
+                : `<div class="token-row">${this.face(p)}<span class="party-name"><strong>${escapeHtml(p.name)}</strong></span><button type="button" class="btn" data-party="${escapeHtml(p.key)}" aria-label="Add ${escapeHtml(p.name)}">Add</button></div>`)).join("")}</div>
+            </div>`;
+        },
+        bind() {
+          document.getElementById("party-pick")?.addEventListener("click", (e) => {
+            const b = e.target.closest("button"), all = b && "partyAll" in b.dataset;
+            if (!b) return;
+            const list = this.list(), p = list.find(x => x.key === b.dataset.party);
+            if (p?.here) { UI.section = "home"; SelectionManager.setSelection("tokens", [p.here.id]); UI.renderInspector(); UI.updateTokenQuickBar(); Renderer.requestRender(); }
+            else this.add(all ? list.filter(x => !x.here) : p ? [p] : []);
+          });
+        },
+        // Someone joined through Herobinder or left while the page is open
+        refresh() { if (UI._shownPage === "add" && this.sign(this.list()) !== this._drawn && !document.activeElement?.matches?.(".rightbar input, .rightbar textarea, .rightbar select")) UI.renderInspector(); },
+        add(list) {
+          const sc = SceneManager.getActiveScene(), live = SceneManager.isViewingLiveScene();
+          if (!sc || !list.length || SceneManager._switching) return;
+          const from = Coords.screenToWorld(Viewport.width / 2, Viewport.height * (UI.isPhone() ? 0.27 : 0.5)), ways = new Map(), put = [], marks = [], welcomed = [];
+          for (const p of [...list].sort((a, b) => (b.from?.size || 1) - (a.from?.size || 1))) {
+            const tok = p.from ? WaitingRoom.copyOf(p.from, 0, 0) : CharForge.heroToken(p.hero), size = Number(tok.size) || 1;
+            if (!ways.has(size)) ways.set(size, Placing.spots(size, from));
+            let at = null;
+            for (let n = ways.get(size).next(); !n.done; n = ways.get(size).next()) if (Placing.free(n.value, State.grid.cellSize * size / 2)) { at = n.value; break; }
+            if (!at) continue;
+            Object.assign(tok, { x: at.x, y: at.y, avatarDataUrl: this.pic(tok), isSample: false });
+            if (tok.avatarDataUrl) TokenManager.getAvatarImage(tok.avatarDataUrl);
+            State.tokens.push(tok);
+            put.push(tok);
+            marks.push(WaitingRoom.forgetDeleted(sc, [tok, ...p.toks.map(([, t]) => t)]));
+            // On the map Players see, this is the "Place token" of a hero who stayed away from this campaign
+            if (live && tok.cfHero && Campaign.isAway(tok.cfHero)) { Campaign.welcome(tok.cfHero); welcomed.push(tok.cfHero); }
+          }
+          const left = list.length - put.length, room = left ? `No room for ${left === 1 ? "one of them" : `${left} of them`} here. Move the map and try again.` : "";
+          if (!put.length) { UI.showToast(list.length === 1 ? "No room here. Move the map and try again." : room); return; }
+          const ids = new Set(put.map(t => t.id)), who = put.length === 1 ? put[0].name : `${put.length} heroes`;
+          UndoManager.push(`Add ${who}`, () => {
+            State.tokens = State.tokens.filter(t => !ids.has(t.id));
+            for (const m of marks) WaitingRoom.remember(sc, m);
+            if (welcomed.length && Campaign.current) Campaign.current.rec.away = [...new Set([...(Campaign.current.rec.away || []), ...welcomed])];
+          });
+          State.hasUnsavedChanges = true;
+          FogEngine.markDirty(true);
+          UI.renderInspector();
+          Renderer.requestRender();
+          SyncManager.scheduleBroadcast({ includeMap: false, includeFog: true });
+          if (put.some(t => t.cfHero)) CharForge.emit();
+          const key = list.length === 1 ? list[0].key : "";
+          (key ? document.querySelector(`#party-pick [data-party="${CSS.escape(key)}"]`) : document.querySelector("#party-pick button"))?.focus({ preventScroll: true });
+          UI.showToast(room || `${who} ${put.length === 1 ? "is" : "are"} on the map`);
         }
       };
 
@@ -18215,6 +18328,7 @@
           }
           this.trackDeleted(joined);
           if (SceneManager._switching) { this._placePending = true; } else { this.placeJoined(joined); }
+          PartyPick.refresh();
           this.fetchPortraits();
         },
         allLinkedHeroIds() {
@@ -18441,7 +18555,8 @@
           }
           return { x: sx, y: sy };
         },
-        placeHero(h, toks) {
+        // A token for a hero from the last read
+        heroToken(h) {
           const v = this.heroValues(h);
           const dv = Number(h.darkvision);
           const tok = TokenManager.makeTokenObject({
@@ -18463,6 +18578,10 @@
             UI.showToast(`${tok.name}: darkvision isn't on the Herobinder sheet, so it's 0. Set it by hand if they have it.`);
           }
           if (this.portraits && h.portrait && this.portraits[h.portrait]) tok.avatarDataUrl = this.portraits[h.portrait];
+          return tok;
+        },
+        placeHero(h, toks) {
+          const tok = this.heroToken(h);
           this.joinPlace(tok, toks);
           if (tok.avatarDataUrl) TokenManager.getAvatarImage(tok.avatarDataUrl);
           (this._seenOnLive = this._seenOnLive || {});
@@ -19183,15 +19302,7 @@
           // It is no longer a deleted hero there: Send to players and Herobinder reads may bring it again
           const scene = sc || (SceneManager.getActiveScene && SceneManager.getActiveScene());
           const players = e.saved.filter(t => t && t.type === "player");
-          if (scene && players.length) {
-            const keys = new Set(players.map(t => WaitingRoom.partyKey(t)));
-            if (Array.isArray(scene.partyGone)) scene.partyGone = scene.partyGone.filter(k => !keys.has(k));
-            const cf = new Set(players.filter(t => t.cfHero).map(t => `${scene.id}:${t.cfHero}`));
-            if (cf.size && Array.isArray(CharForge.deleted)) { CharForge.deleted = CharForge.deleted.filter(k => !cf.has(k)); CharForge.saveStored(); }
-            const ids = new Set(players.map(t => t.id));
-            RoomPlayers.ensure();
-            if (Array.isArray(RoomPlayers.gone) && RoomPlayers.gone.some(x => ids.has(x))) { RoomPlayers.gone = RoomPlayers.gone.filter(x => !ids.has(x)); RoomPlayers.save(); }
-          }
+          if (scene && players.length) WaitingRoom.forgetDeleted(scene, players);
           State.hasUnsavedChanges = true;
           if (!n) return "Already back on the map";
           return `↩ Undid: ${e.label}`;
@@ -27961,6 +28072,9 @@
               { id: "eyes", title: "Choose whose eyes Players see through", also: "Players see what it sees|Show me how far it sees", more: "vision sight see share familiar pet", ...this.someone(() => "Tick **Players see what it sees** for each one who should. **Show me how far it sees** is only for you.", "#chk-tok-vision") },
               { id: "exact-hp", title: "Set exact or full hit points", also: "Exact Hit Points|Now|At full|Full|Change by", more: "max maximum health reset rest", ...this.someone(() => "Under **Exact Hit Points**, type a number, or press **Full**.", "#btn-hp-full") },
               { id: "looks", title: "Change someone's picture, name or size", also: "Picture, Name and Size|Name|Kind|Size|Change Picture|Choose a Picture|Take the picture away|Link to a picture|Use|Letters shown when there's no picture|Ring color|Any ring color", more: "portrait image avatar rename large huge color ring edit", ...this.someone(() => "It's all under **Picture, Name and Size**. For a picture, press the button there or paste a link.", "#btn-tok-avatar") },
+              { id: "party-pick", title: "Add a hero from my party", also: "Your Party|Add All|On this map", more: "existing same character bring in other map herobinder linked pick reuse again",
+                text: () => { const l = PartyPick.list(); return !l.length ? "Heroes from your other maps, and those from Herobinder, are listed on this page under Your Party. So far there are none: start with **New Hero**." : `Under **Your Party**, press Add beside a hero: the same one stands on this map too, with hit points, conditions and its link to Herobinder.${l.filter(p => !p.here).length > 1 ? " **Add All** brings everyone who is missing." : " One who is here already says so; tap it to pick it."}`; },
+                show: () => ["add", '#party-pick [data-party]', "#btn-add-player"] },
               { id: "party", title: "Take the party to another map", also: "Copy the Party|Paste What You Copied", more: "heroes move paste group travel", text: () => (State.tokens.some(t => t.type === "player") ? "**Copy the Party** copies every hero. Open the other map, come back to this page and paste them." : "Add your heroes first. A button here then copies all of them, to paste on another map."), show: () => ["add", "#btn-copy-party", "#btn-add-player"] },
               { id: "bestiary", title: "Pick a monster from the list", also: "Pick from Monsters|Close the Monster List|Find a monster|How many to add|Add to the Map|Keep in this set|Keep in a Set", more: "bestiary creature stat enemy goblin dragon search", text: "On **Add a Hero or Monster**, open the list of monsters, find one, choose how many and add them.", show: () => ["add", "#btn-toggle-bestiary"] },
               { id: "sets", title: "Keep monsters for another day", also: "Monster Sets|Close Monster Sets|New Set|Rename Set|Delete Set|From a Picture|Save to a File|Open a File|Keep in a Monster Set|Keep as a Monster Set|Name, like Goblin Ambush", more: "group encounter library prepare reuse collection", text: "Monster sets, on **Add a Hero or Monster**, keep monsters in this browser for any map. You can also save a set to a file.", show: () => ["add", "#btn-toggle-msets"] },
@@ -30924,6 +31038,7 @@
             `;
             const rosterCardHtml = `
               ${hasTokSelection ? "" : homeHtml}
+              ${hasTokSelection ? "" : PartyPick.html()}
               <div class="card plain" data-pg="add">
                 <button type="button" class="btn btn-primary" id="btn-add-player">New Hero</button>
                 <button type="button" class="btn" id="btn-add-monster">New Monster</button>
@@ -31109,6 +31224,7 @@
             });
 
             // Roster & Spawn listeners
+            PartyPick.bind();
             document.getElementById("btn-add-player").addEventListener("click", () => { this.section = "home"; TokenManager.spawnNearCenter("player"); });
             document.getElementById("btn-add-monster").addEventListener("click", () => { this.section = "home"; TokenManager.spawnNearCenter("monster"); });
             document.getElementById("btn-add-custom-portrait").addEventListener("click", () => {
