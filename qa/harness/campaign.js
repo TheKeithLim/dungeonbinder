@@ -1,9 +1,9 @@
-// Campaigns: several tables side by side, kept in this browser and in files. CAMP_ONLY=SLWTFOVHPNKDGA runs only those
+// Campaigns: several tables side by side, kept in this browser and in files. CAMP_ONLY=SLWTFOVHPNKDGAE runs only those
 // sections. live-app.html is the build before campaigns (25965cf, made by run-all.sh): tables, sessions and autosaves
 // are written by it, so what is opened here is real.
 const L = require('./lib.js');
 const fs = require('fs'), path = require('path'), os = require('os');
-const ONLY = process.env.CAMP_ONLY || 'SLWTFOVHPNKDGA';
+const ONLY = process.env.CAMP_ONLY || 'SLWTFOVHPNKDGAE';
 const URL0 = 'http://127.0.0.1:8765/', APP = URL0 + (process.env.APP || 'app.html'), CFAPP = URL0 + (process.env.CF_APP || 'app-cf.html'), LIVE = URL0 + 'live-app.html';
 const chk = (id, what, ok, got) => L.check(id, 'Campaign', what, Boolean(ok), 'as described', typeof got === 'string' ? got : JSON.stringify(got));
 const wait = (p, ms = 300) => p.waitForTimeout(ms);
@@ -110,10 +110,11 @@ async function Ltable() {                                                       
   await tok(p, 'Ash', 'player', 595, 315); await p.evaluate(() => window.__T.AutosaveManager.saveNow()); chk('CA-L4', 'That table saves itself in its own place again, not in the campaign', /Ash/.test(await latest(p)) && !/Ash/.test(await p.evaluate(async () => { const T = window.__T, r = (await T.CampaignStore.list())[0]; return JSON.stringify(await T.CampaignStore.load(r.id)); })), 'see');
   // From a campaign to a table again: Just Use a Map
   await openC(p, 'Mo and Friends').catch(() => {}); if (/Close This Table/.test(await title(p))) { await yes(p); await wait(p, 900); } await openList(p); await p.click('[data-camp=just]'); await wait(p, 900);
-  const j = [await title(p), await label(p)]; await yes(p); await wait(p, 800); chk('CA-L5', 'Just Use a Map puts the campaign away and offers the last table', /Carry On/.test(j[0]) && /My Old Map/.test(j[1]) && /Ash/.test(JSON.stringify(await table(p))) && (await p.evaluate(() => !window.__T.Campaign.current && document.getElementById('btn-rail-campaign').hidden)), j);
+  const j = [await title(p), await label(p)]; await yes(p); await wait(p, 800); chk('CA-L5', 'Just Use a Map puts the campaign away and offers the last table', /Carry On/.test(j[0]) && /My Old Map/.test(j[1]) && /Ash/.test(JSON.stringify(await table(p))) && (await p.evaluate(() => !window.__T.Campaign.current && !document.getElementById('btn-rail-campaign').hidden)), j);
   chk('CA-L6', 'No page errors', !p.__errs.length, p.__errs.slice(0, 3)); await ctx.close();
-  const c2 = await ctxOf({ keepBook: true }), q2 = await page(c2); await q2.click('#btn-fv-campaigns'); await wait(q2, 300); const at = await h1(q2); await q2.click('[data-camp=just]'); await wait(q2, 200);
-  chk('CA-L7', 'From the start screen: Your Campaigns, and Just Use a Map goes back to it with nothing changed', at === 'Your Campaigns' && (await q2.evaluate(() => !document.getElementById('first-visit').hidden && window.__T.FirstVisit !== 0)) && !(await latest(q2)), at); await c2.close();
+  const c2 = await ctxOf({ keepBook: true }), q2 = await page(c2); await q2.evaluate(async () => { const T = window.__T; await T.Campaign.create('Kept'); await T.Campaign.save(); }); await q2.reload(); await q2.waitForFunction(() => window.__T && window.__T.State); await wait(q2, 600); await no(q2); await wait(q2, 500);
+  const see = await q2.innerText('#fv-campaigns'); await q2.click('#btn-fv-campaigns'); await wait(q2, 300); const at = await h1(q2); await q2.click('[data-camp=just]'); await wait(q2, 200);
+  chk('CA-L7', 'From the start screen, with a campaign kept: Your Campaigns, and Just Use a Map goes back to it with nothing changed', /Your Campaigns/.test(see) && at === 'Your Campaigns' && (await q2.evaluate(() => !document.getElementById('first-visit').hidden)) && !(await latest(q2)), [see, at]); await c2.close();
 }
 
 async function W() {                                                                         // writing that goes wrong
@@ -306,6 +307,43 @@ async function N() {                                                            
   }
 }
 
+async function E() {                                                                         // the way in: the button, the start page, the first page, Getting Ready
+  const vis = (p, sel) => p.evaluate((sel) => { const e = document.querySelector(sel); return Boolean(e) && e.getClientRects().length > 0; }, sel);
+  const shot = async (p, n) => { if (process.env.CAMP_SHOTS) await p.screenshot({ path: `${L.S}/shots/camp-entry-${n}.png` }); };
+  for (const [n, o] of [['1280x800', {}], ['1024x768', { viewport: { width: 1024, height: 768 } }], ['390x844', PHONE], ['360x640', { ...PHONE, viewport: { width: 360, height: 640 } }]]) {
+    const ctx = await ctxOf({ ...o, keepBook: true }), p = await page(ctx), phone = Boolean(o.hasTouch);
+    // The first page: campaigns come first, every row can be reached
+    const rows = await p.evaluate(() => { const box = document.getElementById('first-visit'), out = [...box.querySelectorAll('.fv-own')].map(r => { const b = r.querySelector('.btn'); b.scrollIntoView({ block: 'center' }); const q = b.getBoundingClientRect(); return [r.innerText.replace(/\s+/g, ' ').trim(), b.contains(document.elementFromPoint(q.left + q.width / 2, q.top + q.height / 2)) && q.height >= 44 && r.scrollWidth <= r.clientWidth + 1]; }); box.scrollTop = 0; return out; });
+    await shot(p, `book-${n}`);
+    await p.click('#btn-fv-campaigns'); const asks = await title(p); await shot(p, `name-${n}`); await p.keyboard.press('Escape'); await wait(p, 150);
+    chk(`CA-E1-${n}`, `At ${n}: a campaign is the first row of the first page, and asks for its name straight away; Esc leaves the first page as it was`, rows.length === 4 && /Campaign.*Maps, monsters, party and notes, kept together/.test(rows[0][0]) && rows.every(r => r[1]) && asks === 'New Campaign' && await vis(p, '#first-visit') && (await title(p)) === '', [rows, asks]);
+    // Without a campaign: the button, two presses to its name
+    await p.click('#fv-empty'); await wait(p, 300); await p.evaluate(() => { document.getElementById('tutor-note').hidden = true; });
+    const rail = () => p.evaluate(() => { const l = document.querySelector('.leftbar'), r = document.getElementById('btn-rail-campaign').getBoundingClientRect(), all = [...l.querySelectorAll('.tool-btn')].filter(b => b.offsetWidth); return { fits: l.scrollWidth <= l.clientWidth + 1 && (l.scrollHeight <= l.clientHeight + 1 || innerWidth <= 768) && all.every(b => { const q = b.getBoundingClientRect(), t = b.querySelector('span').getBoundingClientRect(); return q.left >= 0 && q.right <= innerWidth && q.width >= 44 && t.left >= q.left - 0.5 && t.right <= q.right + 0.5; }), size: r.width >= 44 && r.height >= 44, all: all.map(b => b.innerText.trim()) }; });
+    const r0 = await rail(); await shot(p, `map-${n}`); await p.click('#btn-rail-campaign'); await wait(p, 250);
+    const start = await p.evaluate(() => ({ t: document.getElementById('camp-sheet').innerText, b: [...document.querySelectorAll('#camp-sheet button')].map(b => b.innerText.split('\n')[0]), small: [...document.querySelectorAll('#camp-sheet button, #btn-camp-close')].filter(b => b.getBoundingClientRect().height < 44).length })); await shot(p, `start-${n}`);
+    await p.keyboard.press('Escape'); await wait(p, 100); const gone = await h1(p); await p.click('#btn-rail-campaign'); await wait(p, 200); await p.click('#btn-camp-close'); const gone2 = await h1(p);
+    chk(`CA-E2-${n}`, `At ${n}: the Campaign button is there without one and fits; it opens a short start page that closes by Esc and x`, r0.fits && r0.size && eq(start.b, ['New Campaign', 'Open a File']) && /in one place/.test(start.t) && !start.small && gone === '' && gone2 === '', [r0, start, gone, gone2]);
+    await p.click('#btn-rail-campaign'); await p.click('[data-camp=new]'); const named = await title(p); await p.fill('#prompt-modal-input', 'Mill Road'); await yes(p); await p.waitForFunction(() => window.__T.Campaign.current && !window.__T.Campaign.current.loading); await wait(p, 300);
+    const steps = await vis(p, '#camp-steps'), sheet = await p.innerText('#camp-sheet'); await toMap(p); await wait(p, 150); const r1 = await rail(); await p.click('#btn-rail-campaign'); const next = await vis(p, '#camp-notes');
+    await openList(p); const top = await p.evaluate(() => { const a = document.querySelector('[data-camp=new]').getBoundingClientRect(), b = document.getElementById('camp-list').getBoundingClientRect(); return a.bottom <= b.top; }); await shot(p, `list-${n}`);
+    chk(`CA-E3-${n}`, `At ${n}: named after two presses, it opens on Next Session with First Steps; the button then leads there, and New Campaign is above the list`, named === 'New Campaign' && steps && /Next Session|Mill Road/.test(sheet) && r1.fits && r1.all.includes('Campaign') && next && top, [named, steps, r1, next, top]);
+    chk(`CA-E4-${n}`, 'No page errors', !p.__errs.length, p.__errs.slice(0, 3)); await ctx.close();
+  }
+  for (const [n, o] of [['1280', {}], ['390', PHONE]]) {                                       // Getting Ready, a table with something on it, the practice map
+    const ctx = await ctxOf(o), p = await page(ctx), sheet = () => p.evaluate(() => { window.__T.UI.go('home'); window.__T.UI.setInspectorCollapsed(false); }).then(() => wait(p, 300));
+    await sheet(); const link = await vis(p, '#btn-gr-campaign'); await shot(p, `ready-${n}`); await p.click('#btn-gr-campaign'); const asks = await title(p); await no(p);
+    await tok(p, 'Lux'); await wait(p, 100); await p.evaluate(() => window.__T.CampaignPage.show('next')); await wait(p, 300); const has = await p.innerText('#camp-sheet'); await shot(p, `table-${n}`);
+    await p.click('[data-camp=table]'); await p.fill('#prompt-modal-input', 'From Here'); await yes(p); await p.waitForFunction(() => window.__T.Campaign.current); await wait(p, 500); const kept = await p.evaluate(() => window.__T.State.tokens.map(t => t.name)); await toMap(p); await sheet();
+    chk(`CA-E5-${n}`, `At ${n}: Getting Ready offers a campaign instead of a map, only without one; a table with someone on it can become one from the start page`, link && asks === 'New Campaign' && /Make This Table a Campaign\s+A copy\. This table stays too/.test(has) && eq(kept, ['Lux']) && !(await vis(p, '#btn-gr-campaign')), [link, asks, has, kept]);
+    const more = await p.evaluate(() => Boolean(document.getElementById('btn-campaigns'))); await p.evaluate(() => window.__T.Tutorial.start(1)); await wait(p, 900); const prac = await vis(p, '#btn-rail-campaign'); await p.evaluate(() => window.__T.Tutorial.goHome()); await wait(p, 900);
+    const home = await vis(p, '#btn-rail-campaign'); await p.evaluate(() => window.__T.UI.setViewMode('player')); await wait(p, 200); const eye = await vis(p, '#btn-rail-campaign');
+    chk(`CA-E6-${n}`, `At ${n}: no Campaign button on the practice map or in See What Players See; it is back on the DM's own map`, !more && !prac && home && !eye, [more, prac, home, eye]);
+    const tv = await page(ctx, { hash: '#player' }); chk(`CA-E7-${n}`, 'None on the TV', !(await vis(tv, '#btn-rail-campaign')) && !(await tv.evaluate(() => document.body.innerText)).includes('Campaign'), 'there');
+    chk(`CA-E8-${n}`, 'No page errors', !p.__errs.length && !tv.__errs.length, p.__errs.slice(0, 3)); await ctx.close();
+  }
+}
+
 async function K() {                                                                         // the tutorial, and the reminder
   const ctx = await ctxOf(), p = await page(ctx); await make(p, 'Road'); await toMap(p); await p.evaluate(() => window.__T.Tutorial.start(1)); await wait(p, 900); const on = await p.evaluate(() => window.__T.SceneManager.scenes.some(s => s.practice)); await p.evaluate(() => { window.__T.State.tokens[0].hp = 3; }); await save(p); const during = await rec(p, 'Road'), f = await saveFile(p);
   await p.evaluate(() => window.__T.Tutorial.skip()); await wait(p, 1200); if (await title(p)) await yes(p); await wait(p, 500); await save(p); const after = await rec(p, 'Road');
@@ -410,7 +448,7 @@ async function A() {                                                            
 }
 
 (async () => {
-  b = await L.chromium.launch(); const all = { S, L: Ltable, W, T, F, O, V, H, P, N, K, D, G, A };
+  b = await L.chromium.launch(); const all = { S, L: Ltable, W, T, F, O, V, H, P, N, K, D, G, A, E };
   for (const k of ONLY) try { await all[k](); } catch (e) { chk(`CA-${k}-run`, `Section ${k} ran to its end`, false, String(e.stack || e).slice(0, 500)); }
   await b.close(); fs.rmSync(DIR, { recursive: true, force: true }); L.save('campaign');
 })();

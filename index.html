@@ -224,8 +224,8 @@
     .tool-btn.active { background: var(--lit); box-shadow: inset 0 0 0 1.5px var(--brass), inset 0 4px 8px rgba(0, 0, 0, 0.35); color: var(--gold); }
     .tool-btn.low { min-height: 58px; }
     .phone-only { display: none !important; }
-    @media (max-height: 720px) and (min-width: 769px) { .leftbar { gap: 2px; padding-top: 8px; padding-bottom: 8px; } .tool-btn { min-height: 62px; } }
-    @media (max-height: 640px) and (min-width: 769px) { .leftbar { gap: 0; padding-top: 4px; padding-bottom: 4px; } .tool-btn { min-height: 52px; padding: 3px 2px; gap: 2px; } .tool-btn svg { width: 24px; height: 24px; } }
+    @media (max-height: 810px) and (min-width: 769px) { .leftbar { gap: 2px; padding-top: 8px; padding-bottom: 8px; } .tool-btn { min-height: 62px; } }
+    @media (max-height: 695px) and (min-width: 769px) { .leftbar { gap: 0; padding-top: 4px; padding-bottom: 4px; } .tool-btn { min-height: 52px; padding: 3px 2px; gap: 2px; } .tool-btn svg { width: 24px; height: 24px; } }
 
     /* The map */
     .viewport { position: relative; min-width: 0; min-height: 0; overflow: hidden; touch-action: none; overscroll-behavior: none; background: #0d0a08; cursor: default; }
@@ -10895,6 +10895,7 @@
         renderSceneBar() {
           AutosaveManager.changed();
           CampaignPage.refresh();
+          Campaign.rail();
           const listEl = document.getElementById("scene-tabs-list");
           if (!listEl) return;
           this.initSceneBarScroll();
@@ -11917,16 +11918,19 @@
         // The parts of the page that are only there with a campaign, or only without
         chrome() {
           const on = Boolean(this.current), el = (id) => document.getElementById(id);
-          el("btn-rail-campaign").hidden = !on;
+          this.rail();
+          el("btn-rail-campaign").title = on ? "Your campaign: next session, monsters, maps and party" : "Your campaigns: open one or start one";
           if (!on) CampaignPage.returnTo("");
           el("btn-make-campaign").hidden = on;
           el("btn-menu-save-campaign").textContent = on ? "Save Campaign" : "Save the Whole Table";
-          el("fv-campaigns").hidden = on;
+          UI.refreshSteps();       // Getting Ready offers a campaign only without one
           const b = el("btn-maps-save");
           if (!b) return;
           b.lastChild.data = on ? "Save Campaign" : "Save the Whole Table";
-          b.nextElementSibling.textContent = `All your maps go into one file. To use it later: More Tools, ${on ? "Your Campaigns" : "Save or Open"}.`;
-        }
+          b.nextElementSibling.textContent = `All your maps go into one file. To use it later: ${on ? "Campaign, Your Campaigns, Open a File" : "More Tools, Save or Open"}.`;
+        },
+        // The way in, always there. Not on the tutorial's map, which is no part of a campaign
+        rail() { const b = document.getElementById("btn-rail-campaign"); if (b) b.hidden = Tutorial.practising(); }
       };
 
       const CampaignPage = {
@@ -11960,12 +11964,12 @@
               <input type="file" id="camp-map-input" class="hidden-input" accept="image/png,image/jpeg,image/webp,video/webm,video/mp4,.webm,.mp4,.dd2vtt,.uvtt,.json,.zip,.db" />
             </div>
             <div class="camp-note paper" id="camp-note" role="status" hidden><p></p><button type="button" class="btn btn-primary"></button><button type="button" class="tutor-x" id="btn-camp-note-hide" title="Hide this" aria-label="Hide this">${x}</button></div>`);
-          document.querySelector('.leftbar [data-rail="add"]').insertAdjacentHTML("afterend", `<button type="button" class="tool-btn dm-only" id="btn-rail-campaign" title="Your campaign: next session, monsters, maps and party" hidden>${ic("book")}<span>Campaign</span></button>`);
+          document.querySelector('.leftbar [data-rail="add"]').insertAdjacentHTML("afterend", `<button type="button" class="tool-btn dm-only" id="btn-rail-campaign" >${ic("book")}<span>Campaign</span></button>`);
           document.querySelector('.more-tools [data-go="save"]').insertAdjacentHTML("beforebegin",
-            `<button type="button" class="more-item dm-only" id="btn-campaigns">${ic("book")}<span><strong>Your Campaigns</strong><small>Maps, party and notes together</small></span></button>
-             <button type="button" class="more-item dm-only" id="btn-make-campaign">${ic("copy")}<span><strong>Make This Table a Campaign</strong><small>A copy. This table stays too</small></span></button>`);
-          document.querySelector('.fv-own [data-fv="open"]').closest(".fv-own").insertAdjacentHTML("beforebegin",
-            `<div class="fv-own slip" id="fv-campaigns">${ic("book")}<div><h3>Your Campaigns</h3><p>Maps, party and notes, kept together</p></div><button type="button" class="btn" id="btn-fv-campaigns" aria-label="See Them: your campaigns">See Them</button></div>`);
+            `<button type="button" class="more-item dm-only" id="btn-make-campaign">${ic("copy")}<span><strong>Make This Table a Campaign</strong><small>A copy. This table stays too</small></span></button>`);
+          document.querySelector(".fv-own").insertAdjacentHTML("beforebegin",
+            `<div class="fv-own slip" id="fv-campaigns">${ic("book")}<div><h3></h3><p>Maps, monsters, party and notes, kept together</p></div><button type="button" class="btn" id="btn-fv-campaigns"></button></div>`);
+          this.dressBook();
           // In the strap, where it covers nothing of the map
           document.querySelector(".topbar .strap-gap").insertAdjacentHTML("beforebegin",
             `<span class="camp-return dm-only" id="camp-return" hidden><button type="button" class="btn" id="btn-camp-return">${ic("book")}Back to the Campaign</button><button type="button" class="strap-btn" id="btn-camp-return-hide" title="Hide this button" aria-label="Hide this button: Back to the Campaign">${x}</button></span>`);
@@ -11976,8 +11980,7 @@
         bind() {
           const on = (id, fn) => this.el(id).addEventListener("click", fn);
           on("btn-rail-campaign", () => { UI.toggleMore(false); this.show("next"); });
-          on("btn-campaigns", () => { UI.toggleMore(false); this.show("list"); });
-          on("btn-fv-campaigns", () => this.show("list"));
+          on("btn-fv-campaigns", () => { if (this._some) this.show("list"); else this.askName("new"); });
           on("btn-make-campaign", () => { UI.toggleMore(false); this.askName("table"); });
           on("btn-camp-save", () => Campaign.saveFile());
           on("btn-camp-map", async () => { await this._hold; this.close(); });
@@ -12012,6 +12015,20 @@
           Campaign.chrome();
         },
 
+        // The first page: a campaign to start, or those there are
+        _some: false,
+        async dressBook() {
+          const words = () => {
+            const row = this.el("fv-campaigns"), b = this.el("btn-fv-campaigns"), some = this._some;
+            row.querySelector("h3").innerHTML = some ? "Your Campaigns" : `<span class="desk-only">A Campaign</span><span class="phone-only">Start a Campaign</span>`;
+            b.textContent = some ? "See Them" : "New Campaign";
+            b.setAttribute("aria-label", some ? "See Them: your campaigns" : "New Campaign: maps, monsters, party and notes, kept together");
+          };
+          words();
+          this._some = (await CampaignStore.list().catch(() => [])).length > 0;
+          words();
+        },
+
         /* ---------- Opening, closing ---------- */
         show(view, about = null) {
           if (this.PREP.includes(view) && !Campaign.current) view = "list";
@@ -12042,6 +12059,7 @@
           this.el("camp").hidden = true;
           this.el("camp-say").hidden = true;
           for (const e of document.querySelectorAll("[data-camp-inert]")) { e.inert = false; delete e.dataset.campInert; }
+          if (!FirstVisit.el().hidden) this.dressBook();
           const b = this._back;
           this._back = null;
           if (b && b !== document.body && b.isConnected && Spotlight.visible(b)) b.focus({ preventScroll: true });
@@ -12171,7 +12189,7 @@
         },
         async renderList() {
           const sheet = this.el("camp-sheet"), c = Campaign.current;
-          const head = `<h1 id="camp-title" tabindex="-1">Your Campaigns</h1><p class="camp-mut">Kept in this browser. Save each one to a file as a backup, or to move it to another device.</p>`;
+          const head = `<h1 id="camp-title" tabindex="-1">Your Campaigns</h1>`;
           if (!sheet.querySelector("#camp-list")) { sheet.innerHTML = head; this.el("camp-title").focus({ preventScroll: true }); }
           let all = null;
           try { all = await CampaignStore.list(); } catch (_) {}
@@ -12180,14 +12198,21 @@
           if (c && !list.some(r => r.id === c.rec.id)) list.push({ ...c.rec, maps: Campaign.own() });
           list.sort((a, b) => Math.max(b.changedAt || 0, b.playedAt || 0) - Math.max(a.changedAt || 0, a.playedAt || 0));
           const fresh = (r) => !r.playedAt && r.counter <= 1;
-          sheet.innerHTML = `${head}
+          // None yet: what a campaign is, and the ways to one
+          const table = !c && !Tutorial.scene() && (AutosaveManager.hasContent() || !FirstVisit.untouched());
+          sheet.innerHTML = !list.length ? `${head}
+            <p>A campaign keeps your maps, monsters, party and notes in one place, ready for next time.</p>
             ${all ? "" : `<p class="camp-card late">This browser doesn't allow saving here. You can still make a campaign, but keep it by saving it to a file.</p>`}
+            <div class="btn-row camp-foot">${this.btn("new", "New Campaign", "btn-primary")}${this.btn("file", "Open a File")}</div>
+            ${table ? `<button type="button" class="more-item" data-camp="table">${ic("copy")}<span><strong>Make This Table a Campaign</strong><small>A copy. This table stays too</small></span></button>` : ""}` : `${head}
+            <p class="camp-mut">Kept in this browser. Save each one to a file as a backup, or to move it to another device.</p>
+            ${all ? "" : `<p class="camp-card late">This browser doesn't allow saving here. You can still make a campaign, but keep it by saving it to a file.</p>`}
+            <div class="btn-row camp-foot">${this.btn("new", "New Campaign")}${this.btn("file", "Open a File")}</div>
             <div class="slip camp-list" id="camp-list">${list.map((r, i) => `
               <div class="camp-row"><span class="camp-pic">${/^data:image\/jpeg;base64,[A-Za-z0-9+/=]+$/.test(r.thumb || "") ? `<img src="${r.thumb}" alt="" />` : ""}</span>
                 <div class="camp-words"><strong>${escapeHtml(r.name)}</strong><small>${this.count(r.maps.length, "map")}. ${c && c.rec.id === r.id ? "Open now" : r.playedAt && r.playedAt >= r.changedAt - 864e5 ? `Played ${this.when(r.playedAt)}` : fresh(r) ? "New" : `Changed ${this.when(r.changedAt)}`}</small>
                   <span class="camp-acts"><button type="button" class="link-btn" data-camp="rename" data-id="${r.id}" aria-label="Rename ${escapeHtml(r.name)}">Rename</button><button type="button" class="link-btn" data-camp="delete" data-id="${r.id}" aria-label="Delete ${escapeHtml(r.name)}">Delete</button></span></div>
-                ${this.btn("open", "Open", i ? "" : "btn-primary", r.id, `Open ${r.name}`)}</div>`).join("") || `<p class="camp-none">None yet. A campaign keeps your maps, the party and your notes in one place, ready for next time.</p>`}</div>
-            <div class="btn-row camp-foot">${this.btn("new", "New Campaign", list.length ? "" : "btn-primary")}${this.btn("file", "Open a File")}</div>
+                ${this.btn("open", "Open", i ? "" : "btn-primary", r.id, `Open ${r.name}`)}</div>`).join("")}</div>
             <span class="camp-gap"></span>
             <p class="camp-mut">Only need a map tonight? You don’t need a campaign.</p>
             ${this.btn("just", "Just Use a Map", "camp-wide")}`;
@@ -12278,7 +12303,7 @@
           const r = Campaign.current?.rec;
           switch (what) {
             case "open": await Campaign.open(id); break;
-            case "new": this.askName("new"); break;
+            case "new": case "table": this.askName(what); break;
             case "file": this.el("camp-file-input").click(); break;
             case "just": await Campaign.justMap(); break;
             case "list": this.show("list"); break;
@@ -27942,7 +27967,7 @@
         bar: (desk, go) => () => (UI.isPhone() ? ["more", `[data-go="${go}"]`] : ["here", desk, "#btn-dock-fold"]),
         more: (go) => () => ["more", `[data-go="${go}"]`],
         // The Monsters page of the open campaign; without one, the way to a campaign
-        camp: (...sels) => () => (Campaign.current ? ["monsters", ...sels] : ["more", "#btn-campaigns"]),
+        camp: (...sels) => () => (Campaign.current ? ["monsters", ...sels] : ["here", "#btn-rail-campaign"]),
         _topics: null,
         topics() {
           const ph = () => UI.isPhone();
@@ -27966,30 +27991,30 @@
                 text: "**Snap to Squares** makes tokens and walls follow the squares. Turn it off to put them anywhere.", show: () => ["more", "#btn-toggle-snap"] },
               { id: "grid", title: "Line Up the Grid", also: "Exact Numbers|Size of one square|Move sideways|Move up or down|Reset the Grid", key: "align", more: "align size match squares scale calibrate cell hex offset",
                 text: "For a map with squares of its own. Press **Line It Up on the Map**, choose how many squares, and drag a box over that many on the map.", show: () => ["grid", "#btn-start-align"] },
-              { id: "campaigns", title: "Keep my campaigns apart", also: "Your Campaigns|See Them", more: "campaign several two groups new switch list party story adventure binder",
-                text: "**Your Campaigns** keeps the maps, the party and your notes of each campaign together, in this browser. Open one, make a new one, or go on without: for a single map you don't need it.", show: () => ["more", "#btn-campaigns"] },
+              { id: "campaigns", title: "Start a campaign, or open another", also: "Campaign|New Campaign|Your Campaigns|See Them|Open a File|Start a Campaign Instead", more: "start first blank empty campaign several two groups new switch list party story adventure binder",
+                text: () => (Campaign.current ? "Press **Campaign**, then Your Campaigns, at the end of Next Session. Open another one there, or make a new one." : "**Campaign** keeps the maps, the monsters, the party and your notes of each campaign together, in this browser. Press New Campaign there and give it a name. For a single map you don't need one."), show: () => ["here", "#btn-rail-campaign"] },
               { id: "make-campaign", title: "Make this table a campaign", also: "Make This Table a Campaign", more: "convert turn copy campaign keep",
-                text: () => (Campaign.current ? "This table is a campaign already. The others are under **Your Campaigns**." : "**Make This Table a Campaign** copies all your maps, with everyone on them, into a new campaign. The table itself stays as it is."), show: () => ["more", "#btn-make-campaign", "#btn-campaigns"] },
+                text: () => (Campaign.current ? "This table is a campaign already. For the others, press **Campaign**, then Your Campaigns." : "**Make This Table a Campaign** copies all your maps, with everyone on them, into a new campaign. The table itself stays as it is."), show: () => (Campaign.current ? ["here", "#btn-rail-campaign"] : ["more", "#btn-make-campaign"]) },
               { id: "next-session", title: "Get ready for next time", also: "Campaign|Next Session|First Steps|Hide the first steps", more: "campaign prepare prep session notes remember plan party tonight",
-                text: () => (Campaign.current ? "**Campaign** opens your prep screen: the maps for next time, what you want to remember, and the party. Start the Session then opens the first map you picked. In a new campaign, First Steps lead you to a map, monsters and a fight; close them if you don't need them. Players see none of it." : "In a campaign you pick the maps for next time and write down what to remember. Make one, or open one, under **Your Campaigns**."),
-                show: () => (Campaign.current ? ["here", "#btn-rail-campaign"] : ["more", "#btn-campaigns"]) },
+                text: () => (Campaign.current ? "**Campaign** opens your prep screen: the maps for next time, what you want to remember, and the party. Start the Session then opens the first map you picked. In a new campaign, First Steps lead you to a map, monsters and a fight; close them if you don't need them. Players see none of it." : "In a campaign you pick the maps for next time and write down what to remember. Press **Campaign** to make one, or open one."),
+                show: () => ["here", "#btn-rail-campaign"] },
               { id: "campaign-map", title: "Add a map to my campaign and set it up", also: "Choose a File|Empty Grid|Set Up the Map|Back to the Campaign|Hide this button: Back to the Campaign|Next Time", more: "campaign picture video upload import several maps grid walls lights return prepare",
-                text: () => (Campaign.current ? "Under Maps, press **Choose a File** or **Empty Grid**. You stay on that page, and the new map is picked for next time. Set Up the Map opens it for its grid, walls and lights; Back to the Campaign, at the top, brings you back." : "In a campaign you add your maps one after the other. Make one, or open one, under **Your Campaigns**."),
-                show: () => (Campaign.current ? ["camp-maps", '[data-camp="add-file"]'] : ["more", "#btn-campaigns"]) },
+                text: () => (Campaign.current ? "Under Maps, press **Choose a File** or **Empty Grid**. You stay on that page, and the new map is picked for next time. Set Up the Map opens it for its grid, walls and lights; Back to the Campaign, at the top, brings you back." : "In a campaign you add your maps one after the other. Press **Campaign** to make one, or open one."),
+                show: () => (Campaign.current ? ["camp-maps", '[data-camp="add-file"]'] : ["here", "#btn-rail-campaign"]) },
               { id: "campaign-file", title: "Back up a campaign, or move it to another device", also: "Save Campaign", more: "campaign file export download backup copy laptop computer transfer older newer",
-                text: () => (Campaign.current ? "**Save Campaign** puts the whole campaign in one file. On the other device, open it under Your Campaigns, with Open a File. If both have changed, nothing is lost: you can keep both." : "Open the campaign under **Your Campaigns**, then press Save Campaign. On the other device, open the file in the same place."),
-                show: () => (Campaign.current ? ["save", "#btn-menu-save-campaign"] : ["more", "#btn-campaigns"]) },
+                text: () => (Campaign.current ? "**Save Campaign** puts the whole campaign in one file. On the other device, open it under Your Campaigns, with Open a File. If both have changed, nothing is lost: you can keep both." : "Press **Campaign**, open yours, then press Save Campaign. On the other device, open the file in the same place."),
+                show: () => (Campaign.current ? ["save", "#btn-menu-save-campaign"] : ["here", "#btn-rail-campaign"]) },
               { id: "monsters", title: "Keep the monsters of a campaign", also: "Monsters|Find a monster|New Group|Rename Group|Delete Group|Bosses|Bring In|Read all of it|Add as It Is|Every kind|Every Challenge|Take It Out of the Campaign", more: "bestiary list collection group challenge srd free rules stat block library enemies",
-                text: () => (Campaign.current ? `**Monsters** holds the ones you want to use in this campaign, in groups if you like. **Add a Monster** has all ${Srd.COUNT} of the free rules, found by name, kind or Challenge.` : `A campaign has a page for its monsters, with all ${Srd.COUNT} of the free rules to choose from. Make one, or open one, under **Your Campaigns**.`),
+                text: () => (Campaign.current ? `**Monsters** holds the ones you want to use in this campaign, in groups if you like. **Add a Monster** has all ${Srd.COUNT} of the free rules, found by name, kind or Challenge.` : `A campaign has a page for its monsters, with all ${Srd.COUNT} of the free rules to choose from. Press **Campaign** to make one, or open one.`),
                 show: this.camp('[data-camp="mon-add"]') },
               { id: "own-monster", title: "Make my own monster or a boss", also: "Boss|Monster|Start from Nothing|Change a Copy|Change Picture|Choose a Picture|Add an Attack|Add a Power|Notes for Me|Write Notes for Me|More: saves, senses, resistances, languages|Size, Kind and Groups|Keep It", more: "build create homebrew custom edit stat block villain legendary actions resistance lair attack power armor challenge stronger",
-                text: () => (Campaign.current ? "Press **Add a Monster**, then Change a Copy of one from the rules, or Start from Nothing. Its page has its numbers, attacks and powers. Press Boss there for legendary actions. Tap one in the list to change it later." : "You make them in a campaign: open one, or make one, under **Your Campaigns**. Its Monsters page lets you change a copy or start from nothing."),
+                text: () => (Campaign.current ? "Press **Add a Monster**, then Change a Copy of one from the rules, or Start from Nothing. Its page has its numbers, attacks and powers. Press Boss there for legendary actions. Tap one in the list to change it later." : "You make them in a campaign: press **Campaign** to open one, or make one. Its Monsters page lets you change a copy or start from nothing."),
                 show: this.camp('[data-camp="mon-add"]') },
               { id: "ready-fight", title: "Prepare a fight ahead of time", also: "Prepare a Fight|Fights Ready|For which map?|To remember in this fight|Delete This Fight|Add from the Campaign", more: "encounter battle ambush plan group xp experience ready set up before session",
-                text: () => (Campaign.current ? "**Prepare a Fight** puts a few monsters together, with how many of each and what to remember. It counts the XP. In play you put all of them on the map in one go." : "You prepare fights in a campaign: open one, or make one, under **Your Campaigns**."),
+                text: () => (Campaign.current ? "**Prepare a Fight** puts a few monsters together, with how many of each and what to remember. It counts the XP. In play you put all of them on the map in one go." : "You prepare fights in a campaign: press **Campaign** to open one, or make one."),
                 show: this.camp('[data-camp="fight-new"]') },
               { id: "place", title: "Put my monsters on the map", also: "Place|Place the Rest|Left to Place|Stop|Stop placing|Find a monster or a fight|Hidden from Players until I show them|Fights", more: "add token deploy spawn drop encounter fight tap several at once",
-                text: () => (!Campaign.current ? "In a campaign you place whole fights with a few taps: open one, or make one, under **Your Campaigns**. Without one, use the list on Add a Hero or Monster." : Monsters.all.length ? "Press **Place** beside a monster or a fight, then tap the map for each one. Place the Rest puts the others beside the last. Players don’t see them until you show them." : "First bring some in with **Add a Monster**. Each one then has a button that puts it on the map."),
+                text: () => (!Campaign.current ? "In a campaign you place whole fights with a few taps: press **Campaign** to open one, or make one. Without one, use the list on Add a Hero or Monster." : Monsters.all.length ? "Press **Place** beside a monster or a fight, then tap the map for each one. Place the Rest puts the others beside the last. Players don’t see them until you show them." : "First bring some in with **Add a Monster**. Each one then has a button that puts it on the map."),
                 show: this.camp('[data-camp="fight-place"]', '[data-camp="mon-place"]', '[data-camp="mon-add"]') },
               { id: "monster-play", title: "Use a monster’s attacks and powers", also: "Attacks|All Its Numbers|New Day|Use One|Use one|Give one back|I Used It|Roll for It|It’s Back|Skip|Armor Class to|Legendary Actions|Legendary Resistance", more: "legendary action resistance recharge breath weapon multiattack armor numbers stat block boss half reminder turn counter",
                 text: () => (this.picked() && MonsterPlay.has(this.picked()) ? "**Attacks** and **All Its Numbers** open here, on its page. Powers it can use only sometimes have a counter: tap to use one. Its page reminds you when its turn starts, or when it is down to some hit points. You roll and deal the damage yourself." : "Tap a monster on the map first. One from the free rules or from your campaign has its attacks, powers and counters on its page."),
@@ -28719,6 +28744,7 @@
           const img = document.getElementById("fv-map");
           if (img && !img.src) img.src = SAMPLE_ART.map;
           Tutorial.dressBook();
+          CampaignPage.dressBook();
           el.hidden = false;
         },
         untouched() { return !Campaign.current && SceneManager.scenes.length <= 1 && MapManager.isBlankMap() && !State.tokens.length && !State.obstacles.length; },
@@ -29101,12 +29127,12 @@
           return `
             <section class="gr" data-pg="home" aria-label="Getting Ready">
               <ol>${steps.map(s => `<li class="${s === next ? "next" : ""}">${tick(s.done)}<span>${s.name}</span><span hidden>${s.done ? "done" : ""}</span></li>`).join("")}</ol>
-              ${next ? `<button type="button" class="btn" data-step="${next.id}">${next.btn}</button><p>${next.why}</p>` : `<p>All set. Have a good game!</p>`}
+              ${next ? `<button type="button" class="btn" data-step="${next.id}">${next.btn}</button><p>${next.why}</p>${next.id === "map" && !Campaign.current && !Tutorial.scene() ? `<button type="button" class="link-btn" id="btn-gr-campaign">Start a Campaign Instead</button>` : ""}` : `<p>All set. Have a good game!</p>`}
             </section>`;
         },
         // What changes a step outside the page (a room opens, a TV connects)
         refreshSteps() {
-          const key = this.steps().map(s => (s.done ? 1 : 0)).join("") + this.stepsHidden();
+          const key = this.steps().map(s => (s.done ? 1 : 0)).join("") + this.stepsHidden() + Boolean(Campaign.current);
           if (key === this._stepsKey) return;
           this._stepsKey = key;
           if (State.viewMode === "dm" && State.activeLayer === "tokens" && this.currentPage() === "home") this.renderInspector();
@@ -31215,6 +31241,7 @@
             `;
             body.innerHTML = `${editorHtml}${rosterCardHtml}`;
             body.querySelectorAll("[data-step]").forEach((b) => b.addEventListener("click", () => this.doStep(b.dataset.step)));
+            document.getElementById("btn-gr-campaign")?.addEventListener("click", () => CampaignPage.askName("new"));
             document.getElementById("btn-more-chips")?.addEventListener("click", () => { this._chipsOpen = !this._chipsOpen; this.renderInspector(); });
 
             document.getElementById("btn-deselect-tok")?.addEventListener("click", () => {

@@ -213,9 +213,11 @@ Pick it on the map or under On the Map. The small bar beside a token shows for P
 
 | What | Where | Id |
 |---|---|---|
-| Your Campaigns | The start screen (See Them), and More, under The Table | `btn-fv-campaigns`, `btn-campaigns` |
-| Make This Table a Campaign | More, while no campaign is open | `btn-make-campaign` |
-| Campaign | The tool bar, while a campaign is open: to the prep screen | `btn-rail-campaign` |
+| New Campaign, or Your Campaigns (See Them) once there are any | The start screen, first under Or Bring Your Own | `btn-fv-campaigns` |
+| Start a Campaign Instead | Getting Ready, under Choose a Map, while no campaign is open | |
+| Make This Table a Campaign | More, while no campaign is open. With no campaigns yet also on the Campaign button's page, when the table has something on it | `btn-make-campaign` |
+| Campaign | The tool bar, always (not on the practice map): to the prep screen, or without a campaign to Your Campaigns (was in More) | `btn-rail-campaign` |
+| New Campaign, Open a File | Your Campaigns, above the list | |
 | Save Campaign, Go to the Map, Close | The strap of the campaign's page. Save or Open says Save Campaign too while one is open | `btn-camp-save`, `btn-camp-map`, `btn-camp-close` |
 | When it was last saved to a file | The strap; a narrow screen: a card on Next Session | `camp-sign` |
 | Next Session, Maps, Party | The dividers: left on a computer, on top on a phone | `camp-tabs` |
