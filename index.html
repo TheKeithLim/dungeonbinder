@@ -1079,6 +1079,8 @@
     .mon-kind { flex: none; align-items: center; }
     .mon-kind > * { flex: none !important; }
     .mon-nums { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; }
+    .mon-nums.long { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+    .mon-nums.long .mon-speed { grid-column: 1 / -1; order: 5; }
     .mon-abs { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 8px; text-align: center; }
     .mon-num { display: block; font-weight: 600; font-size: 16px; color: var(--ink-2); }
     .mon-num .text-input { display: block; margin-top: 4px; min-height: 50px; padding: 0 4px; text-align: center; font-weight: 700; font-size: 21px; color: var(--ink); }
@@ -12707,7 +12709,7 @@
                 <p class="camp-mut"><span id="mon-about">${this.aboutLine(m)}</span> <button type="button" class="link-btn" data-camp="mon-about">Change</button> <button type="button" class="link-btn" data-camp="mon-pic">${m.pic ? "Change Picture" : "Choose a Picture"}</button></p></div>
               <div class="btn-row mon-kind" role="group" aria-label="Monster or Boss">${this.chip("mon-boss", "Monster", !m.boss, "no")}${this.chip("mon-boss", "Boss", m.boss, "yes")}${this.btn("back", "Done", "btn-primary")}</div></div>
             <div class="camp-two mon-two mon-pick"><section><h2>Numbers</h2>
-              <div class="mon-nums">${num("ac", `<span class="desk-only">Armor Class</span><span class="phone-only">Armor</span>`, m.ac)}${num("hp", "Hit Points", m.hp)}${num("speed", "Speed", m.speed, "text")}${num("cr", "Challenge", Monsters.crText(m.cr), "text")}</div>
+              <div class="mon-nums ${m.speed.length > 9 ? "long" : ""}" id="mon-nums">${num("ac", `<span class="desk-only">Armor Class</span><span class="phone-only">Armor</span>`, m.ac)}${num("hp", "Hit Points", m.hp)}${num("speed", "Speed", m.speed, "text")}${num("cr", "Challenge", Monsters.crText(m.cr), "text")}</div>
               <div class="mon-abs">${Monsters.AB.map((n, i) => `<label class="mon-num">${n}<input type="text" class="text-input" id="mon-ab-${i}" data-ab="${i}" inputmode="numeric" maxlength="2" autocomplete="off" aria-label="${Object.values(Monsters.SAVES)[i]}" value="${m.ab[i]}" /><span id="mon-mod-${i}">${Monsters.signed(Monsters.mod(m.ab[i]))}</span></label>`).join("")}</div>
               <div class="camp-top"><h2>Attacks</h2>${this.btn("atk-new", "Add an Attack")}</div>
               <div class="slip camp-list" id="mon-attacks">${this.attackRows(m)}</div></section>
@@ -12744,6 +12746,7 @@
           else if (id === "speed") m.speed = Monsters.text(v, 120);
           else if (id === "cr") { const c = Monsters.crFrom(v); if (c !== null) { if (c !== m.cr) delete m.xp; m.cr = c; } else if (done) CampaignPage.say("Challenge is 0, 1/8, 1/4, 1/2, or 1 to 30."); }
           else if (t.dataset.ab) { const i = Number(t.dataset.ab); m.ab[i] = int(1, 30, m.ab[i]); this.el(`mon-mod-${i}`).textContent = Monsters.signed(Monsters.mod(m.ab[i])); }
+          if (done && id === "speed") this.el("mon-nums").classList.toggle("long", m.speed.length > 9);
           if (done) t.value = id === "ac" ? m.ac : id === "hp" ? m.hp : id === "speed" ? m.speed : id === "cr" ? Monsters.crText(m.cr) : t.dataset.ab ? m.ab[Number(t.dataset.ab)] : v;
           if (JSON.stringify([m.ac, m.hp, m.speed, m.cr, m.ab]) === was) return;
           m.own = true;
@@ -13002,7 +13005,7 @@
         done(m) { m.own = true; Monsters.changed(); const a = document.activeElement; MonsterPage.again(); if (!document.activeElement || document.activeElement === document.body) a?.focus?.(); },
 
         field: (id, label, v, more = "") => `<label class="mon-field">${label}<input type="text" class="text-input" id="mw-${id}" autocomplete="off" value="${escapeHtml(v)}" ${more} /></label>`,
-        area: (id, label, v, rows = 2) => `<label class="mon-field">${label}<textarea class="camp-text mon-note" id="mw-${id}" rows="${rows}" maxlength="6000">${escapeHtml(v)}</textarea></label>`,
+        area: (id, label, v, rows = 2, more = "") => `<label class="mon-field">${label}<textarea class="camp-text mon-note" id="mw-${id}" rows="${rows}" maxlength="6000" ${more}>${escapeHtml(v)}</textarea></label>`,
         pick: (id, label, list, now) => `<label class="mon-field">${label}<select class="select-input" id="mw-${id}">${list.map(([v, n]) => `<option value="${v}" ${String(now) === String(v) ? "selected" : ""}>${n}</option>`).join("")}</select></label>`,
         chips: (what, list, now) => `<div class="chip-wrap" role="group">${list.map(([v, n]) => `<button type="button" class="status-chip ${now === v ? "active" : ""}" data-win="${what}" data-id="${v}" aria-pressed="${now === v}">${n}</button>`).join("")}</div>`,
 
@@ -13148,8 +13151,8 @@
           const hint = { saves: "Dex +7, Con +10", skills: "Perception +5", senses: "darkvision 60 ft", resist: "cold, fire", immune: "poison", weak: "fire", cond: "poisoned, frightened", languages: "Common, Giant" };
           this.open({
             title: "More",
-            html: Object.entries(Monsters.MORE).map(([k, n]) => this.field(k, n, m.more[k] || "", `maxlength="600" placeholder="${hint[k]}"`)).join(""),
-            keep: () => { for (const k in Monsters.MORE) { const t = Monsters.text(this.val(k), 600).trim(); if (t) m.more[k] = t; else delete m.more[k]; } delete m.dv; },
+            html: Object.entries(Monsters.MORE).map(([k, n]) => this.area(k, n, m.more[k] || "", 1, `placeholder="${hint[k]}"`)).join(""),
+            keep: () => { for (const k in Monsters.MORE) { const t = Monsters.text(this.val(k).replace(/\s+/g, " "), 600).trim(); if (t) m.more[k] = t; else delete m.more[k]; } delete m.dv; },
             then: () => this.done(m)
           });
         },
@@ -15301,6 +15304,7 @@
           Renderer.requestRender();
         },
         beginChoose(targetId) {
+          Placing.drop();
           this.settleMapInput();
           this._choosing = { targetId, liveId: SceneManager.liveSceneId, sheet: this._sheet ? this._sheet.fold() : null };
           const ban = document.getElementById("party-spot-banner");
