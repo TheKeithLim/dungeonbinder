@@ -220,9 +220,10 @@ async function O() {                                                            
     const d = diff(noIds(got[0].t), noIds(got[1].t)); chk(`CA-O1-${kind}-${w}`, `A ${kind} file from the live app opens the same by ${w}`, !d && !got[1].errs.length && !got[1].camp && got[1].t.scenes.length >= 1 && /Merrow|Isaura/.test(JSON.stringify(got[1].t)), d || got.map(g => [g.t.scenes.length, g.errs, g.k]));
   }
   // The autosave of the live app, read by this one
+  const still = (s) => String(s).replace(/"exportedAt":"[^"]*"/g, '');      // the live app may save once more as its page closes: only the time differs
   await l.evaluate(() => window.__T.AutosaveManager.saveNow()); const lt = await table(l), raw = await latest(l); await l.close();
   const n = await page(c0, { keep: true }); const q = [await title(n), await label(n)]; await yes(n); await wait(n, 1200); const nt = await table(n);
-  chk('CA-O2', 'The live app\'s own autosave is offered and comes back the same, and stays there', /Carry On/.test(q[0]) && /Red Cave/.test(q[1]) && !diff(lt, nt) && raw === await latest(n), diff(lt, nt) || q);
+  chk('CA-O2', 'The live app\'s own autosave is offered and comes back the same, and stays there', /Carry On/.test(q[0]) && /Red Cave/.test(q[1]) && !diff(lt, nt) && still(raw) === still(await latest(n)), diff(lt, nt) || q);
   // Opened over a campaign: the campaign stays whole
   await make(n, 'Road').catch(() => {}); await toMap(n); await tok(n, 'Lux'); await save(n); const camp = await table(n); await n.setInputFiles('#session-file-input', whole.f); await wait(n, 700); const ask = [await title(n), await label(n)]; await yes(n); await wait(n, 1300);
   const after = await table(n), un = await n.evaluate(() => window.__T.Campaign.current === null); await openC(n, 'Road').catch(() => {}); if (await title(n)) { await yes(n); await wait(n, 1000); } const again = await table(n);
