@@ -1018,6 +1018,22 @@
     .camp-pick input { width: 24px; height: 24px; accent-color: var(--green); }
     .camp-none { padding: 16px; color: var(--ink-2); }
     .camp-foot .btn { flex: 0 1 auto; }
+    .camp-next { flex-wrap: wrap; }
+    .camp-next .camp-words { flex: 1 1 130px; }
+    .camp-next > .btn { margin-left: auto; }
+    .camp-added { flex-wrap: nowrap; padding: 6px 6px 6px 14px; }
+    .camp-added p { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+    .camp-added .btn { flex: none; }
+    #camp-added:empty { display: none; }
+    .camp-steps { position: relative; display: flex; align-items: center; flex-wrap: wrap; gap: 10px 18px; padding: 10px 56px 10px 16px; }
+    .camp-steps .tutor-x { position: absolute; right: 6px; top: 8px; }
+    .camp-steps-row { display: flex; flex-wrap: wrap; gap: 10px; }
+    .camp-steps .btn.done { color: var(--green-dark); }
+    .camp-return { display: inline-flex; align-items: center; flex: none; }
+    @media (max-width: 1000px) { .topbar:has(.camp-return:not([hidden])) .brand { display: none; } }
+    .camp-return[hidden], .tutoring .camp-return { display: none; }
+    .camp-return .btn { min-height: 44px; white-space: nowrap; }
+    .camp-return .strap-btn { min-width: 44px; min-height: 44px; justify-content: center; padding: 0; }
     .camp-gap { flex: 1 0 0 !important; }
     .camp-wide { width: 100%; }
     .camp-text { width: 100%; min-height: 120px; resize: vertical; padding: 12px 14px; border: 1px solid var(--edge); border-radius: 6px; background: var(--field); color: var(--ink); font-size: 17px; line-height: 1.45; box-shadow: inset 0 1px 3px rgba(60, 40, 10, 0.3); user-select: text; -webkit-user-select: text; touch-action: pan-y; }
@@ -3291,12 +3307,12 @@
               overrideWidth,
               overrideHeight
             });
-            if (onReady) onReady();
+            if (onReady) onReady(true);
           };
           video.onerror = () => {
             URL.revokeObjectURL(objUrl);
             UI.showToast("That video can't be played here. Use a .webm or .mp4 file.");
-            if (onReady) onReady();
+            if (onReady) onReady(false);
           };
           video.src = objUrl;
         },
@@ -3530,7 +3546,8 @@
           return true;
         },
 
-        loadFromFile(file, { replaceMapOnly = false, _confirmed = false } = {}) {
+        // onReady(true or false): the picture or video is the map now, or it isn't
+        loadFromFile(file, { replaceMapOnly = false, _confirmed = false, onReady = null } = {}) {
           if (!file) return;
           const lowerName = file.name.toLowerCase();
           if (/\.(zip|db|dd2vtt|uvtt|json)$/.test(lowerName) || file.type === "application/json") {
@@ -3552,17 +3569,19 @@
                 label: `Loading "${file.name}" clears ${parts.length > 1 ? parts.slice(0, -1).join(", ") + " and " + parts[parts.length - 1] : parts[0]} from this map. You can undo it. To keep them, drop the picture on the map instead.`,
                 hideInput: true,
                 confirmText: "Use This Map",
-                onConfirm: () => this.loadFromFile(file, { replaceMapOnly, _confirmed: true })
+                onConfirm: () => this.loadFromFile(file, { replaceMapOnly, _confirmed: true, onReady }),
+                onCancel: () => onReady?.(false), onDismiss: () => onReady?.(false)
               });
               return;
             }
           }
           if (isVideoFile) {
-            this.loadVideoFromFile(file, { replaceMapOnly });
+            this.loadVideoFromFile(file, { replaceMapOnly, onReady });
             return;
           }
           if (!file.type.startsWith("image/")) {
             UI.showToast("That file doesn't open here. Use a picture, a .webm or .mp4 video, a saved table, or a Foundry or .dd2vtt map.");
+            onReady?.(false);
             return;
           }
           const reader = new FileReader();
@@ -3635,10 +3654,12 @@
                     ? `Loaded "${file.name}" (cleared previous walls — press Ctrl+Z to Undo)`
                     : `Loaded "${file.name}" (${img.naturalWidth}×${img.naturalHeight}px) — Ctrl+Z to Undo`)));
               Tutorial.offer();
+              onReady?.(true);
             };
-            img.onerror = () => UI.showToast("That picture can't be read.");
+            img.onerror = () => { UI.showToast("That picture can't be read."); onReady?.(false); };
             img.src = dataUrl;
           };
+          reader.onerror = () => onReady?.(false);
           reader.readAsDataURL(file);
         }
       };
@@ -10187,6 +10208,7 @@
           }
           active.snapshot = SessionManager.serialize({ includeMap: true, includeFog: true, keepFogDirty });
           active.videoBlob = State.map.isVideo ? State.map.videoBlob : null;
+          active.pendingMedia = State.map.foundryPendingMedia || null;   // the picture its walls still wait for; on this page only
           active.camera = { x: State.camera.x, y: State.camera.y, zoom: State.camera.zoom };
         },
 
@@ -10345,6 +10367,7 @@
             });
             MapManager.restoreFogMasks(savedFog);
           }
+          if (target.pendingMedia && !State.map.isVideo) State.map.foundryPendingMedia = target.pendingMedia;
           if (target.camera && target.camera.zoom) {
             State.camera.x = target.camera.x;
             State.camera.y = target.camera.y;
@@ -10367,6 +10390,7 @@
           if (!target || target.practice) return;   // practice is never shown to Players
           this.captureCurrentIntoActive();
           this.liveSceneId = id;
+          CampaignPage.returnTo("");
           WaitingRoom.clearReady();
           this.renderSceneBar();
           SyncManager.broadcastNow({ includeMap: true, includeFog: true });
@@ -11881,6 +11905,7 @@
         chrome() {
           const on = Boolean(this.current), el = (id) => document.getElementById(id);
           el("btn-rail-campaign").hidden = !on;
+          if (!on) CampaignPage.returnTo("");
           el("btn-make-campaign").hidden = on;
           el("btn-menu-save-campaign").textContent = on ? "Save Campaign" : "Save the Whole Table";
           el("fv-campaigns").hidden = on;
@@ -11917,6 +11942,7 @@
                 <main class="camp-sheet paper" id="camp-sheet"></main>
               </div>
               <p class="camp-say" id="camp-say" role="status" hidden></p>
+              <p class="sr-only" id="camp-live" role="status"></p>
               <input type="file" id="camp-file-input" class="hidden-input" accept="application/json,.json" />
               <input type="file" id="camp-map-input" class="hidden-input" accept="image/png,image/jpeg,image/webp,video/webm,video/mp4,.webm,.mp4,.dd2vtt,.uvtt,.json,.zip,.db" />
             </div>
@@ -11927,6 +11953,9 @@
              <button type="button" class="more-item dm-only" id="btn-make-campaign">${ic("copy")}<span><strong>Make This Table a Campaign</strong><small>A copy. This table stays too</small></span></button>`);
           document.querySelector('.fv-own [data-fv="open"]').closest(".fv-own").insertAdjacentHTML("beforebegin",
             `<div class="fv-own slip" id="fv-campaigns">${ic("book")}<div><h3>Your Campaigns</h3><p>Maps, party and notes, kept together</p></div><button type="button" class="btn" id="btn-fv-campaigns" aria-label="See Them: your campaigns">See Them</button></div>`);
+          // In the strap, where it covers nothing of the map
+          document.querySelector(".topbar .strap-gap").insertAdjacentHTML("beforebegin",
+            `<span class="camp-return dm-only" id="camp-return" hidden><button type="button" class="btn" id="btn-camp-return">${ic("book")}Back to the Campaign</button><button type="button" class="strap-btn" id="btn-camp-return-hide" title="Hide this button" aria-label="Hide this button: Back to the Campaign">${x}</button></span>`);
           this.bind();
           Placing.build();
           this.el("inspector-body").addEventListener("click", (e) => { const b = e.target.closest("[data-mon]"); if (b) MonsterPlay.press(b.dataset.mon, Number(b.dataset.id), b.dataset.n); });
@@ -11938,8 +11967,10 @@
           on("btn-fv-campaigns", () => this.show("list"));
           on("btn-make-campaign", () => { UI.toggleMore(false); this.askName("table"); });
           on("btn-camp-save", () => Campaign.saveFile());
-          on("btn-camp-map", () => this.close());
+          on("btn-camp-map", async () => { await this._hold; this.close(); });
           on("btn-camp-close", () => this.back());
+          on("btn-camp-return", () => this.show(this._return || "maps"));
+          on("btn-camp-return-hide", () => this.returnTo(""));
           on("btn-camp-note-hide", () => Campaign.unnote());
           this.el("camp-note").querySelector(".btn").addEventListener("click", () => { const n = Campaign.NOTES[Campaign._note]; Campaign.unnote(); n?.run?.(); });
           this.el("camp-tabs").addEventListener("click", (e) => { const b = e.target.closest("[data-camp-tab]"); if (b) this.show(b.dataset.campTab); });
@@ -11972,6 +12003,8 @@
         show(view, about = null) {
           if (this.PREP.includes(view) && !Campaign.current) view = "list";
           Placing.drop();
+          this.returnTo("");
+          if (view !== "maps" && !this._added?.busy) this._added = null;
           const was = this.view, wasAbout = this.about;
           if (!was) {
             this._back = document.activeElement;
@@ -11992,6 +12025,7 @@
         close() {
           if (!this.view) return;
           this.view = ""; this.about = null;
+          if (!this._added?.busy) this._added = null;
           this.el("camp").hidden = true;
           this.el("camp-say").hidden = true;
           for (const e of document.querySelectorAll("[data-camp-inert]")) { e.inert = false; delete e.dataset.campInert; }
@@ -11999,8 +12033,15 @@
           this._back = null;
           if (b && b !== document.body && b.isConnected && Spotlight.visible(b)) b.focus({ preventScroll: true });
         },
-        back() { if (["older", "delete"].includes(this.view)) this.show("list"); else if (this.view in MonsterPage.VIEWS) MonsterPage.back(this.view); else this.close(); },
-        refresh() { if (this.view && !(document.activeElement?.matches?.("#camp-sheet textarea, #camp-sheet input"))) this.render(); },
+        async back() { await this._hold; if (["older", "delete"].includes(this.view)) this.show("list"); else if (this.view in MonsterPage.VIEWS) MonsterPage.back(this.view); else this.close(); },
+        refresh() {
+          const a = document.activeElement;
+          if (!this.view || a?.matches?.("#camp-sheet textarea, #camp-sheet input:not([type=checkbox])")) return;
+          if (this.el("camp-sheet").contains(a)) MonsterPage.again(); else this.render();
+        },
+        // "Back to the Campaign" on the map's page: the tab it leads to, "" when it has done its work
+        _return: "",
+        returnTo(view) { this._return = view; const e = this.el("camp-return"); if (e) e.hidden = !view; },
         say(text) {
           const el = this.el("camp-say");
           if (!this.view) { UI.showToast(text); return; }
@@ -12150,21 +12191,41 @@
           return `<div class="camp-top"><h1 id="camp-title" tabindex="-1"><span class="cs-wide">Next Session</span><span class="cs-small">${escapeHtml(r.name)}</span></h1>${this.btn("start", "Start the Session", "btn-primary desk-only")}</div>
             <p class="camp-mut desk-only">What you’ve prepared. Players see none of this until you show it.</p>
             <div class="camp-card camp-file cs-small ${s.late ? "late" : ""}" id="camp-file"><div><strong>${s.text}</strong><small>The file is your backup.</small></div>${this.btn("save", "Save Campaign", "btn-primary")}</div>
+            ${this.stepsHtml()}
             <div class="camp-two"><section><h2>Maps for Next Time</h2>
-              <div class="slip camp-list">${picked.map(m => `<div class="camp-row"><span class="camp-pic" data-pic="${escapeHtml(m.id)}"></span><div class="camp-words"><strong>${escapeHtml(m.name)}</strong><small>${this.mapLine(m)}</small></div>${this.btn("map", "Open", "", m.id, `Open ${m.name}`)}</div>`).join("") || `<p class="camp-none">None picked yet. Pick them under Maps: the first one opens when you start the session.</p>`}</div>
+              <div class="slip camp-list">${picked.map(m => `<div class="camp-row camp-next"><span class="camp-pic" data-pic="${escapeHtml(m.id)}"></span><div class="camp-words"><strong>${escapeHtml(m.name)}</strong><small>${this.mapLine(m)}</small></div>${this.btn("map", "Set Up the Map", "", m.id, `Set Up the Map: ${m.name}`)}</div>`).join("") || `<p class="camp-none">None picked yet. Pick them under Maps: the first one opens when you start the session.</p>`}</div>
               <div class="btn-row camp-foot">${this.btn("tab-maps", picked.length ? "Pick Other Maps" : "Pick Maps")}</div>${MonsterPage.nextFights(r.next.maps)}</section>
             <section class="camp-remember"><h2><label for="camp-notes">To Remember</label></h2><textarea id="camp-notes" class="camp-text" maxlength="50000" placeholder="Where you left off, names, secrets. Only you see this.">${escapeHtml(r.next.notes)}</textarea></section></div>
             ${this.btn("start", "Start the Session", "btn-primary camp-wide phone-only")}
             <button type="button" class="link-btn camp-other" data-camp="list">Your Campaigns</button>`;
         },
+        /* ---------- First steps ---------- */
+        // The empty grid a campaign starts with, as long as nobody did anything with it
+        unused(s) { return !(s.id === SceneManager.activeSceneId ? State.map : s.snapshot?.map)?.isSample && !SceneManager.describeSceneContent(s.id).length && !Campaign.current.rec.next.maps.includes(s.id); },
+        steps() {
+          const own = Campaign.own();
+          return [
+            ["step-map", "Add a Map", own.length > 1 || own.some(s => s.nameChosen || !this.unused(s))],
+            ["step-monster", "Add Monsters", Monsters.all.length > 0],
+            ["step-fight", "Prepare a Fight", Monsters.fights.some(f => Monsters.members(f).length)]
+          ];
+        },
+        stepsHtml() {
+          const list = this.steps();
+          if (Campaign.current.rec.extra.stepsHidden === true || list.every(s => s[2])) return "";
+          return `<section class="slip camp-steps" id="camp-steps" aria-labelledby="camp-steps-t"><h2 id="camp-steps-t">First Steps</h2>
+              <div class="camp-steps-row">${list.map(([what, words, done]) => `<button type="button" class="btn ${done ? "done" : ""}" data-camp="${what}"${done ? ` aria-label="${words}, done"` : ""}>${done ? ic("check") : ""}${words}</button>`).join("")}</div>
+              <button type="button" class="tutor-x" data-camp="steps-hide" title="Hide the first steps" aria-label="Hide the first steps">${ic("x", "ic-s")}</button></section>`;
+        },
         mapsHtml() {
-          const r = Campaign.current.rec, own = Campaign.own();
+          const r = Campaign.current.rec, own = Campaign.own().filter(s => !this._known || this._known.includes(s));
           return `<h1 id="camp-title" tabindex="-1">Maps</h1><p class="camp-mut">All maps of this campaign. Pick the ones for next time.</p>
             <div class="slip camp-list">${own.map(m => { const n = r.next.maps.indexOf(m.id) + 1; return `<div class="camp-row camp-map"><span class="camp-pic" data-pic="${escapeHtml(m.id)}"></span>
               <div class="camp-words"><strong>${escapeHtml(m.name)}</strong><small>${this.mapLine(m)}${m.id === SceneManager.liveSceneId ? ". Players see this one" : ""}</small>
                 <span class="camp-acts"><button type="button" class="link-btn" data-camp="rename-map" data-id="${escapeHtml(m.id)}" aria-label="Rename ${escapeHtml(m.name)}">Rename</button>${own.length > 1 ? `<button type="button" class="link-btn" data-camp="delete-map" data-id="${escapeHtml(m.id)}" aria-label="Delete ${escapeHtml(m.name)}">Delete</button>` : ""}</span></div>
-              <span class="camp-side"><label class="camp-pick"><input type="checkbox" data-camp="pick" data-id="${escapeHtml(m.id)}" ${n ? "checked" : ""} aria-label="For next time: ${escapeHtml(m.name)}" />Next Time${n && r.next.maps.length > 1 ? ` (${n})` : ""}</label>${this.btn("map", "Open", "", m.id, `Open ${m.name}`)}</span></div>`; }).join("")}</div>
+              <span class="camp-side"><label class="camp-pick"><input type="checkbox" data-camp="pick" data-id="${escapeHtml(m.id)}" ${n ? "checked" : ""} aria-label="For next time: ${escapeHtml(m.name)}" />Next Time${n && r.next.maps.length > 1 ? ` (${n})` : ""}</label>${this.btn("map", "Set Up the Map", "", m.id, `Set Up the Map: ${m.name}`)}</span></div>`; }).join("")}</div>
             <h2>Add a Map</h2><p class="camp-mut">A picture, a video, or a map you saved.</p>
+            <div id="camp-added">${this.addedHtml()}</div>
             <div class="btn-row camp-foot">${this.btn("add-file", "Choose a File", "btn-primary")}${this.btn("add-empty", "Empty Grid")}</div>`;
         },
         _party: [],
@@ -12198,7 +12259,7 @@
         async press(what, id) {
           if (this._busy) return;
           this._busy = true;
-          try { await this.doIt(what, id); } catch (err) { console.warn("Campaign:", err); this.say("That didn't work. Nothing was lost."); } finally { this._busy = false; }
+          try { if (what !== "added-hide") await this._hold; await this.doIt(what, id); } catch (err) { console.warn("Campaign:", err); this.say("That didn't work. Nothing was lost."); } finally { this._busy = false; }
         },
         async doIt(what, id) {
           const r = Campaign.current?.rec;
@@ -12229,19 +12290,30 @@
               AutosaveManager.changed();
               break;
             }
-            case "map": await this.toMap(id); break;
+            case "map": await this.toMap(id, this.view); break;
+            case "step-map": this.show("maps"); break;
+            case "step-monster": if (Monsters.all.length) this.show("monsters"); else await MonsterPage.doIt("mon-add"); break;
+            case "step-fight": {
+              const begun = Monsters.fights.find(f => !Monsters.members(f).length);
+              if (begun) await MonsterPage.doIt("fight-open", begun.id); else if (Monsters.fights.length) this.show("monsters"); else await MonsterPage.doIt("fight-new");
+              break;
+            }
+            case "steps-hide": r.extra.stepsHidden = true; Campaign.changed(); this.render(); this.el("camp-title").focus({ preventScroll: true }); break;
+            case "added-hide": if (this._added?.busy) this._added.stop(); else this.tell(null); this.el("camp-sheet").querySelector('[data-camp="add-file"]')?.focus({ preventScroll: true }); break;
             case "pick": r.next.maps = r.next.maps.includes(id) ? r.next.maps.filter(m => m !== id) : [...r.next.maps, id]; Campaign.changed(); this.render(); this.el("camp-sheet").querySelector(`[data-camp="pick"][data-id="${CSS.escape(id)}"]`)?.focus(); break;
             case "rename-map": SceneManager.renameScene(id); break;
             case "delete-map": await SceneManager.deleteScene(id); this.refresh(); break;
             case "add-file": this.el("camp-map-input").click(); break;
-            case "add-empty": this.close(); await SceneManager.createNewScene(); break;
+            case "add-empty": this.addMap(null); break;
             default: await MonsterPage.doIt(what, id);
           }
         },
-        async toMap(id) {
+        // from: the page to come back to
+        async toMap(id, from = "") {
           this.close();
           UI.go("move");
           if (id && id !== SceneManager.activeSceneId) await SceneManager.switchToScene(id);
+          this.returnTo(from);
         },
         askName(what, r = null) {
           if (what === "table" && Tutorial.scene()) { UI.showToast("Leave the practice map first."); return; }
@@ -12264,17 +12336,162 @@
           if (f.size <= CampaignFile.MAX_BYTES) try { o = JSON.parse(await f.text()); } catch (_) {}
           if (o && CampaignFile.is(o)) { try { await Campaign.openFile(o); } catch (err) { console.warn("Campaign file:", err); this.say("That campaign file couldn't be opened. Nothing was changed."); } return; }
           if (!o) { this.say(f.size > CampaignFile.MAX_BYTES ? "That file is too big for a browser to open." : "That file can't be read."); return; }
-          // A table or a map saved before: it opens as it always did, as a table without a campaign
-          if (o.campaignVersion && Array.isArray(o.scenes)) { this.close(); SessionManager.importFromFile(f); return; }
+          // A table or a map saved before: it opens as it always did, as a table without a campaign.
+          // With a campaign open that is asked first, over this page
+          if (o.campaignVersion && Array.isArray(o.scenes)) { if (!Campaign.current) this.close(); SessionManager.importFromFile(f); return; }
           this.say("That isn't a campaign. Open it from the map, under Save or Open.");
         },
-        // Another map for the campaign. The empty grid a new campaign starts with makes room for it
-        async addMap(f) {
-          this.close();
-          const only = Campaign.own().length === 1 && SceneManager.activeSceneId === Campaign.own()[0].id && MapManager.isBlankMap() && !State.tokens.length && !State.obstacles.length && !State.drawings.length && !State.lights.length && !State.annotations.length && !State.groundEffects.length && !State.mapProps.length;
-          if (/^image\//.test(f.type) || /\.(png|jpe?g|webp)$/i.test(f.name)) { if (!only) await SceneManager.createNewScene(); MapManager.loadFromFile(f, { _confirmed: true }); }
-          else if (only && !/\.json$/i.test(f.name)) MapManager.loadFromFile(f, { _confirmed: true });
-          else SceneManager.importSceneIntoNewTab(f);
+        /* ---------- Another map for the campaign ---------- */
+        // The page stays open. What the file holds is read and checked first; then it goes on a fresh map by the loaders
+        // every map comes in by, and the map that was open comes back. Nothing of the new map is sent: Players' map is another one.
+        _adds: Promise.resolve(),
+        _added: null,        // what the Maps page says about it: { text, busy, bad, link, stop }
+        _hold: null,         // while the table holds the new map: whoever wants the map or another page waits
+        _known: null,        // the maps shown meanwhile
+        addMap(f) { return (this._adds = this._adds.then(() => this._add(f))); },
+        tell(a) {
+          this._added = a;
+          this.el("camp-live").textContent = a ? a.text : "";
+          const box = this.view === "maps" && this.el("camp-added");
+          if (box) { box.innerHTML = this.addedHtml(); if (a) this.toAdded(); }
+          else if (a && !a.busy) this.say(a.text);
+        },
+        addedHtml() {
+          const a = this._added, url = a?.link ? sanitizeHttpUrl(a.link) : "";
+          return !a ? "" : `<div class="camp-card camp-added ${a.bad ? "late" : ""}"><p>${escapeHtml(a.text)}</p>${url ? `<a class="btn" href="${escapeHtml(url)}" target="_blank" rel="noopener noreferrer">Download It</a>` : ""}<button type="button" class="tutor-x" data-camp="added-hide" title="${a.busy ? "Stop adding it" : "Hide this"}" aria-label="${a.busy ? "Stop adding it" : "Hide this"}">${ic("x", "ic-s")}</button></div>`;
+        },
+        async _add(f) {
+          const c = Campaign.current, called = f ? `“${f.name}”` : "";
+          if (!c) return;
+          try {
+            let got = {};
+            if (f) {
+              const stopped = new Promise(res => this.tell({ busy: true, text: `Adding ${called}…${f.size > 2e7 ? " A big file takes a moment." : ""}`, stop: () => res(null) }));
+              got = await Promise.race([this.readMap(f), stopped]);
+              if (!got) { this.tell(null); return; }
+              if (got.table) { this.tell(null); await this.readFile(f); return; }
+            }
+            // Not in the middle of something on the map
+            for (let i = 0; AutosaveManager._midway() || (i < 100 && (AutosaveManager._pressed.size || State.tokenDrag.active)); i++) await new Promise(res => setTimeout(res, 100));
+            if (Campaign.current !== c) { this.tell(null); this.say(`${called || "The empty grid"} wasn’t added: that campaign isn’t open any more.`); return; }
+            const own = Campaign.own(), first = own.length === 1 && SceneManager.scenes.length === 1 && this.unused(own[0]) ? own[0] : null;
+            const fresh = !f && first ? [first] : await this.bring(got, first), next = c.rec.next.maps, one = fresh[0];
+            for (const s of fresh) if (!next.includes(s.id)) next.push(s.id);
+            Campaign.changed();
+            this.tell({ text: `${fresh.length === 1 ? `“${one.name}” is added and picked` : `${fresh.length} maps are added and picked`} for next time.${fresh.length === 1 && one.pendingMedia ? ` Its picture isn’t in the file: press Set Up the Map, then ${UI.isPhone() ? `open “${one.pendingMedia}” there` : `drop “${one.pendingMedia}” on it`}.` : ""}${got.hint?.() || ""}` });
+          } catch (err) {
+            if (!err.said) console.warn("Map not added:", err);
+            this.tell({ bad: true, link: err.link, text: `${called || "The empty grid"} wasn’t added. ${err.said ? err.message : "It can’t be read."}` });
+          }
+          this.refresh();
+          this.toAdded();
+        },
+        // The end of the Maps page: the new map, what is said about it, and the buttons for the next one
+        toAdded() { const e = this.el("camp-sheet"); if (this.view === "maps") e.scrollTop = e.scrollHeight; },
+        // What a file holds: { put } brings it onto a fresh map; { table }: no map, but a whole table or campaign
+        async readMap(f) {
+          const low = f.name.toLowerCase(), no = (words, link) => { throw Object.assign(new Error(words), { said: true, link }); };
+          const opens = (el, good, src, ms) => new Promise(res => { const t = setTimeout(() => res(false), ms); el[good] = () => { clearTimeout(t); res(true); }; el.onerror = () => { clearTimeout(t); res(false); }; el.src = src; });
+          const picture = async (src) => { const img = new Image(); return (await opens(img, "onload", src, 60000)) && img.naturalWidth > 0; };
+          const load = (file) => async () => (await new Promise(res => MapManager.loadFromFile(file, { _confirmed: true, onReady: res }))) || no("It can’t be read.");
+          const ends = (re) => re.test(low), url = () => URL.createObjectURL(f);
+          if (ends(/\.zip$/)) {
+            const buf = await f.arrayBuffer();
+            return this.unzip(buf, f.name.replace(/\.zip$/i, ""), no);
+          }
+          if (ends(/\.db$/)) {
+            const text = await f.text();
+            return { put: () => FoundryImporter.importNeDbText(text, f.name) || no("There are no maps in that Foundry file.") };
+          }
+          if (ends(/\.(dd2vtt|uvtt)$/)) {
+            const o = JSON.parse(await f.text());
+            if (!o?.image) no("There is no picture in that map file.");
+            if (!(await picture(UVTTImporter.detectImageDataUrl(o.image)))) no("The picture in it can’t be read.");
+            return { put: () => UVTTImporter.importObject(o, f.name) };
+          }
+          if (ends(/\.json$/) || f.type === "application/json") {
+            const o = JSON.parse(await f.text());
+            if (FoundryImporter.isFoundryModuleManifest(o)) {
+              const from = sanitizeHttpUrl(o.download), name = String(o.title || o.id || "Foundry Module");
+              if (!from) no("It doesn’t say where its maps are.");
+              const buf = await fetch(from).then(x => (x.ok ? x.arrayBuffer() : null)).catch(() => null);
+              return buf ? this.unzip(buf, name, no) : no("That site doesn’t let us open its maps. Download the ZIP yourself, then choose it here.", from);
+            }
+            if (FoundryImporter.isFoundrySceneJson(o)) return { put: () => FoundryImporter.importSceneObject(o, f.name, { forceFreshCanvas: true }) };
+            if (CampaignFile.is(o) || (o?.campaignVersion && Array.isArray(o.scenes))) return { table: true };
+            if (!SessionManager.isSessionObject(o) || (o.monsterSets && !o.map)) no("There is no map in it.");
+            if (/^data:/i.test(o.map?.dataUrl || "") && !(await picture(o.map.dataUrl))) no("The picture in it can’t be read.");
+            return { name: String(o.map?.name || f.name.replace(/\.json$/i, "")).slice(0, 32), put: () => SessionManager.importFromObject(o, { fromSync: true, isSceneLoad: true }) };
+          }
+          if (/^video\//.test(f.type) || ends(/\.(webm|mp4|m4v|ogv)$/)) {
+            const v = document.createElement("video"), src = url();
+            v.muted = true; v.preload = "metadata";
+            const ok = (await opens(v, "onloadedmetadata", src, 30000)) && v.videoWidth > 0;
+            v.onerror = null; v.removeAttribute("src"); v.load(); URL.revokeObjectURL(src);
+            return ok ? { put: load(f) } : no("That video can’t be played here. Use a .webm or .mp4 file.");
+          }
+          if (/^image\//.test(f.type) || ends(/\.(png|jpe?g|webp)$/)) {
+            const src = url(), ok = await picture(src);
+            URL.revokeObjectURL(src);
+            return ok ? { put: load(/^image\//.test(f.type) ? f : new File([f], f.name, { type: "image/png" })) } : no("That picture can’t be read.");
+          }
+          return no("Use a picture, a .webm or .mp4 video, a saved map, or a Foundry or .dd2vtt map.");
+        },
+        async unzip(buf, name, no) {
+          await FoundryImporter.readZipEntries(buf);
+          FoundryImporter.lastUrlNote = null;
+          return { put: async () => (await FoundryImporter.importZipBuffer(buf, name)) || no("There are no maps in that ZIP."), hint: () => (FoundryImporter.lastUrlNote?.type === "info" ? " Its walls aren’t in there: for those, export the map from Foundry as JSON." : "") };
+        },
+        // Puts it on a fresh map and goes back to the one that was open. Answers the new maps; when it fails, everything is as
+        // before. first: the unused empty grid it takes the place of, unless Players may be looking at that
+        async bring({ name = "", put = null }, first) {
+          const S = SceneManager, before = [...S.scenes], from = S.activeSceneId, tut = [Tutorial.changed, Tutorial._left];
+          const undo = [...UndoManager.stack], maps = [...MapManager.undoStack], sample = MapManager._sampleAsOpened;
+          let fresh = [], failed = null, free = null;
+          this._known = before;
+          this._hold = new Promise(res => { free = res; });
+          S._switching = (S._switching || 0) + 1;       // nothing is saved and no Player's step is taken while the table holds half of each
+          try {
+            S.captureCurrentIntoActive({ keepFogDirty: true });
+            let n = before.length + 1;
+            while (before.some(s => s.name === `Scene ${n}`)) n++;
+            const plain = `Scene ${n}`, sc = { id: S.makeId(), name: name || plain, snapshot: S.makeBlankSnapshot(name || plain), camera: null };
+            try {
+              S.scenes.push(sc);
+              await S.switchToScene(sc.id);
+              await put?.();
+              Viewport.fitToMap();
+              S.captureCurrentIntoActive();
+              fresh = S.scenes.filter(s => !before.includes(s));
+            } catch (err) { failed = err; S.scenes = before; S.activeSceneId = null; }
+            if (!failed && first && !SyncManager.hasTv() && OnlineRoom.role !== "host") {
+              const one = fresh[0];
+              if (S.activeSceneId !== one.id) await S.switchToScene(one.id);
+              S.scenes = fresh;
+              S.activeSceneId = S.liveSceneId = one.id = first.id;       // in its place in every way
+              if (first.nameChosen) { one.name = State.map.name = first.name; one.nameChosen = true; }
+              if (first.partyGone) one.partyGone = first.partyGone;
+              S.captureCurrentIntoActive();
+              UndoManager.clear();
+              MapManager.undoStack = [];
+            } else {
+              await S.switchToScene(from);
+              UndoManager.stack = undo;
+              MapManager.undoStack = maps;
+              MapManager._sampleAsOpened = sample;
+              [Tutorial.changed, Tutorial._left] = tut;
+            }
+          } finally {
+            S._switching--;
+            this._hold = this._known = null;
+            UI.hideToast();
+            free();
+          }
+          CharForge.afterSwitch();
+          S.renderSceneBar();
+          UI.renderInspector();
+          if (failed) throw failed;
+          return fresh;
         }
       };
 
@@ -21633,7 +21850,9 @@
             State.map.height = parsed.height;
             State.map.image = blank;
             State.map.grayCanvas = MapManager.buildGrayscaleBuffer(blank);
-            State.map.dataUrl = null;
+            // Kept like any picture: without it, coming back to this map showed the picture of the one before
+            const flat = blank.toDataURL("image/png");
+            State.map.dataUrl = flat.length > 100 ? flat : null;
             State.map.foundryPendingMedia = parsed.bgFilename || "matching .webm / .mp4 / .png map";
             State.tokens = State.tokens.filter(t => t.type === "player" && !TokenManager.isSampleToken(t));
           }
@@ -21701,12 +21920,13 @@
           }
           if (scenes.length === 0) {
             UI.showToast("There are no maps in that Foundry file.");
-            return;
+            return false;
           }
           this.importSceneObject(scenes[0], fileName);
           if (scenes.length > 1) {
             UI.showToast(`Loaded "${scenes[0].name}" (${scenes.length} maps in the pack)`);
           }
+          return true;
         },
 
         importNeDbFile(file) {
@@ -21872,7 +22092,7 @@
             UI.renderInspector();
             Renderer.requestRender();
             UI.showToast(`${limit} map${limit > 1 ? "s" : ""} from "${bundleName}"`);
-            return;
+            return true;
           }
 
           // Case 2: No NeDB .db scenes (e.g., newer Foundry v11+ binary LevelDB pack), but we found map images/videos!
@@ -21883,7 +22103,7 @@
             const rawBytes = await primary.getBytes();
             const mime = mimeFor(primary.name);
             const fileLike = new File([rawBytes], primary.name.split("/").pop(), { type: mime });
-            MapManager.loadFromFile(fileLike);
+            if (!(await new Promise((resolve) => MapManager.loadFromFile(fileLike, { onReady: resolve })))) return false;
             this.lastUrlNote = hasLevelDb ? {
               type: "info",
               title: bundleName,
@@ -21891,9 +22111,10 @@
             } : null;
             UI.renderInspector();
             UI.showToast(`Loaded "${fileLike.name}"${hasLevelDb ? ". For its walls, export the scene from Foundry as JSON." : ""}`);
-          } else {
-            UI.showToast("There are no maps in that ZIP.");
+            return true;
           }
+          UI.showToast("There are no maps in that ZIP.");
+          return false;
         }
       };
 
@@ -27638,9 +27859,12 @@
                 text: "**Your Campaigns** keeps the maps, the party and your notes of each campaign together, in this browser. Open one, make a new one, or go on without: for a single map you don't need it.", show: () => ["more", "#btn-campaigns"] },
               { id: "make-campaign", title: "Make this table a campaign", also: "Make This Table a Campaign", more: "convert turn copy campaign keep",
                 text: () => (Campaign.current ? "This table is a campaign already. The others are under **Your Campaigns**." : "**Make This Table a Campaign** copies all your maps, with everyone on them, into a new campaign. The table itself stays as it is."), show: () => ["more", "#btn-make-campaign", "#btn-campaigns"] },
-              { id: "next-session", title: "Get ready for next time", also: "Campaign", more: "campaign prepare prep session notes remember plan party tonight",
-                text: () => (Campaign.current ? "**Campaign** opens your prep screen: the maps for next time, what you want to remember, and the party. Start the Session then opens the first map you picked. Players see none of it." : "In a campaign you pick the maps for next time and write down what to remember. Make one, or open one, under **Your Campaigns**."),
+              { id: "next-session", title: "Get ready for next time", also: "Campaign|Next Session|First Steps|Hide the first steps", more: "campaign prepare prep session notes remember plan party tonight",
+                text: () => (Campaign.current ? "**Campaign** opens your prep screen: the maps for next time, what you want to remember, and the party. Start the Session then opens the first map you picked. In a new campaign, First Steps lead you to a map, monsters and a fight; close them if you don't need them. Players see none of it." : "In a campaign you pick the maps for next time and write down what to remember. Make one, or open one, under **Your Campaigns**."),
                 show: () => (Campaign.current ? ["here", "#btn-rail-campaign"] : ["more", "#btn-campaigns"]) },
+              { id: "campaign-map", title: "Add a map to my campaign and set it up", also: "Choose a File|Empty Grid|Set Up the Map|Back to the Campaign|Hide this button: Back to the Campaign|Next Time", more: "campaign picture video upload import several maps grid walls lights return prepare",
+                text: () => (Campaign.current ? "Under Maps, press **Choose a File** or **Empty Grid**. You stay on that page, and the new map is picked for next time. Set Up the Map opens it for its grid, walls and lights; Back to the Campaign, at the top, brings you back." : "In a campaign you add your maps one after the other. Make one, or open one, under **Your Campaigns**."),
+                show: () => (Campaign.current ? ["camp-maps", '[data-camp="add-file"]'] : ["more", "#btn-campaigns"]) },
               { id: "campaign-file", title: "Back up a campaign, or move it to another device", also: "Save Campaign", more: "campaign file export download backup copy laptop computer transfer older newer",
                 text: () => (Campaign.current ? "**Save Campaign** puts the whole campaign in one file. On the other device, open it under Your Campaigns, with Open a File. If both have changed, nothing is lost: you can keep both." : "Open the campaign under **Your Campaigns**, then press Save Campaign. On the other device, open the file in the same place."),
                 show: () => (Campaign.current ? ["save", "#btn-menu-save-campaign"] : ["more", "#btn-campaigns"]) },
@@ -27892,7 +28116,7 @@
           if (UI.isPhone() || !dm) { if (dm) UI.setInspectorCollapsed(true); else if (UI.isPhone()) this.closeForPlayer(); }
           if (["here", "more", "maps", "invite", "fight"].includes(place)) { UI.toggleMore(place === "more"); UI.toggleMaps(place === "maps"); }
           if (place === "invite") OnlineRoom.openModal("host");
-          else if (place === "monsters") CampaignPage.show("monsters");
+          else if (place === "monsters" || place === "camp-maps") CampaignPage.show(place === "monsters" ? "monsters" : "maps");
           else if (place === "fight") InitiativeTracker.toggle(true);
           else if (place === "dice" || place === "chat") { UI.toggleMore(false); UI._dcFocus = place; UI.setDiceChat(true); UI.showDiceChatPart(); UI.syncRail(); }
           else if (place === "token") { UI.section = ""; if (State.activeLayer !== "tokens") UI.setLayer("tokens"); UI.renderInspector(); UI.setInspectorCollapsed(false); }
