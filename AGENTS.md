@@ -20,9 +20,9 @@ The app's main job is to show players exactly what their characters can see and 
 | Item | Value |
 |---|---|
 | Repo | `TheKeithLim/dungeonbinder` (GitHub), called `TheKeithLim/BMaps` until 2026-12. Never create a repository with the old name: that would break the forwarding. Fetch and push through the new address only; the old one only forwards to it. Set an old clone's remote with `git remote set-url origin https://github.com/TheKeithLim/dungeonbinder.git` |
-| App | `index.html`: all HTML, CSS and JS, about 29,600 lines and 3 MB, with fonts and pictures embedded |
+| App | `index.html`: all HTML, CSS and JS, about 34,000 lines and 3.9 MB, with fonts, pictures and the free rules' monsters embedded |
 | Herobinder | https://thekeithlim.github.io/herobinder/ (the character app, its own repository and agent) |
-| Other files | `AGENTS.md` (this file); `qa/QA_PROMPT.md` and `qa/harness/` (browser test suite); `tests/storage-scope.test.js` (dependency-free node test); `README.md`; `.github/workflows/pages.yml`; `builds/` (old snapshots from 2026-12-08, now stale) |
+| Other files | `AGENTS.md` (this file); `qa/QA_PROMPT.md` and `qa/harness/` (browser test suite); `qa/srd/` (the monsters' source and the script that checks and writes them); `tests/storage-scope.test.js` (dependency-free node test); `README.md`; `.github/workflows/pages.yml`; `builds/` (old snapshots from 2026-12-08, now stale) |
 | Live | https://thekeithlim.github.io/dungeonbinder/ (built from `main`). The old /BMaps/ addresses return 404, with no forwarding pages; the owner accepted that |
 | Preview | https://thekeithlim.github.io/dungeonbinder/preview/ (built from `preview`; an open pull request can replace it, see the PR rules below) |
 | PR builds | https://thekeithlim.github.io/dungeonbinder/pr-N/ for open same-repo PRs |
@@ -73,7 +73,8 @@ Everything lives inside one IIFE in `index.html`. Nearly every module is a `cons
 | `ObstacleManager` | Walls, doors, secret doors, windows; carries the `seen` flag for doors and windows |
 | `RulerMath` / `Movement` | 5/10/5 diagonals; difficult terrain counts double. `Movement.canTraverseSegment` is the one check behind every move: a step may not cross anything that blocks, nor end within half a pixel of it |
 | `TokenManager` | Tokens, HP, statuses, vision |
-| `MonsterSetManager` / `Bestiary5e` | Saved monster lists in localStorage, plus the 5e bestiary picker |
+| `MonsterSetManager` / `Bestiary5e` | Saved monster lists in localStorage, plus the pick list: the 67 of before and every other monster of the free rules (`all()`, 335) |
+| `Srd`, `Monsters`, `MonsterPage`, `MonsterWindow`, `Placing`, `MonsterPlay` | Monsters with numbers (see "Monsters" below). DM's page only |
 | `Raycaster` / `LightManager` | Line of sight and light sources |
 | `EffectsManager` / `PropManager` / `DrawManager` | Ground effects, labels, props (with a `seen` flag), drawings |
 | `FogEngine` | Fog canvases (≤1600 px), a `lookupCanvas` (≤768 px) for visibility lookups, `composeCanvas` for the player frame, `markSeenPortals()`. It re-initialises only when the map's world size changes (`mapW/mapH`). |
@@ -109,10 +110,21 @@ Everything lives inside one IIFE in `index.html`. Nearly every module is a `cons
 - **Saving:** `AutosaveManager.saveNow()` hands over to `Campaign.save()` while a campaign is open, so its timing and its care (drags, map switches, imports) count here too, and the one slot `latest` is never touched. Only what differs is written. `counter` and `stamp` change with content only: views, cameras, the live map, when it was played or saved to a file don't count. Reading a map in may write it a little differently: `Campaign.arrived()` and `enter()` take that as the starting point.
 - **Two tabs:** each save names the `write` it builds on. If another tab wrote since: this tab changed nothing, so it is told and offered the newer one; both changed, so this tab goes on as a new campaign beside the other.
 - **Leaving:** `Campaign.mayLeave()` saves first and asks when something would be lost or Players watch. `importCampaignObject()` puts an open campaign away before a plain table takes its place.
-- **File:** `app` and `campaignVersion` as in a whole table (the older app opens it as one), plus `format: "dungeonbinder-campaign"`, `formatVersion` (raise it when older apps must not read it), `campaignId`, `counter`, `stamp`, `trail`, `next`, `partyNotes`, and empty `monsters`, `items`, `handouts`, `journal`. `trail` lists the stamps that went into files: a file is newer only if it carries the browser's stamp, older only if the browser carries the file's; else both changed. Fields this app doesn't know are kept in `scene.keep`, `scene.extra`, `rec.extra`, beside the snapshot and never in it (a snapshot is what Players are sent). When a snapshot gets a new field, add it to `CampaignFile.SNAP`, `PARTS` or `LISTS`: otherwise a file's value isn't read. The chat is left out.
+- **File:** `app` and `campaignVersion` as in a whole table (the older app opens it as one), plus `format: "dungeonbinder-campaign"`, `formatVersion` (raise it when older apps must not read it), `campaignId`, `counter`, `stamp`, `trail`, `next`, `partyNotes`, `monsters`, `groups` and `fights` (see "Monsters"), and empty `items`, `handouts`, `journal`. `trail` lists the stamps that went into files: a file is newer only if it carries the browser's stamp, older only if the browser carries the file's; else both changed. Fields this app doesn't know are kept in `scene.keep`, `scene.extra`, `rec.extra`, beside the snapshot and never in it (a snapshot is what Players are sent). When a snapshot gets a new field, add it to `CampaignFile.SNAP`, `PARTS` or `LISTS`: otherwise a file's value isn't read. The chat is left out.
 - **Chat and rolls** are kept per campaign (`arcanetable_chat_log_v1_<campaign>`). Monster sets stay the browser's.
 - **Herobinder:** the table key is the browser's, not the campaign's. Heroes who joined before a campaign was opened and stand on none of its maps are `away`: not placed until "Place token".
 - **The tutorial's map** is never part of a campaign, not even by "Keep It".
+
+### Monsters (campaigns, phase 2)
+- **Never sent:** no number, attack, power, counter, note, group or fight, nor the name or picture of a hidden monster, goes to Players, a Co-DM, the TV or a room. On a token all of it is one field, `mon`, which `sanitizePayloadForPlayers` takes off. Test: `monsters` MO-X1 reads every message; it fails without that line.
+- **The free rules:** `<script type="text/plain" id="srd-monsters">` at the end of the page, a line of JSON for each of the 322 (about 485 KB). The browser doesn't run it, and `Srd.all()` reads it at the first question (2 ms). Never edit it by hand: `python3 qa/srd/monsters.py` writes it from `qa/srd/source.json` and checks every number of an attack, save or damage against the rules' own text; `--check` compares only. The credit line (CC BY 4.0) stands under Add a Monster and in the README: keep both.
+- **Where they are kept:** `Campaign.current.rec.extra.monsters`, `.groups`, `.fights`: in the record and the file, where an app that doesn't know them keeps them. Format version stays 1, the database is as before. Change them through `Monsters`, or call `Monsters.changed()` afterwards: their text for "what changed" is made only then.
+- **Checking:** whatever is read goes through `Monsters.cleanLists()` (file, browser) or `cleanMon()` (a token). A new field needs a line in `core()`, `cleanAttack()` or `cleanPower()`, or it is dropped.
+- **An attack:** `hit`, or `save` and `dc`, or neither (words only); `reach`, `range` [near, far], `dmg`, `dmg2`, `dmg3` [dice, sides, bonus, type], `note`. `auto: 1`: to hit or the save is worked out (`workHit`, `workDc`) and goes along with abilities and Challenge. **A power:** `kind` is `always`, `day` (`n`), `roll` (`on`), `legendary` (`cost`; `legs` on the monster is how many each round), `resist` (`n`), `hp` (`at`, `ac`) or `turn`. As a Monster the boss kinds are hidden, not deleted.
+- **On the map:** `Monsters.token(m)` is a copy; later changes in the campaign don't touch it. `mon` also holds what is used up (`legsUsed`, `spent`, `out`, `tried`, `told`, `acNow`). Never change it in place: `MonsterPlay.set()` makes a new one, so copies and undo steps keep theirs. A campaign the app of phase 1 worked on has `mon` beside the map; `Campaign.unpack()` puts it back.
+- **Placing (`Placing`):** taps come through the listeners that pick the party's spot (`choosing()` in `bindCanvasEvents`). Any other tool, page or map ends it (`drop()`). Place the Rest walks outward from the last one (`spots()`), so nobody lands behind a wall, in one, or off the map.
+- **In play:** `InitiativeTracker.nextTurn()` calls `MonsterPlay.turnStarts()`, also for the live map while the DM prepares another. It counts and reminds only: nothing rolls to hit or takes hit points.
+- **Pictures beside `dm-state`** (`avatars`) are only those of tokens that are sent; a hidden one's follows when it is shown.
 
 ### CharForge link
 - Links tokens to heroes on CharForge (the owner's character-sheet app). HP changes made at the table go to the hero's sheet, and the sheet's own changes come back.
@@ -275,6 +287,7 @@ cd qa/harness && ./run-all.sh
   - Come and go between runs: P7-22, P7-24.
   - Fails on Windows: P8-D2.
 - **Scripts:**
+  - `monsters` MO-S the list, the free rules, groups, monster sets; B the builder and its windows; F fights; P placing at 1280 and 390; D in play, and the pick list without a campaign; X every message to a Player, a Co-DM, the TV and a late joiner; O files and browsers of the app before (`old1-app.html`, 604d909), there and back; H a hostile file; V sizes at 1280, 1024 and 390, and speed with 300 monsters and 60 on the map. `MON_ONLY=SBFPDXOHV`; `MON_SHOTS=1` takes pictures.
   - `campaign` CA-S side by side, L the table without one, W failed writes, T two tabs, F the file, O files and autosaves from before (written by `live-app.html`, the build of 25965cf), V videos, H hostile files, P nothing is sent, N sizes and keys, K tutorial and reminder, D Herobinder, G preview builds. `CAMP_ONLY=SLWTFOVHPNKDG`; `CAMP_SHOTS=1` takes pictures.
   - `pass1`–`pass11`: the area sweeps.
   - `hpstates`: player HP states.
@@ -340,6 +353,7 @@ cd qa/harness && ./run-all.sh
 
 ## 7. History of shipped work (newest first)
 
+- **Campaigns, phase 2**: a Monsters page for each campaign with all 322 of the free rules, a builder for monsters and bosses, fights prepared ahead, one tap for each to place them, and a placed monster's page with its attacks, powers and counters.
 - **Campaigns, phase 1**: Your Campaigns, a prep screen with Next Session, Maps and Party, one file per campaign, and Make This Table a Campaign.
 - **Doors and windows** drawn as real things (December 2026), no thinner than before on any grid and quicker to draw.
 - **A tutorial** (preview): Learn by Playing on the start screen, Build Your Own Map after it, both again from Help.
