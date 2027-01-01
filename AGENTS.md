@@ -189,6 +189,11 @@ Everything lives inside one IIFE in `index.html`. Nearly every module is a `cons
 - **Where:** `Placing.spots()` from the middle of the view: free squares, no wall in between. No room: nobody is added, and it says so.
 - **Marks:** `WaitingRoom.forgetDeleted()` clears `partyGone`, `CharForge.deleted` and `RoomPlayers.gone` for them (the undo of a delete uses it too); undoing the Add puts them back with `remember()`. On the map Players see, a hero who is `away` from the campaign is welcomed, as by "Place token".
 
+### The Party page (`PartyPage`, after `CampaignPage`)
+- **Add a Hero** makes a token on any of the campaign's maps without opening it: `on(sc, fn)` lets what reads the open map (squares, walls, tokens) read that one for a moment, `put()` finds the free square. Nothing may draw, send or wait inside `on()`. Joined Herobinder heroes on no map are listed with Place (`PartyPick.add`).
+- **Remove** (`out()`) takes the hero (`Campaign.heroes()`, `sameHero()`) from every map and from the turn order, in one undo step that survives a change of maps (`kind: "delete"`). The marks are those of a delete on each map (`WaitingRoom.noteDeleted(toks, sc)`), plus `rec.away` for a linked hero, so no read, Show Players or returning Player brings them back. `back()` undoes all of it.
+- **Notes** stay in `rec.party`: No Longer in the Party. Put Back needs the token, kept in memory until the page is reloaded, or the hero in Herobinder's read. Nothing new is stored.
+
 ### Undo and delete (B13, `HpUndo`, after `UndoManager`)
 - **The message (`#undo-bar`):** after the DM changes a token's HP (quick bar, inspector buttons, the typed box with a relative or absolute value, Full; not Max HP) or deletes a token, "Gob: 5 damage" / "Gob: healed 3" / "Deleted Gob" shows for 8 s with Undo (≥44 px on touch; `role="status"`; the button never takes focus, and the field that had it keeps it). `HpUndo.place()` puts it at the bottom, middle or top of the map, clear of the quick bar, the dock, the party-spot banner, the two-tab notice and the phone sheet. Ctrl+Z runs the same step through `UndoManager` (entries carry `meta {id, by, kind: "hp"|"delete"}`).
 - **Joining:** presses on the same token by the same person on the same scene within 2 s are one step; the net counts, and a net of zero removes the step, for local tokens only. A Herobinder hero's step holds real events (`keys`), so it is never removed, and its label states only what was sent ("Brin Ashfoot: 5 damage sent", "+5 −5 HP sent"): the sheet decides what that did. `diff` is what the change really did after clamping; Undo takes it back and clamps again, so a later change stays. A token that's gone: "Gob is gone: nothing to undo". HP steps keep the selection.
@@ -301,7 +306,7 @@ cd qa/harness && ./run-all.sh
   - Fails on Windows: P8-D2.
 - **Scripts:**
   - `monsters` MO-S the list, the free rules, groups, monster sets; B the builder and its windows; F fights; P placing at 1280 and 390; D in play, and the pick list without a campaign; A adding (rows, card in sight, groups, fights, limits, what hid a new one) at 1280, 1024, 390 and 360; Q finding in the free rules and newcomers in sight; G fights and groups placed at once, from the Add page; X every message to a Player, a Co-DM, the TV and a late joiner; O files and browsers of the app before (`old1-app.html`, 604d909), there and back; H a hostile file; V sizes at 1280, 1024 and 390, and speed with 300 monsters and 60 on the map. `MON_ONLY=SBFAQGPDXOHV`; `MON_SHOTS=1` takes pictures.
-  - `party` PP-U heroes without a link (copy, several maps, already here, undo, Add All, walls, deleted before), C with a campaign, L Herobinder heroes through the stand-in, R a room and a TV, V sizes at 1280, 1024 and 390. `PARTY_ONLY=UCLRV`; `PARTY_SHOTS=1` takes pictures.
+  - `party` PP-U heroes without a link (copy, several maps, already here, undo, Add All, walls, deleted before), C with a campaign, L Herobinder heroes through the stand-in, R a room and a TV, V sizes at 1280, 1024 and 390; P the campaign's Party page (add, remove on three maps, undo, turn order, notes, Put Back, a file and a reload) at 1280 and 390, H the same for a Herobinder hero, and a room that is open. `PARTY_ONLY=UCLRVPH`; `PARTY_SHOTS=1` takes pictures.
   - `campaign` CA-S side by side, L the table without one, W failed writes, T two tabs, F the file, O files and autosaves from before (written by `live-app.html`, the build of 25965cf), V videos, H hostile files, P nothing is sent, N sizes and keys, K tutorial and reminder, D Herobinder, G preview builds. A adding maps (every kind of file, broken ones, several, what Players are sent), Back to the Campaign, First Steps. E the way in: first page, Campaign button, start page and Getting Ready at 1280, 1024, 390 and 360. `CAMP_ONLY=SLWTFOVHPNKDGAE`; `CAMP_SHOTS=1` takes pictures.
   - `pass1`–`pass11`: the area sweeps.
   - `hpstates`: player HP states.
@@ -368,6 +373,7 @@ cd qa/harness && ./run-all.sh
 ## 7. History of shipped work (newest first)
 
 - phase 2: done
+- **Party page**: Add a Hero and Remove, for all maps of the campaign at once, with Undo; notes about those who left.
 - **Adding monsters**: Add on every row of the free rules, without leaving the page; the find fields look through the free rules too; Choose Monsters for a group; Delete beside Place for fights; fights and groups go onto the map in two presses, from Your Campaign on the Add page.
 - **Campaign entry**: a Campaign button that is always in the tool bar, a short start page, New Campaign first on the first page, and a link in Getting Ready. Your Campaigns left More Tools.
 - **Your Party** on the Add page: the same heroes on another map, one by one or all at once.

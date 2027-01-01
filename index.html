@@ -1058,6 +1058,12 @@
     .camp-ends { display: flex; flex-wrap: wrap; gap: 14px; }
     .camp-heroes { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 16px; }
     .camp-hero { padding: 14px; display: flex; flex-direction: column; gap: 12px; }
+    .party-do { flex: none; align-self: flex-start; }
+    .party-said { display: flex; align-items: center; gap: 12px; padding: 6px 6px 6px 14px; }
+    .party-said p { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+    .party-said .btn { flex: none; }
+    .party-pic { display: flex; align-items: center; flex-wrap: wrap; gap: 12px; }
+    .party-pic .camp-face:empty { background: var(--well); box-shadow: none; }
     .camp-who { display: flex; align-items: center; gap: 12px; }
     .camp-face { flex: none; width: 54px; height: 54px; padding: 4px; border-radius: 50%; background: var(--ring-hero); box-shadow: 1px 2px 4px rgba(0, 0, 0, 0.5); }
     .camp-face img, .camp-face b { display: grid; place-items: center; width: 100%; height: 100%; border-radius: 50%; object-fit: cover; background: #2b1d16; color: #f3dcc0; font: 600 19px var(--font-head); overflow: hidden; }
@@ -12305,10 +12311,7 @@
         },
         _party: [],
         partyHtml() {
-          this._party = Campaign.party();
-          return `<h1 id="camp-title" tabindex="-1">Party</h1><p class="camp-mut">The heroes on this campaign’s maps. What you write here only you can read.</p>
-            ${this._party.length ? `<div class="camp-heroes">${this._party.map((p, i) => `<div class="slip camp-hero"><div class="camp-who"><span class="camp-face">${/^(data:image\/|https?:\/\/)/i.test(p.pic) ? `<img src="${escapeHtml(p.pic)}" alt="" />` : `<b>${escapeHtml(p.label || p.name.slice(0, 2))}</b>`}</span><div class="camp-words"><strong id="camp-hero-${i}">${escapeHtml(p.name)}</strong><small>${p.maps.length ? `On ${escapeHtml(p.maps.slice(0, 3).join(", "))}${p.maps.length > 3 ? ` and ${p.maps.length - 3} more` : ""}` : "On no map now"}</small></div></div>
-              <textarea class="camp-text" data-hero="${i}" maxlength="20000" aria-labelledby="camp-hero-${i}" placeholder="Goals, debts, secrets">${escapeHtml(p.note?.text || "")}</textarea></div>`).join("")}</div>` : `<div class="slip"><p class="camp-none">Nobody yet. Put heroes on one of the maps and they show up here.</p></div>`}`;
+          return PartyPage.html();
         },
         olderHtml() {
           const { got, have, older } = this.about, f = got.rec, name = `<b>${escapeHtml(have.name)}</b>`, copy = `${f.name}, ${this.day(f.fileAt || f.changedAt)}`;
@@ -12380,7 +12383,7 @@
             case "delete-map": await SceneManager.deleteScene(id); this.refresh(); break;
             case "add-file": this.el("camp-map-input").click(); break;
             case "add-empty": this.addMap(null); break;
-            default: await MonsterPage.doIt(what, id);
+            default: if (what.startsWith("hero-")) await PartyPage.doIt(what, id); else await MonsterPage.doIt(what, id);
           }
         },
         // from: the page to come back to
@@ -12575,6 +12578,215 @@
          Monsters knows what a monster, a group and a fight are and checks them, MonsterPage shows them, Placing puts them
          on the map, MonsterPlay is a placed one's page.
          ===================================================================== */
+      /* The Party page of a campaign: who is in it, one more, one less, and the DM's notes about those who left.
+         DM's page only; Players see a token come or go, as with any other. */
+      const PartyPage = {
+        said: null,        // { id, text }: the last one taken out, with Undo
+        _of: "",           // whose said and kept these are
+        kept: [],          // the tokens of those taken out since this page was opened, to put them back with: [{ cf, ids, name, tok }]
+        now(s) { return s.id === SceneManager.activeSceneId; },
+        linked(p) { return p.cf ? (CharForge.last?.heroes || []).find(h => h.id === p.cf) || null : null; },
+        keptOf(p) { return this.kept.find(k => Campaign.sameHero(k, p)) || null; },
+        // Joined through Herobinder, on none of the campaign's maps and without a note here
+        waiting() { return PartyPick.list().filter(h => h.hero && !h.toks.length && !CampaignPage._party.some(p => Campaign.sameHero(p, h))); },
+        html() {
+          const all = CampaignPage._party = Campaign.party(), i = (p) => all.indexOf(p), here = all.filter(p => p.toks.length), gone = all.filter(p => !p.toks.length), wait = this.waiting(), btn = CampaignPage.btn;
+          if (this._of !== Campaign.current.rec.id) { this._of = Campaign.current.rec.id; this.said = null; this.kept = []; }
+          if (this.said && !UndoManager.has(this.said.id)) this.said = null;
+          const head = (p, sub, pic = p.pic) => `<span class="camp-face">${/^(data:image\/|https?:\/\/)/i.test(pic || "") ? `<img src="${escapeHtml(pic)}" alt="" />` : `<b>${escapeHtml(p.label || p.name.slice(0, 2))}</b>`}</span><div class="camp-words"><strong${i(p) < 0 ? "" : ` id="camp-hero-${i(p)}"`}>${escapeHtml(p.name)}</strong><small>${sub}</small></div>`;
+          const note = (p) => `<textarea class="camp-text" data-hero="${i(p)}" maxlength="20000" aria-labelledby="camp-hero-${i(p)}" placeholder="Goals, debts, secrets">${escapeHtml(p.note?.text || "")}</textarea>`;
+          const on = (p) => `On ${escapeHtml(p.maps.slice(0, 3).join(", "))}${p.maps.length > 3 ? ` and ${p.maps.length - 3} more` : ""}`;
+          return `<div class="camp-top"><h1 id="camp-title" tabindex="-1">Party</h1>${btn("hero-add", "Add a Hero", "btn-primary")}</div><p class="camp-mut">The heroes on this campaign’s maps. What you write here only you can read.</p>
+            ${this.said ? `<div class="camp-card party-said" id="party-said"><p>${escapeHtml(this.said.text)}</p>${btn("hero-undo", "Undo")}<button type="button" class="tutor-x" data-camp="hero-hide" title="Hide this" aria-label="Hide this message">${ic("x", "ic-s")}</button></div>` : ""}
+            ${here.length ? `<div class="camp-heroes">${here.map(p => `<div class="slip camp-hero"><div class="camp-who">${head(p, on(p))}<button type="button" class="link-btn party-do" data-camp="hero-out" data-id="${i(p)}" aria-label="Remove ${escapeHtml(p.name)}">Remove</button></div>
+              ${note(p)}</div>`).join("")}</div>` : `<div class="slip"><p class="camp-none">Nobody yet. Add a Hero puts one on a map, and they show up here.</p></div>`}
+            ${wait.length ? `<h2>From Herobinder</h2><p class="camp-mut">They joined your table, but stand on no map of this campaign.</p>
+            <div class="slip camp-list" id="party-wait">${wait.map(h => `<div class="camp-row">${head({ name: h.name, label: TokenManager.initialsFromName(h.name) }, "On no map", CharForge.portraits?.[h.hero.portrait])}${btn("hero-place", "Place", "", h.key, `Place ${h.name}`)}</div>`).join("")}</div>` : ""}
+            ${gone.length ? `<h2>No Longer in the Party</h2><p class="camp-mut">They stand on no map now. Your notes about them stay here.</p>
+            <div class="camp-heroes" id="party-gone">${gone.map(p => `<div class="slip camp-hero"><div class="camp-who">${head(p, "On no map now", this.keptOf(p)?.tok.avatarDataUrl)}</div>${note(p)}
+              <div class="mon-links">${this.keptOf(p) || this.linked(p) ? btn("hero-back", "Put Back", "", String(i(p)), `Put Back ${p.name}`) : "<span></span>"}<button type="button" class="link-btn" data-camp="hero-note" data-id="${i(p)}" aria-label="Delete Notes about ${escapeHtml(p.name)}">Delete Notes</button></div></div>`).join("")}</div>` : ""}`;
+        },
+        async doIt(what, id) {
+          const p = CampaignPage._party[Number(id)];
+          switch (what) {
+            case "hero-add": this.addWindow(); break;
+            case "hero-out": if (p) await this.askOut(p); break;
+            case "hero-undo": { const u = this.said; this.said = null; if (u) { const ok = UndoManager.undoById(u.id); CampaignPage.render(); CampaignPage.say(ok ? `${u.name} is back.` : "That change can’t be undone any more."); CampaignPage.el("camp-title").focus({ preventScroll: true }); } break; }
+            case "hero-hide": this.said = null; CampaignPage.render(); CampaignPage.el("camp-title").focus({ preventScroll: true }); break;
+            case "hero-place": {
+              const h = this.waiting().find(x => x.key === id);
+              if (!h) break;
+              PartyPick.add([h]);
+              const there = PartyPick.list().find(x => x.key === id)?.here;
+              CampaignPage.render();
+              CampaignPage.say(there ? `${h.name} is on ${SceneManager.getActiveScene().name}.` : "No room there. Move the map and try again.");
+              break;
+            }
+            case "hero-back": if (p) this.backWindow(p); break;
+            case "hero-note":
+              if (p?.note && await Campaign.ask({ title: "Delete These Notes?", label: `What you wrote about ${p.name} goes. You can’t undo this.`, confirmText: "Delete Notes" })) {
+                const r = Campaign.current.rec;
+                r.party = r.party.filter(n => n !== p.note);
+                Campaign.changed();
+                CampaignPage.render();
+                CampaignPage.el("camp-title").focus({ preventScroll: true });
+              }
+              break;
+          }
+        },
+
+        /* ---------- One more ---------- */
+        mapPick() { const own = Campaign.own(), now = own.find(s => this.now(s)); return MonsterWindow.pick("map", "On which map?", [now, ...own.filter(s => s !== now)].filter(Boolean).map(s => [escapeHtml(s.id), escapeHtml(s.name)]), now?.id); },
+        addWindow() {
+          let pic = "";
+          const show = () => `<span class="camp-face">${pic ? `<img src="${escapeHtml(pic)}" alt="" />` : ""}</span><button type="button" class="btn" data-win="pic">${pic ? "Change Picture" : "Choose a Picture"}</button>`;
+          MonsterWindow.open({
+            title: "Add a Hero", ok: "Add",
+            html: `${MonsterWindow.field("name", "Name", "", 'maxlength="60"')}<div><span class="field-label">Picture (you can leave it out)</span><div class="party-pic" id="mw-pics">${show()}</div><input type="file" id="mw-file" class="hidden-input" accept="image/png,image/jpeg,image/webp,image/gif" tabindex="-1" aria-label="Picture" /></div>
+              ${this.mapPick()}${CharForge.enabled ? `<button type="button" class="link-btn" data-win="herobinder">Bring One from Herobinder</button>` : ""}`,
+            extra: () => pic.length,
+            press: (what) => {
+              if (what === "pic") MonsterWindow.f("file").click();
+              else if (what === "herobinder") { MonsterWindow.shut(); CampaignPage.close(); OnlineRoom.openModal(); const panel = CampaignPage.el("cf-room-panel"); panel?.scrollIntoView({ block: "start" }); if (panel) Spotlight.show(panel, { text: "Invite them here" }); }
+            },
+            input: (t) => {
+              const f = t.id === "mw-file" && t.files?.[0], on = MonsterWindow.on;
+              if (!f) return;
+              MonsterPage.loadPic(f, (got) => { if (MonsterWindow.on !== on) return; pic = got; MonsterWindow.f("pics").innerHTML = show(); MonsterWindow.f("pics").querySelector(".btn").focus(); }, () => MonsterWindow.say("That picture can’t be read. Choose a PNG, JPG or WebP picture."));
+              t.value = "";
+            },
+            keep: () => {
+              const name = Monsters.text(MonsterWindow.val("name"), 60).trim(), sc = Campaign.own().find(s => s.id === MonsterWindow.val("map"));
+              if (!name) { MonsterWindow.say("Give the hero a name."); return false; }
+              if (!sc) return false;
+              // The same name is the same hero in a campaign: two of them would be one on this page
+              if (Campaign.heroes().some(h => Campaign.sameHero(h, { cf: null, ids: [], name }))) { MonsterWindow.say(`${name} is in the party already. Choose another name, or add them to a map with Your Party on Add a Hero or Monster.`); return false; }
+              if (!this.put(sc, () => TokenManager.makeTokenObject({ type: "player", name, avatarDataUrl: pic || null, brightLightFt: 20, dimLightFt: 40 }))) { MonsterWindow.say("There is no free square on that map. Choose another one."); return false; }
+              this.done(`${name} is on ${sc.name}.`);
+            }
+          });
+        },
+        backWindow(p) {
+          MonsterWindow.open({
+            title: `Put ${p.name} Back`, ok: "Put Back", html: this.mapPick(), focus: "#mw-map",
+            keep: () => {
+              const sc = Campaign.own().find(s => s.id === MonsterWindow.val("map")), k = this.keptOf(p), h = this.linked(p);
+              if (!sc || (!k && !h)) return false;
+              if (!this.put(sc, () => (h && !k ? CharForge.heroToken(h) : WaitingRoom.copyOf(k.tok, 0, 0)), p)) { MonsterWindow.say("There is no free square on that map. Choose another one."); return false; }
+              this.done(`${p.name} is on ${sc.name}.`);
+            }
+          });
+        },
+        done(text) { this.said = null; CampaignPage.render(); CampaignPage.say(text); setTimeout(() => CampaignPage.el("camp-title")?.focus({ preventScroll: true })); },
+        // What reads the open map (squares, walls, who stands where) reads this one meanwhile. Nothing is drawn or sent
+        on(sc, fn) {
+          if (this.now(sc)) return fn();
+          const was = [State.map, State.grid, State.obstacles, State.tokens], n = sc.snapshot;
+          if (!n?.map) return null;
+          if (!Array.isArray(n.tokens)) n.tokens = [];
+          try { State.map = n.map; State.grid = { ...was[1], ...n.grid }; State.obstacles = n.obstacles || []; State.tokens = n.tokens; return fn(); }
+          finally { [State.map, State.grid, State.obstacles, State.tokens] = was; }
+        },
+        // A hero onto a free square of that map: the middle of the view on the open one, else beside another hero or the middle
+        put(sc, make, p = null) {
+          const tok = this.on(sc, () => {
+            const t = make(), size = Number(t.size) || 1, mate = State.tokens.find(x => x?.type === "player" && Number.isFinite(x.x));
+            const from = this.now(sc) ? Coords.screenToWorld(Viewport.width / 2, Viewport.height / 2) : mate || { x: State.map.width / 2, y: State.map.height / 2 };
+            for (const at of Placing.spots(size, from)) if (Placing.free(at, State.grid.cellSize * size / 2)) { Object.assign(t, { x: at.x, y: at.y, isSample: false }); State.tokens.push(t); return t; }
+            return null;
+          });
+          if (!tok) return null;
+          const marks = WaitingRoom.forgetDeleted(sc, [tok, ...(p?.ids || []).map(id => ({ ...tok, id }))]), welcome = tok.cfHero && sc.id === SceneManager.liveSceneId && Campaign.isAway(tok.cfHero);
+          if (welcome) Campaign.welcome(tok.cfHero);
+          if (tok.avatarDataUrl) TokenManager.getAvatarImage(tok.avatarDataUrl);
+          UndoManager.push(`Add ${tok.name}`, () => {
+            const list = WaitingRoom.sceneTokens(SceneManager.scenes.find(s => s.id === sc.id)), i = list ? list.findIndex(t => t.id === tok.id) : -1;
+            if (i !== -1) list.splice(i, 1);
+            WaitingRoom.remember(sc, marks);
+            if (welcome) this.away(tok.cfHero);
+          }, { id: HpUndo.newId(), by: "dm", kind: "delete" });
+          this.changed();
+          return tok;
+        },
+        away(cf) { const r = Campaign.current?.rec; if (r) r.away = [...new Set([...(r.away || []), cf])]; },
+        // The map, and what Players see of it if it is theirs
+        changed() {
+          State.hasUnsavedChanges = true;
+          FogEngine.markDirty(true);
+          UI.renderInspector();
+          UI.updateTokenQuickBar();
+          Renderer.requestRender();
+          SyncManager.broadcastNow({ includeMap: false, includeFog: true });
+          CharForge.emit();
+        },
+
+        /* ---------- One less ---------- */
+        async askOut(p) {
+          const seen = p.toks.some(([s, t]) => s.id === SceneManager.liveSceneId && !t.hidden), maps = p.maps, list = maps.length > 1 ? `${maps.slice(0, -1).join(", ")} and ${maps.at(-1)}` : maps[0];
+          if (!(await Campaign.ask({ title: `Take ${p.name} Out of the Party?`, label: `${p.name} goes from ${list}.${p.cf ? " The character in Herobinder stays as it is." : ""}${seen ? " Players see it at once." : ""}${p.note?.text ? " Your notes stay here." : ""}`, confirmText: "Take Out" }))) return;
+          // As it is now: something may have moved while the question was open
+          const now = Campaign.heroes().find(x => Campaign.sameHero(x, p));
+          if (now) this.out(now);
+          CampaignPage.render();
+          (CampaignPage.el("party-said")?.querySelector(".btn") || CampaignPage.el("camp-title")).focus({ preventScroll: true });
+        },
+        fightOf(sc) { return this.now(sc) ? InitiativeTracker : sc.snapshot?.initiative; },
+        out(p) {
+          const parts = [], awayNew = p.cf && !Campaign.isAway(p.cf);
+          for (const sc of new Set(p.toks.map(([s]) => s))) {
+            const toks = p.toks.filter(([s]) => s === sc).map(([, t]) => t), ids = new Set(toks.map(t => t.id)), f = this.fightOf(sc), list = WaitingRoom.sceneTokens(sc), fight = [];
+            parts.push({ id: sc.id, toks: toks.map(t => JSON.parse(JSON.stringify({ ...t, avatarDataUrl: PartyPick.pic(t) }))), fight });
+            WaitingRoom.noteDeleted(toks, sc);
+            for (let i = list.length - 1; i >= 0; i--) if (toks.includes(list[i])) list.splice(i, 1);
+            if (Array.isArray(f?.entries) && f.entries.some(e => ids.has(e.tokenId))) {
+              const turn = f.entries[f.activeIndex], at = f.activeIndex;
+              f.entries.forEach((e, i) => { if (ids.has(e.tokenId)) fight.push({ i, e, turn: e === turn }); });
+              f.entries = f.entries.filter(e => !ids.has(e.tokenId));
+              // Was it their turn: the next one's
+              f.activeIndex = f.entries.includes(turn) ? f.entries.indexOf(turn) : f.entries.length && at >= 0 ? at % f.entries.length : -1;
+            }
+          }
+          if (p.cf) this.away(p.cf);
+          this.kept = [...this.kept.filter(k => !Campaign.sameHero(k, p)), { cf: p.cf, ids: p.ids, name: p.name, tok: (parts.find(x => x.id === SceneManager.liveSceneId) || parts[0]).toks[0] }];
+          SelectionManager.clear("tokens");
+          if (!TokenManager.getSelected()) State.selectedTokenId = null;
+          const id = HpUndo.newId(), name = p.name;
+          UndoManager.push(`Take ${name} out of the party`, () => this.back(p, parts, awayNew), { id, by: "dm", kind: "delete" });
+          HpUndo._open = null;
+          this.said = { id, name, text: `${name} is out of the party.` };
+          this.afterFight(parts);
+          this.changed();
+        },
+        // Everything as it was, on every map that is still there
+        back(p, parts, awayNew) {
+          for (const x of parts) {
+            const sc = SceneManager.scenes.find(s => s.id === x.id), list = WaitingRoom.sceneTokens(sc), f = sc && this.fightOf(sc);
+            if (!list) continue;
+            for (const t of x.toks) {
+              if (list.some(o => o.id === t.id)) continue;
+              const tok = JSON.parse(JSON.stringify(t));
+              if (this.now(sc) && tok.avatarDataUrl) TokenManager.getAvatarImage(tok.avatarDataUrl);
+              list.push(tok);
+            }
+            WaitingRoom.forgetDeleted(sc, x.toks);
+            if (Array.isArray(f?.entries)) for (const { i, e, turn } of x.fight) {
+              if (f.entries.some(o => o.id === e.id)) continue;
+              const now = f.entries[f.activeIndex];
+              f.entries.splice(Math.min(i, f.entries.length), 0, e);
+              f.activeIndex = turn || !now ? f.entries.indexOf(e) : f.entries.indexOf(now);
+            }
+          }
+          if (awayNew) Campaign.welcome(p.cf);
+          this.kept = this.kept.filter(k => !Campaign.sameHero(k, p));
+          this.said = null;
+          this.afterFight(parts);
+          FogEngine.markDirty(true);
+          CharForge.kick?.();
+          return `${p.name} is back`;
+        },
+        afterFight(parts) { if (parts.some(x => x.fight.length)) InitiativeTracker.sync(); }
+      };
+
       const Srd = {
         COUNT: 322,
         CREDIT: "The monsters come from the System Reference Document 5.1 (“SRD 5.1”) by Wizards of the Coast LLC, available at https://dnd.wizards.com/resources/systems-reference-document. The SRD 5.1 is licensed under the Creative Commons Attribution 4.0 International License, https://creativecommons.org/licenses/by/4.0/legalcode.",
@@ -13348,17 +13560,16 @@
         },
         readPic(file) {
           const m = this.mon;
-          if (!m || !file) return;
-          const bad = () => CampaignPage.say("That picture can’t be read. Choose a PNG, JPG or WebP picture.");
+          if (m && file) this.loadPic(file, (pic) => { m.pic = pic; Monsters.changed(); if (this.mon === m) this.again(); });
+        },
+        // A picture from a file, made small: for a monster or a new hero
+        loadPic(file, done, bad = () => CampaignPage.say("That picture can’t be read. Choose a PNG, JPG or WebP picture.")) {
           const url = URL.createObjectURL(file), img = new Image();
           img.onload = () => {
             let pic = "";
             try { pic = Monsters.cleanPic(TokenManager.resizeImageToAvatarDataUrl(img, 256)); } catch (_) {}
             URL.revokeObjectURL(url);
-            if (!pic) { bad(); return; }
-            m.pic = pic;
-            Monsters.changed();
-            if (this.mon === m) this.again();
+            if (pic) done(pic); else bad();
           };
           img.onerror = () => { URL.revokeObjectURL(url); bad(); };
           img.src = url;
@@ -13408,6 +13619,7 @@
           const back = this.on ? this.on.back : document.activeElement;
           this.on = { ...o, back };
           document.getElementById("mon-win-title").textContent = o.title;
+          this.root.querySelector('[type="submit"]').textContent = o.ok || "Keep It";
           this.say("");
           this.root.querySelector('[data-win="delete"]').hidden = !o.drop;
           this.draw(o.html);
@@ -15771,8 +15983,7 @@
           return sc.snapshot.tokens;
         },
         // The DM deleted a hero token from the scene they're on: Send to players won't put it back there
-        noteDeleted(list) {
-          const sc = SceneManager.getActiveScene && SceneManager.getActiveScene();
+        noteDeleted(list, sc = SceneManager.getActiveScene && SceneManager.getActiveScene()) {
           if (!sc || !Array.isArray(list)) return;
           const keys = list.filter(t => t && t.type === "player").map(t => this.partyKey(t));
           if (!keys.length) return;
@@ -28366,6 +28577,9 @@
               { id: "party-pick", title: "Add a hero from my party", also: "Your Party|Add All|On this map", more: "existing same character bring in other map herobinder linked pick reuse again",
                 text: () => { const l = PartyPick.list(); return !l.length ? "Heroes from your other maps, and those from Herobinder, are listed on this page under Your Party. So far there are none: start with **New Hero**." : `Under **Your Party**, press Add beside a hero: the same one stands on this map too, with hit points, conditions and its link to Herobinder.${l.filter(p => !p.here).length > 1 ? " **Add All** brings everyone who is missing." : " One who is here already says so; tap it to pick it."}`; },
                 show: () => ["add", '#party-pick [data-party]', "#btn-add-player"] },
+              { id: "party-page", title: "Add or remove someone from the party", also: "Party|Add a Hero|Remove|Put Back|Delete Notes|Bring One from Herobinder|From Herobinder|No Longer in the Party", more: "hero leave left quit new player character campaign delete take out join",
+                text: () => (Campaign.current ? "On the campaign’s Party page, press **Add a Hero** for a new one. Remove, beside a hero, takes them from every map in one step, with Undo. Your notes about them stay, and a character in Herobinder isn’t changed." : "A campaign has a page for its party. Press **Campaign** to make one, or open one. Without one, add heroes to the map, and delete them there."),
+                show: () => (Campaign.current ? ["camp-party", '[data-camp="hero-add"]'] : ["here", "#btn-rail-campaign"]) },
               { id: "party", title: "Take the party to another map", also: "Copy the Party|Paste What You Copied", more: "heroes move paste group travel", text: () => (State.tokens.some(t => t.type === "player") ? "**Copy the Party** copies every hero. Open the other map, come back to this page and paste them." : "Add your heroes first. A button here then copies all of them, to paste on another map."), show: () => ["add", "#btn-copy-party", "#btn-add-player"] },
               { id: "bestiary", title: "Pick a monster from the list", also: "Pick from Monsters|Close the Monster List|Find a monster|How many to add|Add to the Map|Keep in this set|Keep in a Set", more: "bestiary creature stat enemy goblin dragon search", text: "On **Add a Hero or Monster**, open the list of monsters, find one, choose how many and add them.", show: () => ["add", "#btn-toggle-bestiary"] },
               { id: "sets", title: "Keep monsters for another day", also: "Monster Sets|Close Monster Sets|New Set|Rename Set|Delete Set|From a Picture|Save to a File|Open a File|Keep in a Monster Set|Keep as a Monster Set|Name, like Goblin Ambush", more: "group encounter library prepare reuse collection", text: () => (Campaign.current && !MonsterSetManager.getAll().length ? "In a campaign, groups and fights are your monster sets. Make them on its Monsters page; then press **Place** or **Pick a Monster** under Your Campaign, on Add a Hero or Monster." : `Monster sets, on **Add a Hero or Monster**, keep monsters in this browser for any map. You can also save a set to a file.${Campaign.current ? " Your campaign’s own groups and fights are there too, under Your Campaign." : ""}`),
@@ -28522,7 +28736,7 @@
           if (UI.isPhone() || !dm) { if (dm) UI.setInspectorCollapsed(true); else if (UI.isPhone()) this.closeForPlayer(); }
           if (["here", "more", "maps", "invite", "fight"].includes(place)) { UI.toggleMore(place === "more"); UI.toggleMaps(place === "maps"); }
           if (place === "invite") OnlineRoom.openModal("host");
-          else if (place === "monsters" || place === "camp-maps") CampaignPage.show(place === "monsters" ? "monsters" : "maps");
+          else if (place === "monsters" || place === "camp-maps" || place === "camp-party") CampaignPage.show(place.replace("camp-", ""));
           else if (place === "fight") InitiativeTracker.toggle(true);
           else if (place === "dice" || place === "chat") { UI.toggleMore(false); UI._dcFocus = place; UI.setDiceChat(true); UI.showDiceChatPart(); UI.syncRail(); }
           else if (place === "token") { UI.section = ""; if (State.activeLayer !== "tokens") UI.setLayer("tokens"); UI.renderInspector(); UI.setInspectorCollapsed(false); }

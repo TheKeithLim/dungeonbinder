@@ -220,6 +220,7 @@ Pick it on the map or under On the Map. The small bar beside a token shows for P
 | New Campaign, Open a File | Your Campaigns, above the list | |
 | Save Campaign, Go to the Map, Close | The strap of the campaign's page. Save or Open says Save Campaign too while one is open | `btn-camp-save`, `btn-camp-map`, `btn-camp-close` |
 | When it was last saved to a file | The strap; a narrow screen: a card on Next Session | `camp-sign` |
+| Add a Hero (name, picture, map, Bring One from Herobinder); Remove on each hero, with Undo; Place (From Herobinder); Put Back and Delete Notes (No Longer in the Party) | The campaign's Party page | |
 | Next Session, Maps, Party | The dividers: left on a computer, on top on a phone | `camp-tabs` |
 | Maps: Next Time, Rename, Delete, Set Up the Map (was Open; also on Next Session) | A row for each map | |
 | Choose a File, Empty Grid | Maps, Add a Map. The page stays open; what it says about the new map has an x (while a file is read, the x stops it) | `camp-map-input` |
