@@ -1,8 +1,8 @@
 // Monsters of a campaign: S list, B builder, F fights, P placing, D in play, X privacy, O old files, H hostile file,
-// V sizes, A adding. MON_ONLY=SBFAQGPDXOHV runs only those sections. old1-app.html is the live app before monsters (604d909).
+// V sizes, A adding. MON_ONLY=SBFAQGKPDXOHV runs only those sections. old1-app.html is the live app before monsters (604d909).
 const L = require('./lib.js');
 const fs = require('fs'), path = require('path'), os = require('os');
-const ONLY = process.env.MON_ONLY || 'SBFAQGPDXOHV';
+const ONLY = process.env.MON_ONLY || 'SBFAQGKPDXOHV';
 const URL0 = 'http://127.0.0.1:8765/', APP = URL0 + (process.env.APP || 'app.html'), OLD = URL0 + 'old1-app.html';
 const chk = (id, what, ok, got) => L.check(id, 'Monsters', what, Boolean(ok), 'as described', typeof got === 'string' ? got : JSON.stringify(got));
 const wait = (p, ms = 250) => p.waitForTimeout(ms);
@@ -235,6 +235,24 @@ async function G() {                                                            
   }
 }
 
+async function K() {                                                                         // a phone: the map in sight while placing
+  for (const [w, h] of [[390, 844], [360, 640]]) {
+    const { ctx, p } = await start({ ...PHONE, viewport: { width: w, height: h } });
+    await p.evaluate(() => { const T = window.__T, M = T.Monsters; M.push('groups', { id: 'g_k', name: 'Crypt' }); for (const k of ['Skeleton', 'Goblin', 'Wight']) M.all.find(m => m.name === k).groups.push('g_k'); M.changed(); T.State.tokens = T.State.tokens.filter(t => t.type === 'player'); T.CampaignPage.close(); T.Viewport.fitToMap(); T.UI.go('add'); }); await wait(p, 400);
+    const cam = () => p.evaluate(() => { const c = window.__T.State.camera; return [c.x, c.y, c.zoom].map(v => Math.round(v * 100) / 100); });
+    const map = () => p.evaluate(() => { const T = window.__T, v = document.getElementById('viewport').getBoundingClientRect(), a = T.Coords.worldToScreen(0, 0), b = T.Coords.worldToScreen(T.State.map.width, T.State.map.height), s = document.getElementById('rightbar').getBoundingClientRect().top; return { l: v.left + a.x, t: v.top + a.y, r: v.left + b.x, b: v.top + b.y, top: v.top, sheet: s }; });
+    const open = async () => { await p.click('#campaign-pick [data-yours=group]'); await wait(p, 450); };
+    const c0 = await cam(); await open(); const m = await map(), whole = m.l >= 0 && m.r <= w && m.t >= m.top - 1 && m.b <= m.sheet + 1, off = [w / 2, (m.top + m.t) / 2];
+    if (process.env.MON_SHOTS) await p.screenshot({ path: `${L.S}/shots/mon-lift-${w}.png` });
+    await p.touchscreen.tap(...off); await wait(p, 150); const say = await p.innerText('#toast-box'), none = (await toks(p)).filter(t => t.mon).length, still = Boolean(await p.evaluate(() => window.__T.Placing.on)); await p.click('#btn-place-close'); await wait(p, 250); const c1 = await cam();
+    chk(`MO-K1-${w}`, 'The whole map stands above the page; a tap beside it says so; stopped with nobody placed, the view is as before', whole && m.t - m.top > 8 && /Tap on the map itself/.test(say) && none === 0 && still && eq(c0, c1), { m, say, none, still, c0, c1 });
+    await p.evaluate(() => window.__T.UI.go('add')); await wait(p, 300); await open(); const m2 = await map(); await p.touchscreen.tap(m2.l + (m2.r - m2.l) * 0.7, m2.t + (m2.b - m2.t) * 0.55); await wait(p, 300); const n = (await toks(p)).filter(t => t.mon).length, c2 = await cam();
+    // Zoomed in: the zoom stays, and so does what was in the middle
+    await p.evaluate(() => { const T = window.__T, c = T.State.camera; T.State.tokens = T.State.tokens.filter(t => !t.mon); c.zoom = 1; c.x = T.Viewport.width / 2 - 900; c.y = T.Viewport.height / 2 - 300; T.UI.go('add'); }); await wait(p, 300); const c3 = await cam(); await open(); const z = await p.evaluate(() => { const T = window.__T, v = document.getElementById('viewport').getBoundingClientRect(), a = T.Coords.worldToScreen(900, 300); return [T.State.camera.zoom, Math.round(v.left + a.x), Math.round(v.top + a.y), Math.round((v.top + document.getElementById('rightbar').getBoundingClientRect().top) / 2)]; }); await p.click('#btn-place-close'); await wait(p, 200);
+    chk(`MO-K2-${w}`, 'One tap there places all; placed, the view stays. Zoomed in, what was in the middle is in the middle of the free part', n === 3 && !eq(c2, c0) && z[0] === 1 && Math.abs(z[1] - w / 2) <= 1 && Math.abs(z[2] - z[3]) <= 2 && eq(await cam(), c3) && !p.__errs.length, { n, c0, c2, z, e: p.__errs }); await ctx.close();
+  }
+}
+
 const spot = (p, x, y) => p.evaluate(([x, y]) => { const r = document.getElementById('viewport').getBoundingClientRect(), q = window.__T.Coords.worldToScreen(x * 108, y * 108); return [r.left + q.x, r.top + q.y]; }, [x, y]);
 const tip = (p) => p.evaluate(() => (window.__T.Placing.on ? document.getElementById('place-tip').textContent : ''));
 async function P() {                                                                         // placing
@@ -388,7 +406,7 @@ async function V() {                                                            
 }
 
 (async () => {
-  b = await L.chromium.launch(); const all = { S, B, F, A, Q, G, P, D, X, O, H, V };
+  b = await L.chromium.launch(); const all = { S, B, F, A, Q, G, K, P, D, X, O, H, V };
   for (const k of ONLY) try { await all[k](); } catch (e) { chk(`MO-${k}-run`, `Section ${k} ran to its end`, false, String(e.stack || e).slice(0, 600)); }
   await b.close(); fs.rmSync(DIR, { recursive: true, force: true }); L.save('monsters');
 })();

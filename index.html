@@ -13928,7 +13928,24 @@
           this.el("viewport").classList.add("party-spot-mode");
           UI.renderPage();
           UI.updateTokenQuickBar();
+          this.lift();
           Renderer.requestRender();
+        },
+        // On a phone the page covers most of the map: what was in the middle of the view goes into the middle of the part
+        // above it, and a map that was all in view is again. view: where it was, for when nobody is placed
+        lift() {
+          const o = this.on, c = State.camera, W = State.map.width, H = State.map.height;
+          if (!UI.isPhone() || !o.items.length || !W || !H) return;
+          const box = this.el("viewport").getBoundingClientRect(), at = (id) => { const e = this.el(id); return e && e.checkVisibility() ? e.getBoundingClientRect() : null; };
+          const top = Math.max(0, ...["prep-bar", "fight-strip"].map(id => (at(id)?.bottom ?? box.top) - box.top)), bottom = Math.min(Viewport.height, (at("rightbar")?.top ?? box.bottom) - box.top), free = bottom - top;
+          if (free < 80) return;
+          o.view = { x: c.x, y: c.y, zoom: c.zoom, W, H };
+          const all = c.x >= -1 && c.y >= -1 && c.x + W * c.zoom <= Viewport.width + 1 && c.y + H * c.zoom <= Viewport.height + 1, mid = Coords.screenToWorld(Viewport.width / 2, Viewport.height / 2);
+          const x = all ? W / 2 : Math.max(0, Math.min(W, mid.x)), y = all ? H / 2 : Math.max(0, Math.min(H, mid.y));
+          if (all) c.zoom = Viewport.clampZoom(Math.min((Viewport.width - 24) / W, (free - 24) / H));
+          c.x = Viewport.width / 2 - x * c.zoom;
+          c.y = top + free / 2 - y * c.zoom;
+          UI.updateCameraReadouts();
         },
         // Who of an item stands on the map (Undo may have taken some away)
         there(it) { return it.ids.filter(id => TokenManager.getById(id)).length; },
@@ -13982,7 +13999,7 @@
         tap(wx, wy) {
           const it = this.item();
           if (!it) { if (this.quick) UI.showToast("Set how many first."); return; }
-          if (!Coords.isInsideMap(wx, wy)) return;
+          if (!Coords.isInsideMap(wx, wy)) { UI.showToast("Tap on the map itself."); return; }
           if (this.quick) { this.ghost = null; this.placeRest({ x: wx, y: wy }); return; }
           const p = this.spot(it, wx, wy);
           if (!this.free(p, this.half(it))) { UI.showToast("Someone stands there. Tap a free spot."); return; }
@@ -14059,7 +14076,13 @@
         },
         // Something else was opened: just put away
         drop() {
-          if (!this.on) return;
+          const o = this.on, v = o?.view;
+          if (!o) return;
+          if (v && o.sceneId === SceneManager.activeSceneId && v.W === State.map.width && v.H === State.map.height && !o.items.some(it => this.there(it))) {
+            Object.assign(State.camera, { x: v.x, y: v.y, zoom: v.zoom });
+            UI.updateCameraReadouts();
+            Renderer.requestRender();
+          }
           this.on = null; this.ghost = null;
           this.el("viewport").classList.remove("party-spot-mode");
           this.el("place-tip").hidden = true;
