@@ -1036,6 +1036,13 @@
     #camp-added:empty { display: none; }
     .camp-steps { position: relative; display: flex; align-items: center; flex-wrap: wrap; gap: 10px 18px; padding: 10px 56px 10px 16px; }
     .camp-steps .tutor-x { position: absolute; right: 6px; top: 8px; }
+    .camp-how { position: relative; display: flex; flex-direction: column; align-items: flex-start; gap: 6px; padding: 12px 56px 4px 16px; scroll-margin: 12px; }
+    .camp-how[hidden], .camp-how:not([hidden]) + .how-same { display: none; }
+    .camp-how:focus-visible { outline-offset: -3px; }
+    .camp-how ol { display: flex; flex-direction: column; gap: 4px; margin: 0; padding-left: 24px; }
+    .camp-how li::marker { color: var(--green-dark); font-weight: 600; }
+    .camp-how .tutor-x { position: absolute; right: 6px; top: 6px; }
+    #btn-camp-help { min-width: 44px; justify-content: center; }
     .camp-steps-row { display: flex; flex-wrap: wrap; gap: 10px; }
     .camp-steps .btn.done { color: var(--green-dark); }
     .camp-return { display: inline-flex; align-items: center; flex: none; }
@@ -11987,6 +11994,7 @@
                 <div class="brand"><span>Dungeonbinder</span></div><span class="camp-where cs-wide" id="camp-where"></span><span class="strap-gap"></span>
                 <span class="camp-sign cs-wide" id="camp-sign"></span>
                 <button type="button" class="strap-btn desk-only" id="btn-camp-save">Save Campaign</button>
+                <button type="button" class="strap-btn" id="btn-camp-help" title="How this page works" aria-label="Help" aria-controls="camp-how">${ic("help")}<span class="desk-only">Help</span></button>
                 <button type="button" class="strap-btn" id="btn-camp-map">Go to the Map</button>
                 <button type="button" class="strap-btn" id="btn-camp-close" title="Close" aria-label="Close">${x}</button>
               </header>
@@ -12021,7 +12029,8 @@
           on("btn-camp-save", () => Campaign.saveFile());
           on("btn-camp-map", async () => { await this._hold; this.close(); });
           on("btn-camp-close", () => this.back());
-          on("btn-camp-return", () => this.show(this._return || "maps"));
+          on("btn-camp-help", () => this.helpPressed());
+          on("btn-camp-return", () => this.show(this._return || "maps", this._returnTo));
           on("btn-camp-return-hide", () => this.returnTo(""));
           on("btn-camp-note-hide", () => Campaign.unnote());
           this.el("camp-note").querySelector(".btn").addEventListener("click", () => { const n = Campaign.NOTES[Campaign._note]; Campaign.unnote(); n?.run?.(); });
@@ -12042,7 +12051,7 @@
           window.addEventListener("keydown", (e) => {
             if (!this.isOpen() || document.querySelector(".modal-backdrop.visible")) return;
             e.stopImmediatePropagation();
-            if (e.key === "Escape") { e.preventDefault(); if (Campaign._note) Campaign.unnote(); else if (!MonsterPage.closeCard()) this.back(); }
+            if (e.key === "Escape") { e.preventDefault(); if (document.activeElement?.closest("#camp-how")) this.setHow(false); else if (Campaign._note) Campaign.unnote(); else if (!MonsterPage.closeCard()) this.back(); }
           }, { capture: true });
           // A file dropped here is opened as one
           this.el("camp").addEventListener("dragover", (e) => e.preventDefault());
@@ -12079,6 +12088,7 @@
             if (Campaign.current && !AutosaveManager._midway()) SceneManager.captureCurrentIntoActive({ keepFogDirty: true });      // its picture, as it is now
             for (const e of document.body.children) if (!e.matches("script, #camp, #camp-note, .modal-backdrop") && !e.inert) { e.inert = true; e.dataset.campInert = "1"; }
           }
+          if (was !== view) this._how = "";
           this.view = view;
           this.about = about;
           this.el("camp").hidden = false;
@@ -12092,7 +12102,7 @@
         },
         close() {
           if (!this.view) return;
-          this.view = ""; this.about = null;
+          this.view = this._how = ""; this.about = null;
           if (!this._added?.busy) this._added = null;
           this.el("camp").hidden = true;
           this.el("camp-say").hidden = true;
@@ -12111,7 +12121,8 @@
         },
         // "Back to the Campaign" on the map's page: the tab it leads to, "" when it has done its work
         _return: "",
-        returnTo(view) { this._return = view; const e = this.el("camp-return"); if (e) e.hidden = !view; },
+        _returnTo: null,     // the monster or fight that was open there
+        returnTo(view, about = null) { this._return = view; this._returnTo = about; const e = this.el("camp-return"); if (e) e.hidden = !view; },
         say(text) {
           const el = this.el("camp-say");
           if (!this.view) { UI.showToast(text); return; }
@@ -12219,6 +12230,8 @@
           this.el("camp-sign").hidden = this.el("btn-camp-save").hidden = !prep;
           this.el("btn-camp-map").hidden = !c;
           this.el("btn-camp-close").hidden = prep;
+          this.el("btn-camp-close").classList.toggle("desk-only", Boolean(c));      // a phone has no room for both, and Go to the Map does the same
+          this.howSign();
           for (const b of root.querySelectorAll("[data-camp-tab]")) { b.classList.toggle("on", b.dataset.campTab === tab); if (b.dataset.campTab === tab) b.setAttribute("aria-current", "page"); else b.removeAttribute("aria-current"); }
           const top = this.el("camp-sheet").scrollTop;
           if (v === "list") this.renderList();
@@ -12232,7 +12245,7 @@
         },
         async renderList() {
           const sheet = this.el("camp-sheet"), c = Campaign.current;
-          const head = `<h1 id="camp-title" tabindex="-1">Your Campaigns</h1>`;
+          const head = `<h1 id="camp-title" tabindex="-1">Your Campaigns</h1>${this.howHtml("list")}`;
           if (!sheet.querySelector("#camp-list")) { sheet.innerHTML = head; this.el("camp-title").focus({ preventScroll: true }); }
           let all = null;
           try { all = await CampaignStore.list(); } catch (_) {}
@@ -12248,7 +12261,7 @@
             ${all ? "" : `<p class="camp-card late">This browser doesn't allow saving here. You can still make a campaign, but keep it by saving it to a file.</p>`}
             <div class="btn-row camp-foot">${this.btn("new", "New Campaign", "btn-primary")}${this.btn("file", "Open a File")}</div>
             ${table ? `<button type="button" class="more-item" data-camp="table">${ic("copy")}<span><strong>Make This Table a Campaign</strong><small>A copy. This table stays too</small></span></button>` : ""}` : `${head}
-            <p class="camp-mut">Kept in this browser. Save each one to a file as a backup, or to move it to another device.</p>
+            <p class="camp-mut how-same">Kept in this browser. Save each one to a file as a backup, or to move it to another device.</p>
             ${all ? "" : `<p class="camp-card late">This browser doesn't allow saving here. You can still make a campaign, but keep it by saving it to a file.</p>`}
             <div class="btn-row camp-foot">${this.btn("new", "New Campaign")}${this.btn("file", "Open a File")}</div>
             <div class="slip camp-list" id="camp-list">${list.map((r, i) => `
@@ -12270,6 +12283,7 @@
         nextHtml() {
           const r = Campaign.current.rec, s = this.fileState(), picked = r.next.maps.map(id => Campaign.own().find(m => m.id === id)).filter(Boolean);
           return `<div class="camp-top"><h1 id="camp-title" tabindex="-1"><span class="cs-wide">Next Session</span><span class="cs-small">${escapeHtml(r.name)}</span></h1>${this.btn("start", "Start the Session", "btn-primary desk-only")}</div>
+            ${this.howHtml("next")}
             <p class="camp-mut desk-only">What you’ve prepared. Players see none of this until you show it.</p>
             <div class="camp-card camp-file cs-small ${s.late ? "late" : ""}" id="camp-file"><div><strong>${s.text}</strong><small>The file is your backup.</small></div>${this.btn("save", "Save Campaign", "btn-primary")}</div>
             ${this.stepsHtml()}
@@ -12300,7 +12314,7 @@
         },
         mapsHtml() {
           const r = Campaign.current.rec, own = Campaign.own().filter(s => !this._known || this._known.includes(s));
-          return `<h1 id="camp-title" tabindex="-1">Maps</h1><p class="camp-mut">All maps of this campaign. Pick the ones for next time.</p>
+          return `<h1 id="camp-title" tabindex="-1">Maps</h1>${this.howHtml("maps")}<p class="camp-mut how-same">All maps of this campaign. Pick the ones for next time.</p>
             <div class="slip camp-list">${own.map(m => { const n = r.next.maps.indexOf(m.id) + 1; return `<div class="camp-row camp-map"><span class="camp-pic" data-pic="${escapeHtml(m.id)}"></span>
               <div class="camp-words"><strong>${escapeHtml(m.name)}</strong><small>${this.mapLine(m)}${m.id === SceneManager.liveSceneId ? ". Players see this one" : ""}</small>
                 <span class="camp-acts"><button type="button" class="link-btn" data-camp="rename-map" data-id="${escapeHtml(m.id)}" aria-label="Rename ${escapeHtml(m.name)}">Rename</button>${own.length > 1 ? `<button type="button" class="link-btn" data-camp="delete-map" data-id="${escapeHtml(m.id)}" aria-label="Delete ${escapeHtml(m.name)}">Delete</button>` : ""}</span></div>
@@ -12333,8 +12347,62 @@
         },
         showOlder(got, have, older) { this.show("older", { got, have, older }); },
 
+        /* ---------- How This Works: a few steps at the top of each page, and Help in the strap ---------- */
+        // Open until its x is pressed, which this browser remembers for that page. Help brings it back for this visit
+        HOW_KEY: "arcanetable_how_closed_v1",
+        HOW: {
+          list: ["Each campaign keeps its own maps, monsters and party.", "They live in this browser only, so save each to a file as a backup."],
+          next: ["Pick the maps you need under **Maps**.", "Write down what to remember.", "On the day, press **Start the Session**: your first map opens."],
+          monsters: ["Search for a monster and press **Add**.", "Sort them into groups if you like.", "To use them, press **Place**, then tap the map."],
+          "mon-add": ["Press **Add** beside each one you want, then **Done**.", "To make your own, tap one and press **Change a Copy**, or press **Start from Nothing**."],
+          "mon-edit": ["Change any number; it is saved as you type.", "Press **Boss** for legendary actions.", "**Done** takes you back."],
+          fight: ["**Add** monsters and set how many of each.", "Pick the map it belongs to.", "In play, press **Place** and tap the map once."],
+          maps: ["Add a picture, a video or an empty grid.", "Press **Set Up the Map** for its squares, walls and lights.", "Tick **Next Time** for the ones you need."],
+          party: ["**Add a Hero**, or bring one from Herobinder.", "Write notes only you can read.", "**Remove** takes a hero off all maps."]
+        },
+        _how: "",            // the page Help opened it on
+        _howShut: new Set(), // closed since the page was loaded, also where the browser keeps nothing
+        howShut() {
+          try { const a = JSON.parse(localStorage.getItem(this.HOW_KEY)); if (Array.isArray(a)) for (const v of a) if (Object.hasOwn(this.HOW, v)) this._howShut.add(v); } catch (_) {}
+          return this._howShut;
+        },
+        howOpen() { return this._how === this.view || !this.howShut().has(this.view); },
+        howHtml(view) {
+          return `<section class="slip camp-how" id="camp-how" tabindex="-1" aria-labelledby="camp-how-t" ${this.howOpen() ? "" : "hidden"}><h2 id="camp-how-t">How This Works</h2>
+              <ol>${this.HOW[view].map(t => `<li>${t.replace(/\*\*(.+?)\*\*/g, "<b>$1</b>")}</li>`).join("")}</ol>
+              <button type="button" class="link-btn" data-camp="how-search">Search All Help</button>
+              <button type="button" class="tutor-x" data-camp="how-hide" title="Close" aria-label="Close How This Works">${ic("x", "ic-s")}</button></section>`;
+        },
+        // Only this part is shown or hidden: the page isn't drawn again, so nothing that is being typed is lost
+        setHow(on) {
+          const view = this.view, box = this.el("camp-how");
+          this._how = on ? view : "";
+          if (!on) { this.howShut().add(view); try { localStorage.setItem(this.HOW_KEY, JSON.stringify([...this._howShut])); } catch (_) {} }
+          if (box) box.hidden = !on;
+          this.howSign();
+          if (on && box) { box.scrollIntoView({ block: box.offsetHeight > this.el("camp-sheet").clientHeight - 60 ? "start" : "nearest" }); box.focus({ preventScroll: true }); }
+          else this.el("btn-camp-help").focus({ preventScroll: true });
+        },
+        // Open but scrolled away, it is brought into sight; only one that can be seen is closed
+        helpPressed() {
+          const box = this.el("camp-how"), sheet = this.el("camp-sheet").getBoundingClientRect(), r = box?.getBoundingClientRect();
+          this.setHow(!this.howOpen() || Boolean(r) && (r.bottom < sheet.top + 40 || r.top > sheet.bottom - 40));
+        },
+        howSign() { const b = this.el("btn-camp-help"); b.hidden = !Object.hasOwn(this.HOW, this.view); b.setAttribute("aria-expanded", String(this.howOpen())); },
+        async searchHelp() {
+          await this._hold;
+          const { view, about } = this;
+          if (!view) return;
+          this.close();
+          FirstVisit.hide();
+          UI.go("help");
+          if (Campaign.current) this.returnTo(view, about);
+        },
+
         /* ---------- What the buttons do ---------- */
         async press(what, id) {
+          if (what === "how-hide") { this.setHow(false); return; }
+          if (what === "how-search") { await this.searchHelp(); return; }
           if (this._busy) return;
           this._busy = true;
           try { if (what !== "added-hide") await this._hold; await this.doIt(what, id); } catch (err) { console.warn("Campaign:", err); this.say("That didn't work. Nothing was lost."); } finally { this._busy = false; }
@@ -12596,10 +12664,10 @@
           const head = (p, sub, pic = p.pic) => `<span class="camp-face">${/^(data:image\/|https?:\/\/)/i.test(pic || "") ? `<img src="${escapeHtml(pic)}" alt="" />` : `<b>${escapeHtml(p.label || p.name.slice(0, 2))}</b>`}</span><div class="camp-words"><strong${i(p) < 0 ? "" : ` id="camp-hero-${i(p)}"`}>${escapeHtml(p.name)}</strong><small>${sub}</small></div>`;
           const note = (p) => `<textarea class="camp-text" data-hero="${i(p)}" maxlength="20000" aria-labelledby="camp-hero-${i(p)}" placeholder="Goals, debts, secrets">${escapeHtml(p.note?.text || "")}</textarea>`;
           const on = (p) => `On ${escapeHtml(p.maps.slice(0, 3).join(", "))}${p.maps.length > 3 ? ` and ${p.maps.length - 3} more` : ""}`;
-          return `<div class="camp-top"><h1 id="camp-title" tabindex="-1">Party</h1>${btn("hero-add", "Add a Hero", "btn-primary")}</div><p class="camp-mut">The heroes on this campaign’s maps. What you write here only you can read.</p>
+          return `<div class="camp-top"><h1 id="camp-title" tabindex="-1">Party</h1>${btn("hero-add", "Add a Hero", "btn-primary")}</div>${CampaignPage.howHtml("party")}<p class="camp-mut">The heroes on this campaign’s maps. What you write here only you can read.</p>
             ${this.said ? `<div class="camp-card party-said" id="party-said"><p>${escapeHtml(this.said.text)}</p>${btn("hero-undo", "Undo")}<button type="button" class="tutor-x" data-camp="hero-hide" title="Hide this" aria-label="Hide this message">${ic("x", "ic-s")}</button></div>` : ""}
             ${here.length ? `<div class="camp-heroes">${here.map(p => `<div class="slip camp-hero"><div class="camp-who">${head(p, on(p))}<button type="button" class="link-btn party-do" data-camp="hero-out" data-id="${i(p)}" aria-label="Remove ${escapeHtml(p.name)}">Remove</button></div>
-              ${note(p)}</div>`).join("")}</div>` : `<div class="slip"><p class="camp-none">Nobody yet. Add a Hero puts one on a map, and they show up here.</p></div>`}
+              ${note(p)}</div>`).join("")}</div>` : `<div class="slip"><div class="camp-none mon-empty"><p>Nobody yet. Add a Hero puts one on a map, and they show up here.</p>${btn("hero-add", "Add a Hero")}</div></div>`}
             ${wait.length ? `<h2>From Herobinder</h2><p class="camp-mut">They joined your table, but stand on no map of this campaign.</p>
             <div class="slip camp-list" id="party-wait">${wait.map(h => `<div class="camp-row">${head({ name: h.name, label: TokenManager.initialsFromName(h.name) }, "On no map", CharForge.portraits?.[h.hero.portrait])}${btn("hero-place", "Place", "", h.key, `Place ${h.name}`)}</div>`).join("")}</div>` : ""}
             ${gone.length ? `<h2>No Longer in the Party</h2><p class="camp-mut">They stand on no map now. Your notes about them stay here.</p>
@@ -13135,6 +13203,7 @@
           this.reveal("monsters");
           const sets = MonsterSetManager.getAll().filter(s => s.monsters.length);
           return `<div class="camp-top"><h1 id="camp-title" tabindex="-1">Monsters</h1>${this.btn("mon-add", "Add a Monster", "btn-primary desk-only")}</div>
+            ${CampaignPage.howHtml("monsters")}
             <p class="camp-mut desk-only">The ones you want to use in this campaign. Only you see this page.</p>
             ${this.btn("mon-add", "Add a Monster", "btn-primary camp-wide phone-only")}
             <div class="camp-two mon-two"><section>
@@ -13189,7 +13258,7 @@
         // Another part of the campaign: the find fields start empty the next time
         leave() { this.q = this.fightQ = ""; },
         fightRows(fights) {
-          return `<div class="slip camp-list">${fights.map(f => { const first = Monsters.members(f)[0]; return `<div class="camp-row">${this.face(first ? first.m : { name: "?" })}<button type="button" class="camp-words mon-open" data-camp="fight-open" data-id="${f.id}" title="Open it to change it"><strong>${escapeHtml(f.name)}</strong><small>${escapeHtml(Monsters.summary(f))}<span class="desk-only">${first ? `. ${Monsters.n(Monsters.fightXp(f))} XP` : ""}</span></small></button><button type="button" class="link-btn fight-del" data-camp="fight-delete" data-id="${f.id}" title="Delete This Fight" aria-label="Delete ${escapeHtml(f.name)}">${ic("trash")}<span>Delete</span></button>${this.btn("fight-place", "Place", "", f.id, `Place ${f.name}`)}</div>`; }).join("") || `<p class="camp-none">None yet.</p>`}</div>`;
+          return `<div class="slip camp-list">${fights.map(f => { const first = Monsters.members(f)[0]; return `<div class="camp-row">${this.face(first ? first.m : { name: "?" })}<button type="button" class="camp-words mon-open" data-camp="fight-open" data-id="${f.id}" title="Open it to change it"><strong>${escapeHtml(f.name)}</strong><small>${escapeHtml(Monsters.summary(f))}<span class="desk-only">${first ? `. ${Monsters.n(Monsters.fightXp(f))} XP` : ""}</span></small></button><button type="button" class="link-btn fight-del" data-camp="fight-delete" data-id="${f.id}" title="Delete This Fight" aria-label="Delete ${escapeHtml(f.name)}">${ic("trash")}<span>Delete</span></button>${this.btn("fight-place", "Place", "", f.id, `Place ${f.name}`)}</div>`; }).join("") || `<div class="camp-none mon-empty"><p>No fights yet. Prepare one now, and in play you put all its monsters on the map at once.</p>${this.btn("fight-new", "Prepare a Fight")}</div>`}</div>`;
         },
         // On Next Session: the fights of the maps picked for it
         nextFights(maps) {
@@ -13210,6 +13279,7 @@
         addHtml() {
           const a = this.add, f = Monsters.fight(a.fight), g = this.into(), to = [g ? `the group “${escapeHtml(g.name)}”` : "", f ? `the fight “${escapeHtml(f.name)}”` : ""].filter(Boolean).join(" and ");
           return `<div class="camp-top mon-head"><h1 id="camp-title" tabindex="-1">Add a Monster</h1><div class="btn-row">${this.btn("mon-new", "Start from Nothing")}${this.btn("back", "Done", "btn-primary")}</div></div>
+            ${CampaignPage.howHtml("mon-add")}
             <p class="camp-mut" id="srd-to">${to ? `Whoever you add joins ${to} too.` : "Pick one from the free rules, or make your own."}</p>
             <div class="camp-two mon-two mon-pick"><section>
               <input type="search" class="text-input mon-find" id="srd-find" maxlength="60" autocomplete="off" placeholder="Find one of ${Srd.COUNT} monsters" aria-label="Find one of ${Srd.COUNT} monsters" value="${escapeHtml(a.q)}" />
@@ -13312,6 +13382,7 @@
               <div class="mon-names"><textarea class="mon-name" id="mon-name" rows="1" maxlength="80" aria-label="Name" spellcheck="false">${escapeHtml(m.name)}</textarea>
                 <p class="camp-mut"><span id="mon-about">${this.aboutLine(m)}</span> <button type="button" class="link-btn" data-camp="mon-about">Change</button> <button type="button" class="link-btn" data-camp="mon-pic">${m.pic ? "Change Picture" : "Choose a Picture"}</button></p></div>
               <div class="btn-row mon-kind" role="group" aria-label="Monster or Boss">${this.chip("mon-boss", "Monster", !m.boss, "no")}${this.chip("mon-boss", "Boss", m.boss, "yes")}${this.btn("back", "Done", "btn-primary")}</div></div>
+            ${CampaignPage.howHtml("mon-edit")}
             <div class="camp-two mon-two mon-pick"><section><h2>Numbers</h2>
               <div class="mon-nums ${m.speed.length > 9 ? "long" : ""}" id="mon-nums">${num("ac", `<span class="desk-only">Armor Class</span><span class="phone-only">Armor</span>`, m.ac)}${num("hp", "Hit Points", m.hp)}${num("speed", "Speed", m.speed, "text")}${num("cr", "Challenge", Monsters.crText(m.cr), "text")}</div>
               <div class="mon-abs">${Monsters.AB.map((n, i) => `<label class="mon-num">${n}<input type="text" class="text-input" id="mon-ab-${i}" data-ab="${i}" inputmode="numeric" maxlength="2" autocomplete="off" aria-label="${Object.values(Monsters.SAVES)[i]}" value="${m.ab[i]}" /><span id="mon-mod-${i}">${Monsters.signed(Monsters.mod(m.ab[i]))}</span></label>`).join("")}</div>
@@ -13369,7 +13440,7 @@
           const f = this.fight, maps = Campaign.own();
           this.reveal("fight");
           return `<div class="camp-top"><h1 id="camp-title" tabindex="-1">Prepare a Fight</h1>${this.btn("back", "Done", "btn-primary")}</div>
-            <p class="camp-mut">Pick who is in it. Placing them on a map comes later, in one go.</p>
+            ${CampaignPage.howHtml("fight")}<p class="camp-mut how-same">Pick who is in it. Placing them on a map comes later, in one go.</p>
             <div class="camp-two mon-two mon-pick"><section>
               <label class="mon-field">Name<input type="text" class="text-input" id="fight-name" maxlength="60" autocomplete="off" value="${escapeHtml(f.name)}" /></label>
               <h2>In This Fight</h2>
@@ -28498,6 +28569,9 @@
               { id: "next-session", title: "Get ready for next time", also: "Campaign|Next Session|First Steps|Hide the first steps", more: "campaign prepare prep session notes remember plan party tonight",
                 text: () => (Campaign.current ? "**Campaign** opens your prep screen: the maps for next time, what you want to remember, and the party. Start the Session then opens the first map you picked. In a new campaign, First Steps lead you to a map, monsters and a fight; close them if you don't need them. Players see none of it." : "In a campaign you pick the maps for next time and write down what to remember. Press **Campaign** to make one, or open one."),
                 show: () => ["here", "#btn-rail-campaign"] },
+              { id: "campaign-help", title: "See how a campaign page works", also: "How This Works|Close How This Works|Search All Help", more: "campaign help instructions explain steps guide what to do page open close again",
+                text: () => (Campaign.current ? "Each page of a campaign starts with How This Works: a few steps that say what to do there. Its x closes it for that page. **Help**, at the top, brings it back, and closes it too. Search All Help, at its end, leads here." : "Each page of a campaign starts with a few steps that say what to do there, and has a Help button at the top that brings them back. Press **Campaign** to make one, or open one."),
+                show: () => (Campaign.current ? ["camp-next", "#btn-camp-help"] : ["here", "#btn-rail-campaign"]) },
               { id: "campaign-map", title: "Add a map to my campaign and set it up", also: "Choose a File|Empty Grid|Set Up the Map|Back to the Campaign|Hide this button: Back to the Campaign|Next Time", more: "campaign picture video upload import several maps grid walls lights return prepare",
                 text: () => (Campaign.current ? "Under Maps, press **Choose a File** or **Empty Grid**. You stay on that page, and the new map is picked for next time. Set Up the Map opens it for its grid, walls and lights; Back to the Campaign, at the top, brings you back." : "In a campaign you add your maps one after the other. Press **Campaign** to make one, or open one."),
                 show: () => (Campaign.current ? ["camp-maps", '[data-camp="add-file"]'] : ["here", "#btn-rail-campaign"]) },
@@ -28759,7 +28833,7 @@
           if (UI.isPhone() || !dm) { if (dm) UI.setInspectorCollapsed(true); else if (UI.isPhone()) this.closeForPlayer(); }
           if (["here", "more", "maps", "invite", "fight"].includes(place)) { UI.toggleMore(place === "more"); UI.toggleMaps(place === "maps"); }
           if (place === "invite") OnlineRoom.openModal("host");
-          else if (place === "monsters" || place === "camp-maps" || place === "camp-party") CampaignPage.show(place.replace("camp-", ""));
+          else if (place === "monsters" || place === "camp-next" || place === "camp-maps" || place === "camp-party") CampaignPage.show(place.replace("camp-", ""));
           else if (place === "fight") InitiativeTracker.toggle(true);
           else if (place === "dice" || place === "chat") { UI.toggleMore(false); UI._dcFocus = place; UI.setDiceChat(true); UI.showDiceChatPart(); UI.syncRail(); }
           else if (place === "token") { UI.section = ""; if (State.activeLayer !== "tokens") UI.setLayer("tokens"); UI.renderInspector(); UI.setInspectorCollapsed(false); }

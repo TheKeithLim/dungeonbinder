@@ -134,7 +134,7 @@ const said = (p) => p.innerText('#camp-say');
 const addOf = (n) => `#srd-list [data-camp=srd-add][data-id="${n}"]`, pickOf = (n) => `#srd-list [data-camp=srd-pick][data-id="${n}"]`;
 async function A() {                                                                         // adding, and groups and fights
   for (const [n, o] of [['1280', {}], ['1440x700', { viewport: { width: 1440, height: 700 } }], ['1024', { viewport: { width: 1024, height: 768 }, hasTouch: true }], ['390', PHONE], ['360', { ...PHONE, viewport: { width: 360, height: 640 } }]]) {
-    const { ctx, p } = await start(o, { bare: true }); await press(p, 'mon-add');
+    const { ctx, p } = await start(o, { bare: true }); await press(p, 'mon-add'); await press(p, 'how-hide'); await wait(p, 300);   // its first steps are read once: this is the page after them
     const row0 = await inSight(p, addOf('Aboleth')); await p.evaluate(() => { document.getElementById('srd-list').scrollTop = 4000; }); await wait(p, 100);
     const name = await p.evaluate(() => { const l = document.getElementById('srd-list').getBoundingClientRect(); return document.elementFromPoint(l.left + 90, l.top + 110).closest('.mon-pickrow').dataset.name; }), y0 = await p.locator(pickOf(name)).boundingBox(); await p.click(addOf(name)); await wait(p, 100);
     const y1 = await p.locator(pickOf(name)).boundingBox(), r = await p.innerText(`#srd-list [data-name="${name}"]`), here = await h1(p), msg = await said(p), focus = await p.evaluate(() => document.activeElement.dataset.camp);

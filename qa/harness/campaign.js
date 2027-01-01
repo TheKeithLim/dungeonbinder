@@ -1,9 +1,9 @@
-// Campaigns: several tables side by side, kept in this browser and in files. CAMP_ONLY=SLWTFOVHPNKDGAE runs only those
+// Campaigns: several tables side by side, kept in this browser and in files. CAMP_ONLY=SLWTFOVHPNKDGAEI runs only those
 // sections. live-app.html is the build before campaigns (25965cf, made by run-all.sh): tables, sessions and autosaves
 // are written by it, so what is opened here is real.
 const L = require('./lib.js');
 const fs = require('fs'), path = require('path'), os = require('os');
-const ONLY = process.env.CAMP_ONLY || 'SLWTFOVHPNKDGAE';
+const ONLY = process.env.CAMP_ONLY || 'SLWTFOVHPNKDGAEI';
 const URL0 = 'http://127.0.0.1:8765/', APP = URL0 + (process.env.APP || 'app.html'), CFAPP = URL0 + (process.env.CF_APP || 'app-cf.html'), LIVE = URL0 + 'live-app.html';
 const chk = (id, what, ok, got) => L.check(id, 'Campaign', what, Boolean(ok), 'as described', typeof got === 'string' ? got : JSON.stringify(got));
 const wait = (p, ms = 300) => p.waitForTimeout(ms);
@@ -321,7 +321,7 @@ async function E() {                                                            
     await p.click('#fv-empty'); await wait(p, 300); await p.evaluate(() => { document.getElementById('tutor-note').hidden = true; });
     const rail = () => p.evaluate(() => { const l = document.querySelector('.leftbar'), r = document.getElementById('btn-rail-campaign').getBoundingClientRect(), all = [...l.querySelectorAll('.tool-btn')].filter(b => b.offsetWidth); return { fits: l.scrollWidth <= l.clientWidth + 1 && (l.scrollHeight <= l.clientHeight + 1 || innerWidth <= 768) && all.every(b => { const q = b.getBoundingClientRect(), t = b.querySelector('span').getBoundingClientRect(); return q.left >= 0 && q.right <= innerWidth && q.width >= 44 && t.left >= q.left - 0.5 && t.right <= q.right + 0.5; }), size: r.width >= 44 && r.height >= 44, all: all.map(b => b.innerText.trim()) }; });
     const r0 = await rail(); await shot(p, `map-${n}`); await p.click('#btn-rail-campaign'); await wait(p, 250);
-    const start = await p.evaluate(() => ({ t: document.getElementById('camp-sheet').innerText, b: [...document.querySelectorAll('#camp-sheet button')].map(b => b.innerText.split('\n')[0]), small: [...document.querySelectorAll('#camp-sheet button, #btn-camp-close')].filter(b => b.getBoundingClientRect().height < 44).length })); await shot(p, `start-${n}`);
+    const start = await p.evaluate(() => ({ t: document.getElementById('camp-sheet').innerText, b: [...document.querySelectorAll('#camp-sheet > :not(.camp-how) button')].map(b => b.innerText.split('\n')[0]), small: [...document.querySelectorAll('#camp-sheet button, #btn-camp-close')].filter(b => b.getBoundingClientRect().height < 44).length })); await shot(p, `start-${n}`);
     await p.keyboard.press('Escape'); await wait(p, 100); const gone = await h1(p); await p.click('#btn-rail-campaign'); await wait(p, 200); await p.click('#btn-camp-close'); const gone2 = await h1(p);
     chk(`CA-E2-${n}`, `At ${n}: the Campaign button is there without one and fits; it opens a short start page that closes by Esc and x`, r0.fits && r0.size && eq(start.b, ['New Campaign', 'Open a File']) && /in one place/.test(start.t) && !start.small && gone === '' && gone2 === '', [r0, start, gone, gone2]);
     await p.click('#btn-rail-campaign'); await p.click('[data-camp=new]'); const named = await title(p); await p.fill('#prompt-modal-input', 'Mill Road'); await yes(p); await p.waitForFunction(() => window.__T.Campaign.current && !window.__T.Campaign.current.loading); await wait(p, 300);
@@ -341,6 +341,56 @@ async function E() {                                                            
     chk(`CA-E6-${n}`, `At ${n}: no Campaign button on the practice map or in See What Players See; it is back on the DM's own map`, !more && !prac && home && !eye, [more, prac, home, eye]);
     const tv = await page(ctx, { hash: '#player' }); chk(`CA-E7-${n}`, 'None on the TV', !(await vis(tv, '#btn-rail-campaign')) && !(await tv.evaluate(() => document.body.innerText)).includes('Campaign'), 'there');
     chk(`CA-E8-${n}`, 'No page errors', !p.__errs.length && !tv.__errs.length, p.__errs.slice(0, 3)); await ctx.close();
+  }
+}
+
+async function I() {                                                                         // How This Works, the Help button, and empty places
+  const KEY = 'arcanetable_how_closed_v1', shot = async (p, n) => { if (process.env.CAMP_SHOTS) await p.screenshot({ path: `${L.S}/shots/camp-how-${n}.png` }); };
+  const how = (p) => p.evaluate(() => { const e = document.getElementById('camp-how'), b = document.getElementById('btn-camp-help'), s = document.getElementById('camp-sheet').getBoundingClientRect(), q = e?.getBoundingClientRect(); return { open: Boolean(e && e.getClientRects().length), says: b.getAttribute('aria-expanded'), help: b.getClientRects().length > 0, name: b.getAttribute('aria-label'), steps: e ? e.querySelectorAll('li').length : 0, seen: Boolean(q) && q.top >= s.top - 1 && q.top < s.bottom - 60, focus: document.activeElement?.id || document.activeElement?.dataset.camp || '' }; });
+  const show = (p, v, id = null) => p.evaluate(([v, id]) => window.__T.CampaignPage.show(v, id), [v, id]).then(() => wait(p, 200));
+  const fill = (p) => p.evaluate(() => { const T = window.__T, M = T.Monsters; const m = M.add(M.fromSrd(T.Srd.get('Ogre'))); M.push('fights', { id: 'f_how', name: 'Ambush', monsters: [{ id: m.id, n: 2 }], map: '', note: '', hidden: true }); return m.id; });
+  await Promise.all([['1280', {}], ['1024', { viewport: { width: 1024, height: 768 } }], ['390', PHONE], ['360', { ...PHONE, viewport: { width: 360, height: 640 } }]].map(async ([n, o]) => {
+    const ctx = await ctxOf(o), p = await page(ctx), phone = Boolean(o.hasTouch), press = (sel) => (phone ? p.tap(sel) : p.click(sel));
+    await show(p, 'list'); const none = await how(p); await shot(p, `start-${n}`);
+    await make(p, 'The Long Road to the Drowned Abbey'); const bad = []; const empty = {};
+    const words = (sel) => p.evaluate((sel) => [...document.querySelectorAll(sel)].map(e => e.innerText.replace(/\s+/g, ' ').trim()), sel);
+    await show(p, 'next'); empty.maps = await p.evaluate(() => [document.querySelector('.camp-none').innerText, Boolean(document.querySelector('[data-camp=tab-maps]'))]);
+    await show(p, 'monsters'); empty.mon = await words('.mon-empty'); await shot(p, `empty-monsters-${n}`); await show(p, 'party'); empty.party = await words('.mon-empty'); await shot(p, `empty-party-${n}`);
+    chk(`CA-I1-${n}`, `At ${n}: nothing there yet: no maps picked, no monsters, no fights, nobody in the party each say what to do and have the button`, /Pick them under Maps/.test(empty.maps[0]) && empty.maps[1] && /No monsters yet.*See All/.test(empty.mon[0]) && /No fights yet.*Prepare a Fight$/.test(empty.mon[1]) && /Nobody yet.*Add a Hero$/.test(empty.party[0]), empty);
+    const id = await fill(p), pages = [['next'], ['monsters'], ['mon-add'], ['mon-edit', id], ['fight', 'f_how'], ['maps'], ['party'], ['list']];
+    for (const [v, a] of pages) {
+      await show(p, v, a); await wait(p, 200); const h = await how(p); await shot(p, `${v}-${n}`);
+      const fit = await p.evaluate(() => { const st = document.querySelector('.camp-strap'), sh = document.getElementById('camp-sheet'), v = (e) => e.getClientRects().length > 0, top = [...st.children].filter(v).map(e => e.getBoundingClientRect()), map = document.getElementById('btn-camp-map'), br = st.querySelector('.brand'); return { over: sh.scrollWidth > sh.clientWidth || st.scrollWidth > st.clientWidth || document.documentElement.scrollWidth > innerWidth, apart: top.every((r, i) => r.left >= 0 && r.right <= innerWidth && (!i || r.left >= top[i - 1].right - 0.5)), whole: map.scrollWidth <= map.clientWidth && br.scrollWidth <= br.clientWidth && br.querySelector('span').getBoundingClientRect().right <= br.getBoundingClientRect().right + 0.5, small: [...document.querySelectorAll('#camp-how button, .camp-strap button')].filter(v).filter(e => { const r = e.getBoundingClientRect(); return r.height < 43.5 || r.width < 43.5; }).map(e => e.id || e.dataset.camp), under: (() => { const a = document.getElementById('camp-how'), b = document.getElementById(document.querySelector('.mon-top') ? 'mon-name' : 'camp-title'); return b.getBoundingClientRect().bottom <= a.getBoundingClientRect().top; })() }; });
+      if (!h.open || h.says !== 'true' || !h.help || h.name !== 'Help' || h.steps < 2 || h.steps > 3 || fit.over || !fit.apart || !fit.whole || fit.small.length || !fit.under) bad.push([v, h, fit]);
+    }
+    chk(`CA-I2-${n}`, `At ${n}: every page has its steps, open and under its heading, and a Help button; the strap keeps the name and Go to the Map whole, nothing runs over, targets are 44 px`, !bad.length && none.open && none.help, [none, bad]);
+    // The x, for this page only and for good; Help brings it back, into sight, and closes it
+    await show(p, 'maps'); await press('[data-camp=how-hide]'); const a = await how(p); await show(p, 'party'); const other = await how(p); await show(p, 'maps'); const still = await how(p);
+    await p.evaluate(() => { const s = document.getElementById('camp-sheet'); s.style.maxHeight = '220px'; s.scrollTop = 400; }); await press('#btn-camp-help'); const back = await how(p);
+    await p.evaluate(() => { document.getElementById('camp-sheet').scrollTop = 900; }); const away = await how(p); await press('#btn-camp-help'); const again = await how(p); await press('#btn-camp-help'); const shut = await how(p);
+    chk(`CA-I3-${n}`, `At ${n}: the x closes it for that page only. Help brings it into sight with the focus on it, also when it is open but scrolled away, and closes it when it can be seen`, !a.open && a.says === 'false' && a.focus === 'btn-camp-help' && other.open && !still.open && back.open && back.seen && back.focus === 'camp-how' && !away.seen && again.open && again.seen && !shut.open && shut.focus === 'btn-camp-help', { a, other, still, back, away, again, shut });
+    await press('#btn-camp-help'); await show(p, 'party'); await show(p, 'maps'); const left = await how(p); const sent = await saveFile(p); await p.reload(); await p.waitForFunction(() => window.__T && window.__T.State); await wait(p, 600); await yes(p); await p.waitForFunction(() => window.__T.Campaign.current && !window.__T.Campaign.current.loading); await wait(p, 400);
+    await show(p, 'maps'); const r1 = await how(p); await show(p, 'next'); const r2 = await how(p), kept = await p.evaluate((k) => localStorage.getItem(k), KEY);
+    chk(`CA-I4-${n}`, `At ${n}: Help opens it for this visit only; after a reload it stays closed there and open elsewhere. Nothing of it is in the campaign's file`, !left.open && !r1.open && r2.open && kept === '["maps"]' && !/how_closed|howShut|How This Works/i.test(JSON.stringify(sent.o)), { left, r1, r2, kept });
+    // Search All Help, and back
+    await show(p, 'mon-edit', id); await press('[data-camp=how-search]'); await wait(p, 400); const s = await p.evaluate(() => { const e = document.getElementById('help-search'), r = e.getBoundingClientRect(); return [window.__T.CampaignPage.isOpen(), e.getClientRects().length > 0 && r.top >= 0 && r.bottom <= innerHeight, document.activeElement.id]; }); await shot(p, `search-${n}`); await press('#btn-camp-return'); await wait(p, 200); const b2 = await p.evaluate(() => [window.__T.CampaignPage.view, window.__T.CampaignPage.about]);
+    chk(`CA-I5-${n}`, `At ${n}: Search All Help opens the app's help search; Back to the Campaign leads to the same page`, !s[0] && s[1] && (phone || s[2] === 'help-search') && eq(b2, ['mon-edit', id]), [s, b2]);
+    chk(`CA-I6-${n}`, 'No page errors', !p.__errs.length, p.__errs.slice(0, 3)); await ctx.close();
+  }));
+  { // Escape, what is typed, drawing again, broken storage, a browser that keeps nothing
+    const ctx = await ctxOf(), p = await page(ctx); await make(p, 'Road'); const id = await fill(p), view = () => p.evaluate(() => window.__T.CampaignPage.view);
+    await show(p, 'mon-edit', id); await p.keyboard.press('Escape'); await wait(p, 150); const e1 = await view(); await show(p, 'mon-edit', id); await p.focus('#camp-how .link-btn'); await p.keyboard.press('Escape'); const e2 = [await view(), (await how(p)).open, (await how(p)).focus]; await p.keyboard.press('Escape'); await wait(p, 150); const e3 = await view();
+    await show(p, 'maps'); await p.focus('#camp-how'); await p.keyboard.press('Escape'); const e4 = [await view(), (await how(p)).open]; await p.keyboard.press('Escape'); await wait(p, 150); const e5 = await view();
+    chk('CA-I7', 'Escape with the focus in it closes only it; otherwise it goes back or closes the page as before', e1 === 'monsters' && eq(e2, ['mon-edit', false, 'btn-camp-help']) && e3 === 'monsters' && eq(e4, ['maps', false]) && e5 === '', [e1, e2, e3, e4, e5]);
+    await show(p, 'next'); await p.click('#camp-notes'); await p.keyboard.type('Tamsin owes Odo'); await p.evaluate(() => { window.__same = document.getElementById('camp-notes'); window.__same.setSelectionRange(6, 6); }); await p.click('#btn-camp-help'); await p.click('#btn-camp-help'); const t1 = await p.evaluate(() => [document.getElementById('camp-notes') === window.__same, window.__same.value, window.__same.selectionStart, window.__T.Campaign.current.rec.next.notes]);
+    await show(p, 'monsters'); await p.fill('#mon-find', 'ogr'); await p.click('#btn-camp-help'); await p.click('#btn-camp-help'); const t2 = await p.inputValue('#mon-find'); await show(p, 'fight', 'f_how'); await p.fill('#fight-note', 'Pell waits outside'); await p.fill('#fight-name', 'At the Gate'); await p.click('#btn-camp-help'); const t3 = await p.evaluate(() => { const f = window.__T.Monsters.fight('f_how'); return [document.getElementById('fight-note').value, document.getElementById('fight-name').value, f.note, f.name]; });
+    chk('CA-I8', 'Help draws nothing again: notes, find words and a fight being written stay as typed, and are kept', eq(t1, [true, 'Tamsin owes Odo', 6, 'Tamsin owes Odo']) && t2 === 'ogr' && eq(t3, ['Pell waits outside', 'At the Gate', 'Pell waits outside', 'At the Gate']), [t1, t2, t3]);
+    await p.setViewportSize({ width: 1280, height: 480 }); await show(p, 'party'); await p.evaluate(() => { for (const n of ['Tamsin', 'Odo', 'Pell']) { const T = window.__T; T.State.tokens.push(T.TokenManager.makeTokenObject({ type: 'player', name: n, x: 315, y: 315 })); } window.__T.CampaignPage.render(); document.getElementById('camp-sheet').scrollTop = 140; }); const d0 = await p.evaluate(() => { const s = document.getElementById('camp-sheet'), a = s.scrollTop; window.__T.CampaignPage.render(); return [a, s.scrollTop]; });
+    await p.evaluate(() => { document.getElementById('camp-sheet').scrollTop = 0; document.getElementById('camp-how').focus(); window.__T.CampaignPage.refresh(); }); const d1 = (await how(p)).focus; chk('CA-I9', 'Drawn again, the page stays where it was, and the focus stays on How This Works', d0[0] > 50 && d0[0] === d0[1] && d1 === 'camp-how', [d0, d1]);
+    await p.evaluate(() => { window.__T.CampaignPage.showOlder({ rec: { name: 'Road', fileAt: 1 }, scenes: [] }, { name: 'Road', maps: [], changedAt: 1 }, true); }); const old = (await how(p)).help; chk('CA-I10', 'A question (an older file, deleting) explains itself: no Help button there', !old, old);
+    for (const v of ['{broken', '7', '["maps","<b>",5,"toString"]']) { await p.evaluate(([k, v]) => { localStorage.setItem(k, v); window.__T.CampaignPage._howShut.clear(); }, [KEY, v]); await show(p, 'party'); await show(p, 'maps'); }
+    const odd = [(await how(p)).open, await p.evaluate(() => [...window.__T.CampaignPage._howShut])]; await p.evaluate(() => { window.__T.CampaignPage._howShut.clear(); localStorage.clear(); Storage.prototype.setItem = Storage.prototype.getItem = () => { throw new Error('no storage'); }; }); await show(p, 'party'); await p.click('[data-camp=how-hide]'); await show(p, 'maps'); await show(p, 'party'); const no = (await how(p)).open;
+    chk('CA-I11', 'Nonsense in the browser\'s storage is ignored; where nothing can be kept, closed stays closed until the page is loaded again', eq(odd, [false, ['maps']]) && !no && !p.__errs.length, [odd, no, p.__errs.slice(0, 3)]); await ctx.close();
   }
 }
 
@@ -448,7 +498,7 @@ async function A() {                                                            
 }
 
 (async () => {
-  b = await L.chromium.launch(); const all = { S, L: Ltable, W, T, F, O, V, H, P, N, K, D, G, A, E };
+  b = await L.chromium.launch(); const all = { S, L: Ltable, W, T, F, O, V, H, P, N, K, D, G, A, E, I };
   for (const k of ONLY) try { await all[k](); } catch (e) { chk(`CA-${k}-run`, `Section ${k} ran to its end`, false, String(e.stack || e).slice(0, 500)); }
   await b.close(); fs.rmSync(DIR, { recursive: true, force: true }); L.save('campaign');
 })();

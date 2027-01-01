@@ -219,6 +219,8 @@ Pick it on the map or under On the Map. The small bar beside a token shows for P
 | Campaign | The tool bar, always (not on the practice map): to the prep screen, or without a campaign to Your Campaigns (was in More) | `btn-rail-campaign` |
 | New Campaign, Open a File | Your Campaigns, above the list | |
 | Save Campaign, Go to the Map, Close | The strap of the campaign's page. Save or Open says Save Campaign too while one is open | `btn-camp-save`, `btn-camp-map`, `btn-camp-close` |
+| Help | The strap of every campaign page (only the icon on a phone): How This Works again, or away. Close is gone on a phone while a campaign is open: Go to the Map does the same | `btn-camp-help` |
+| How This Works: a few steps, Search All Help, and an x | Under the heading of every campaign page | |
 | When it was last saved to a file | The strap; a narrow screen: a card on Next Session | `camp-sign` |
 | Add a Hero (name, picture, map, Bring One from Herobinder); Remove on each hero, with Undo; Place (From Herobinder); Put Back and Delete Notes (No Longer in the Party) | The campaign's Party page | |
 | Next Session, Maps, Party | The dividers: left on a computer, on top on a phone | `camp-tabs` |
