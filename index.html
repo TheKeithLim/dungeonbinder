@@ -1074,20 +1074,35 @@
     .mon-pick { grid-template-columns: minmax(0, 1fr) minmax(0, 1.08fr); }
     .mon-find { min-height: 48px; }
     .camp-sheet .status-chip { min-height: 44px; font-size: 17px; padding: 0 15px; border-radius: 22px; }
-    .mon-acts { margin: -10px 0 -6px; }
+    .mon-acts { margin: -4px 0 -2px; align-items: center; flex-wrap: wrap; gap: 4px 18px; }
+    .mon-found { display: flex; flex-direction: column; gap: 12px; }
+    .mon-found .link-btn { align-self: flex-start; }
+    .mon-shown { display: flex; flex-wrap: wrap; align-items: center; gap: 0 14px; color: var(--ink-2); }
+    .mon-empty { display: flex; flex-direction: column; align-items: flex-start; gap: 12px; }
+    .mon-tick { cursor: pointer; content-visibility: auto; contain-intrinsic-size: auto 72px; }
+    .mon-tick[hidden] { display: none; }
+    .mon-tick input { flex: none; width: 24px; height: 24px; accent-color: var(--green); }
+    .fight-del .ic { display: none; }
     .mon-row { content-visibility: auto; contain-intrinsic-size: auto 72px; }
     .mon-open { border: 0; background: none; padding: 0; min-height: 48px; text-align: left; cursor: pointer; }
     .mon-open:hover strong { color: var(--green); }
-    .mon-pickrow { width: 100%; border: 0; background: none; text-align: left; cursor: pointer; content-visibility: auto; contain-intrinsic-size: auto 72px; }
+    .mon-pickrow { padding: 0 14px 0 0; content-visibility: auto; contain-intrinsic-size: auto 72px; }
+    .mon-look-at { flex: 1; min-width: 0; display: flex; align-items: center; gap: 14px; padding: 12px 0 12px 14px; border: 0; background: none; text-align: left; cursor: pointer; }
+    .mon-pickrow > .btn { min-width: 76px; }
+    .btn.mon-has { background: none; border-color: transparent; box-shadow: none; color: var(--green-dark); padding: 0 4px; }
+    .camp-words small .mon-in { display: inline-block; color: var(--green-dark); font-weight: 600; }
     .mon-pickrow:hover, .place-row:hover { background: var(--paper-hover); }
     .mon-pickrow.on, .place-row.on { background: #fdeec0; box-shadow: inset 5px 0 0 var(--brass); }
     .mon-srd { max-height: 62vh; overflow-y: auto; touch-action: pan-y; }
-    .mon-pickrow:focus-visible, .place-row:focus-visible { outline-offset: -3px; }
-    .mon-card { padding: 18px 20px; display: flex; flex-direction: column; gap: 12px; overflow-wrap: anywhere; user-select: text; -webkit-user-select: text; }
+    .mon-look-at:focus-visible, .place-row:focus-visible { outline-offset: -3px; }
+    .mon-card { overflow: visible; padding: 18px 20px; display: flex; flex-direction: column; gap: 12px; overflow-wrap: anywhere; user-select: text; -webkit-user-select: text; }
     .mon-card h2 { font-size: 26px; }
     .mon-card h3, .mon-play h3 { font-size: 20px; }
     .mon-card .link-btn { align-self: flex-start; }
+    /* Stays at the top edge while the card is read */
+    .mon-keep { position: sticky; top: -24px; z-index: 2; flex-wrap: nowrap; align-items: center; margin: 0 -20px; padding: 8px 12px 10px 20px; background: var(--card); border-bottom: 1px solid var(--rule); }
     .mon-keep .btn { flex: 0 1 auto; }
+    .mon-keep .tutor-x { margin-left: auto; }
     .mon-whole { display: flex; flex-direction: column; gap: 10px; }
     .mon-stats { display: flex; flex-wrap: wrap; gap: 4px 18px; color: var(--ink-2); }
     .mon-stats b { color: var(--ink); font-size: 19px; }
@@ -1133,6 +1148,13 @@
     .mon-newac { display: flex; align-items: center; gap: 10px; }
     .mon-newac .toggle-row { flex: 1; }
     .mon-newac .text-input { width: 80px; text-align: center; font-weight: 600; }
+    @media (max-width: 1199px) {
+      .fight-del { min-width: 44px; display: inline-grid; place-items: center; }
+      .fight-del .ic { display: block; }
+      .fight-del span { display: none; }
+    }
+    /* Where a fight's row is narrow, its name gets the room */
+    @media (max-width: 480px), (min-width: 1001px) and (max-width: 1199px) { .camp-row:has(.fight-del) .camp-face { display: none; } }
     /* Placing */
     .place-tip { position: absolute; left: 50%; top: 14px; transform: translateX(-50%); z-index: 31; max-width: calc(100% - 24px); padding: 11px 18px; border-radius: 7px; font-weight: 600; font-size: 18px; pointer-events: none; box-shadow: 0 0 0 1px rgba(214, 168, 88, 0.6), 0 6px 14px rgba(0, 0, 0, 0.5); }
     .viewport:has(#prep-bar:not([hidden])) .place-tip { top: 82px; }
@@ -1144,6 +1166,11 @@
     .place-row { width: 100%; border: 0; background: none; text-align: left; font-size: 17px; }
     .place-row .camp-words small { font-size: 16px; }
     .place-n { flex: none; }
+    .place-page.picking .place-from { max-height: none; }
+    .place-count { cursor: default; gap: 8px; }
+    .place-count .mon-step .btn { width: 44px; }
+    .place-count .mon-step b { min-width: 26px; }
+    @media (min-width: 769px) { .place-count .camp-face { display: none; } }
     .rightbar[data-page="place"] #btn-mobile-close-inspector { display: none; }
     #btn-place-close { flex: none; min-width: 46px; min-height: 44px; }
     /* A placed monster's page */
@@ -1201,13 +1228,16 @@
       .mon-head { flex-direction: column; align-items: stretch; gap: 10px; }
       .mon-srd { max-height: 46vh; }
       .mon-card { padding: 14px; }
+      .mon-keep { top: -16px; margin: 0 -14px; padding: 8px 6px 10px 14px; }
+      .mon-pickrow { padding: 0 12px 0 0; }
+      .mon-look-at { gap: 12px; padding: 10px 0 10px 12px; }
       .mon-step .btn { width: 44px; }
       .mon-step b { min-width: 26px; }
       #mon-win { padding: 8px; }
       #mon-win .modal-card { max-height: calc(100dvh - 16px); }
       #mon-win .modal-body { padding: 6px 14px 14px; }
       #mon-win .modal-header, .mon-win-foot { padding-left: 14px; padding-right: 14px; }
-      .place-tip, .place-choose { display: none; }
+      .place-tip, .place-page:not(.picking) .place-choose { display: none; }
       .mon-pip { width: 44px; }
     }
   </style>
@@ -12006,7 +12036,7 @@
           window.addEventListener("keydown", (e) => {
             if (!this.isOpen() || document.querySelector(".modal-backdrop.visible")) return;
             e.stopImmediatePropagation();
-            if (e.key === "Escape") { e.preventDefault(); if (Campaign._note) Campaign.unnote(); else this.back(); }
+            if (e.key === "Escape") { e.preventDefault(); if (Campaign._note) Campaign.unnote(); else if (!MonsterPage.closeCard()) this.back(); }
           }, { capture: true });
           // A file dropped here is opened as one
           this.el("camp").addEventListener("dragover", (e) => e.preventDefault());
@@ -12036,6 +12066,7 @@
           this.returnTo("");
           if (view !== "maps" && !this._added?.busy) this._added = null;
           const was = this.view, wasAbout = this.about;
+          if (was in MonsterPage.VIEWS && !(view in MonsterPage.VIEWS)) MonsterPage.leave();
           if (!was) {
             this._back = document.activeElement;
             UI.toggleMaps(false);
@@ -12051,6 +12082,7 @@
             const tab = document.activeElement?.closest?.("[data-camp-tab]");
             if (!tab) this.el("camp-title")?.focus({ preventScroll: true });
           }
+          MonsterPage.bring();
         },
         close() {
           if (!this.view) return;
@@ -12060,6 +12092,7 @@
           this.el("camp-say").hidden = true;
           for (const e of document.querySelectorAll("[data-camp-inert]")) { e.inert = false; delete e.dataset.campInert; }
           if (!FirstVisit.el().hidden) this.dressBook();
+          if (UI._shownPage === "add") UI.renderInspector();      // what the campaign has to place may have changed
           const b = this._back;
           this._back = null;
           if (b && b !== document.body && b.isConnected && Spotlight.visible(b)) b.focus({ preventScroll: true });
@@ -12183,7 +12216,11 @@
           for (const b of root.querySelectorAll("[data-camp-tab]")) { b.classList.toggle("on", b.dataset.campTab === tab); if (b.dataset.campTab === tab) b.setAttribute("aria-current", "page"); else b.removeAttribute("aria-current"); }
           const top = this.el("camp-sheet").scrollTop;
           if (v === "list") this.renderList();
-          else if (v in MonsterPage.VIEWS) { this.el("camp-sheet").innerHTML = MonsterPage.html(v); MonsterPage.fitName(); this.el("camp-sheet").scrollTop = top; }
+          else if (v in MonsterPage.VIEWS) {
+            const at = this.el("srd-list")?.scrollTop || 0;
+            this.el("camp-sheet").innerHTML = MonsterPage.html(v); MonsterPage.fitName(); this.el("camp-sheet").scrollTop = top;
+            if (at && v === "mon-add") this.el("srd-list").scrollTop = at;
+          }
           else { this.el("camp-sheet").innerHTML = this[`${v}Html`](); this.el("camp-sheet").scrollTop = top; this.fillPics(); }
           this.sign();
         },
@@ -12796,6 +12833,13 @@
           if (this.all.length >= this.MAX.monsters) return null;
           return this.push("monsters", { ...m, id: this.newId("mon"), groups: [...groups] });
         },
+        groupOf(id) { return this.groups.find(g => g.id === id) || null; },
+        // Those of the campaign that are still as the free rules have them, by their name there
+        fromRules() {
+          const out = new Map();
+          for (const m of this.all) { const e = !m.own && m.from === m.name && !out.has(m.name) && Srd.get(m.name); if (e && m.hp === e.hp && m.ac === e.ac && m.size === e.size) out.set(m.name, m); }
+          return out;
+        },
         remove(id) {
           this.x.monsters = this.all.filter(m => m.id !== id);
           for (const f of this.fights) f.monsters = f.monsters.filter(x => x.id !== id);
@@ -12845,8 +12889,10 @@
       const MonsterPage = {
         VIEWS: { monsters: "monstersHtml", "mon-add": "addHtml", "mon-edit": "editHtml", fight: "fightHtml" },
         q: "", group: "",                                                  // the list
-        add: { q: "", kind: "", cr: "", pick: "", all: false, fight: "" }, // the free rules' list; fight: whom they are added to
+        add: { q: "", kind: "", cr: "", pick: "", all: false, fight: "", next: false }, // the free rules' list; fight: whom they are added to; next: opened from Next Session
         fightQ: "", fightGroup: "",
+        fresh: { monsters: [], fight: [] },                                // added since that page was last shown: they have to be in sight there
+        FIRST: 20,                                                         // so many of the rules' under a find field
 
         el: (id) => document.getElementById(id),
         btn: (...a) => CampaignPage.btn(...a),
@@ -12874,15 +12920,16 @@
         /* ---------- The campaign's monsters ---------- */
         monstersHtml() {
           if (this.group && this.group !== "boss" && !Monsters.groups.some(g => g.id === this.group)) this.group = "";
+          this.reveal("monsters");
           const sets = MonsterSetManager.getAll().filter(s => s.monsters.length);
           return `<div class="camp-top"><h1 id="camp-title" tabindex="-1">Monsters</h1>${this.btn("mon-add", "Add a Monster", "btn-primary desk-only")}</div>
             <p class="camp-mut desk-only">The ones you want to use in this campaign. Only you see this page.</p>
             ${this.btn("mon-add", "Add a Monster", "btn-primary camp-wide phone-only")}
             <div class="camp-two mon-two"><section>
-              <input type="search" class="text-input mon-find" id="mon-find" maxlength="60" autocomplete="off" placeholder="Find a monster" aria-label="Find a monster" value="${escapeHtml(this.q)}" />
+              <input type="search" class="text-input mon-find" id="mon-find" maxlength="60" autocomplete="off" placeholder="Find yours, or any of ${Srd.COUNT}" aria-label="Find yours, or any of ${Srd.COUNT}" value="${escapeHtml(this.q)}" />
               ${this.groupChips("mon-group", this.group, `<button type="button" class="status-chip" data-camp="group-new">New Group</button>`)}
-              ${this.group && this.group !== "boss" ? `<div class="camp-acts mon-acts"><button type="button" class="link-btn" data-camp="group-rename">Rename Group</button><button type="button" class="link-btn" data-camp="group-delete">Delete Group</button></div>` : ""}
-              <div class="slip camp-list" id="mon-list">${this.rows()}</div>
+              ${this.group && this.group !== "boss" ? `<div class="camp-acts mon-acts">${Monsters.list("", this.group).length ? this.btn("group-fill", "Choose Monsters") + this.btn("group-place", "Place", "", this.group, `Place ${this.into().name}`) + this.btn("group-fight", "Prepare a Fight", "", this.group, `Prepare a Fight with ${this.into().name}`) : ""}<button type="button" class="link-btn" data-camp="group-rename">Rename Group</button><button type="button" class="link-btn" data-camp="group-delete">Delete Group</button></div>` : ""}
+              <div class="mon-found" id="mon-list">${this.rows()}</div>
               ${Monsters.all.length ? `<p class="camp-mut">Place puts a copy on the map. What you change here later doesn’t change the ones already there.</p>` : ""}</section>
             <section><div class="camp-top"><h2>Fights Ready</h2>${this.btn("fight-new", "Prepare a Fight")}</div>
               <p class="camp-mut">A few monsters together, to put on a map in one go.</p>
@@ -12891,12 +12938,46 @@
               <div class="slip camp-list">${sets.map(s => `<div class="camp-row">${this.face({ name: s.monsters[0].name, pic: Monsters.cleanPic(s.monsters[0].avatarDataUrl) })}<div class="camp-words"><strong>${escapeHtml(s.name)}</strong><small>${CampaignPage.count(s.monsters.length, "monster")}</small></div><button type="button" class="link-btn" data-camp="set-in" data-id="${escapeHtml(s.id)}" aria-label="Bring In ${escapeHtml(s.name)}">Bring In</button></div>`).join("")}</div>` : ""}</section></div>`;
         },
         rows() {
-          const list = Monsters.list(this.q, this.group);
-          return list.map(m => `<div class="camp-row mon-row">${this.face(m)}<button type="button" class="camp-words mon-open" data-camp="mon-open" data-id="${m.id}" title="Open it to change it"><strong>${escapeHtml(m.name)}</strong><small>${this.line(m)}</small></button>${this.btn("mon-place", "Place", "", m.id, `Place ${m.name}`)}</div>`).join("")
-            || `<p class="camp-none">${Monsters.all.length ? "None of your monsters fit." : "None yet. Add a Monster has all of the free rules’ monsters, and lets you make your own."}</p>`;
+          const g = this.into(), inn = g && Monsters.list("", g.id).length;
+          const none = g && !inn && !this.q.trim() ? `<div class="camp-none mon-empty"><p>${Monsters.all.length ? `Nobody is in “${escapeHtml(g.name)}” yet. Choose from the monsters of this campaign, or add new ones with Add a Monster.` : `Nobody is in “${escapeHtml(g.name)}” yet, and the campaign has no monsters. The ones you add now join this group.`}</p>${Monsters.all.length ? this.btn("group-fill", "Choose Monsters") : this.btn("mon-add", `See All ${Srd.COUNT} Monsters`)}</div>` : "";
+          return this.results(this.q, this.group, none, (m) => `<div class="camp-row mon-row">${this.face(m)}<button type="button" class="camp-words mon-open" data-camp="mon-open" data-id="${m.id}" title="Open it to change it"><strong>${escapeHtml(m.name)}</strong><small>${this.line(m)}</small></button>${this.btn("mon-place", "Place", "", m.id, `Place ${m.name}`)}</div>`);
         },
+        // Under a find field: the campaign's that fit, how many are hidden, then those of the free rules. none: what an empty group says
+        results(q, group, none, row) {
+          const list = Monsters.list(q, group), all = Monsters.all.length, more = this.rulesPart(q, group, list);
+          const own = list.map(row).join("") || none || (more && q.trim() ? "" : !all && !q.trim() ? `<div class="camp-none mon-empty"><p>No monsters yet. Take some from the free rules, or make your own there.</p>${this.btn(CampaignPage.view === "fight" ? "fight-look" : "mon-add", `See All ${Srd.COUNT} Monsters`)}</div>`
+            : group === "boss" || !q.trim() ? `<p class="camp-none">None of your monsters fit.</p>` : `<div class="camp-none mon-empty"><p>Nothing fits, here or in the free rules. Try fewer letters, or make your own.</p>${this.btn("mon-new", "Start from Nothing")}</div>`);
+          return `${own ? `<div class="slip camp-list">${own}</div>` : ""}${list.length < all ? `<p class="mon-shown">Showing ${list.length} of ${all}. <button type="button" class="link-btn" data-camp="show-all" aria-label="Show All: every monster of the campaign">Show All</button></p>` : ""}${more}`;
+        },
+        srdFind: (w) => Srd.all().filter(e => !w || e.name.toLowerCase().includes(w) || (e.sub || "").includes(w)),
+        // Those the list above shows already are left out
+        rulesPart(q, group, shown) {
+          const w = q.trim().toLowerCase();
+          if (!w || group === "boss") return "";
+          const have = Monsters.fromRules(), fit = this.srdFind(w), rest = fit.filter(e => !shown.includes(have.get(e.name)));
+          return rest.length ? `<h2>From the Free Rules</h2><div class="slip camp-list" id="srd-more">${rest.slice(0, this.FIRST).map(e => this.srdRow(e, have.get(e.name), "srd-look")).join("")}</div>${rest.length > this.FIRST ? this.btn("srd-see", `See All ${fit.length}`) : ""}` : "";
+        },
+        // Who was just added has to be in sight: a find word that hides one goes, then the group
+        reveal(view, ids = this.fresh[view]) {
+          const [q, group] = view === "fight" ? ["fightQ", "fightGroup"] : ["q", "group"], now = ids.filter(id => Monsters.by(id));
+          const hid = () => { const l = new Set(Monsters.list(this[q], this[group]).map(m => m.id)); return now.some(id => !l.has(id)); };
+          if (hid()) this[q] = "";
+          if (hid()) this[group] = "";
+          if (ids === this.fresh[view]) { this._to = now.at(-1) || this._to; this.fresh[view] = []; }
+        },
+        // The page is there: to the last one added
+        bring() {
+          const id = this._to, sheet = CampaignPage.el("camp-sheet");
+          this._to = "";
+          const e = id && (sheet.querySelector(`[data-camp="mon-open"][data-id="${CSS.escape(id)}"]`) || sheet.querySelector(`[data-camp="fight-more"][data-id="${CSS.escape(id)}"]`));
+          if (!e) return;
+          const r = e.getBoundingClientRect(), box = sheet.getBoundingClientRect();
+          if (r.top < box.top || r.bottom > box.bottom - 60) e.scrollIntoView({ block: "center" });
+        },
+        // Another part of the campaign: the find fields start empty the next time
+        leave() { this.q = this.fightQ = ""; },
         fightRows(fights) {
-          return `<div class="slip camp-list">${fights.map(f => { const first = Monsters.members(f)[0]; return `<div class="camp-row">${this.face(first ? first.m : { name: "?" })}<button type="button" class="camp-words mon-open" data-camp="fight-open" data-id="${f.id}" title="Open it to change it"><strong>${escapeHtml(f.name)}</strong><small>${escapeHtml(Monsters.summary(f))}<span class="desk-only">${first ? `. ${Monsters.n(Monsters.fightXp(f))} XP` : ""}</span></small></button>${this.btn("fight-place", "Place", "", f.id, `Place ${f.name}`)}</div>`; }).join("") || `<p class="camp-none">None yet.</p>`}</div>`;
+          return `<div class="slip camp-list">${fights.map(f => { const first = Monsters.members(f)[0]; return `<div class="camp-row">${this.face(first ? first.m : { name: "?" })}<button type="button" class="camp-words mon-open" data-camp="fight-open" data-id="${f.id}" title="Open it to change it"><strong>${escapeHtml(f.name)}</strong><small>${escapeHtml(Monsters.summary(f))}<span class="desk-only">${first ? `. ${Monsters.n(Monsters.fightXp(f))} XP` : ""}</span></small></button><button type="button" class="link-btn fight-del" data-camp="fight-delete" data-id="${f.id}" title="Delete This Fight" aria-label="Delete ${escapeHtml(f.name)}">${ic("trash")}<span>Delete</span></button>${this.btn("fight-place", "Place", "", f.id, `Place ${f.name}`)}</div>`; }).join("") || `<p class="camp-none">None yet.</p>`}</div>`;
         },
         // On Next Session: the fights of the maps picked for it
         nextFights(maps) {
@@ -12907,13 +12988,17 @@
         /* ---------- The free rules' monsters ---------- */
         CRS: { "0": ["Challenge 0 to 1/2", 0, 0.5], "1": ["Challenge 1 to 4", 1, 4], "5": ["Challenge 5 to 10", 5, 10], "11": ["Challenge 11 to 16", 11, 16], "17": ["Challenge 17 to 30", 17, 30] },
         found() {
-          const a = this.add, w = a.q.trim().toLowerCase(), cr = this.CRS[a.cr];
-          return Srd.all().filter(e => (!w || e.name.toLowerCase().includes(w) || (e.sub || "").includes(w)) && (!a.kind || e.kind === a.kind) && (!cr || (e.cr >= cr[1] && e.cr <= cr[2])));
+          const a = this.add, cr = this.CRS[a.cr];
+          return this.srdFind(a.q.trim().toLowerCase()).filter(e => (!a.kind || e.kind === a.kind) && (!cr || (e.cr >= cr[1] && e.cr <= cr[2])));
         },
+        // Whom an added one joins: on Prepare a Fight only that fight; on Monsters the open group; on Add a Monster both
+        joins() { const v = CampaignPage.view; return { g: v === "fight" ? null : this.into(), f: v === "fight" ? this.fight : v === "mon-add" ? Monsters.fight(this.add.fight) : null }; },
+        // The group that is open on the Monsters page
+        into() { return Monsters.groups.find(g => g.id === this.group) || null; },
         addHtml() {
-          const a = this.add, f = Monsters.fight(a.fight);
-          return `<div class="camp-top mon-head"><h1 id="camp-title" tabindex="-1">Add a Monster</h1><div class="btn-row">${this.btn("mon-new", "Start from Nothing")}${this.btn("back", "Back")}</div></div>
-            <p class="camp-mut">${f ? `Whoever you add joins “${escapeHtml(f.name)}” too.` : "Pick one from the free rules, or make your own."}</p>
+          const a = this.add, f = Monsters.fight(a.fight), g = this.into(), to = [g ? `the group “${escapeHtml(g.name)}”` : "", f ? `the fight “${escapeHtml(f.name)}”` : ""].filter(Boolean).join(" and ");
+          return `<div class="camp-top mon-head"><h1 id="camp-title" tabindex="-1">Add a Monster</h1><div class="btn-row">${this.btn("mon-new", "Start from Nothing")}${this.btn("back", "Done", "btn-primary")}</div></div>
+            <p class="camp-mut" id="srd-to">${to ? `Whoever you add joins ${to} too.` : "Pick one from the free rules, or make your own."}</p>
             <div class="camp-two mon-two mon-pick"><section>
               <input type="search" class="text-input mon-find" id="srd-find" maxlength="60" autocomplete="off" placeholder="Find one of ${Srd.COUNT} monsters" aria-label="Find one of ${Srd.COUNT} monsters" value="${escapeHtml(a.q)}" />
               <div class="field-grid-2"><select class="select-input" id="srd-kind" aria-label="Kind"><option value="">Every kind</option>${Monsters.KINDS.map(k => `<option value="${k}" ${a.kind === k ? "selected" : ""}>${k[0].toUpperCase() + k.slice(1)}</option>`).join("")}</select>
@@ -12922,10 +13007,62 @@
             <section id="srd-one">${this.srdCard()}</section></div>
             <p class="camp-mut mon-credit">${Srd.CREDIT}</p>`;
         },
-        srdRows() {
-          const list = this.found();
-          return list.map(e => `<button type="button" class="camp-row mon-pickrow ${this.add.pick === e.name ? "on" : ""}" data-camp="srd-pick" data-id="${escapeHtml(e.name)}" aria-pressed="${this.add.pick === e.name}">${this.face({ name: e.name, pic: Monsters.fromSrdPic(e.name) })}<span class="camp-words"><strong>${escapeHtml(e.name)}</strong><small>Challenge ${Monsters.crText(e.cr)}, ${e.hp} HP</small></span></button>`).join("") || `<p class="camp-none">None fit. Try fewer letters, or every kind.</p>`;
+        // Where the one from the rules is already (m: the campaign's, if it has it), and whether Add has nothing left to do
+        srdHas(m) {
+          if (!m) return { words: "", all: false };
+          const { f, g } = this.joins(), n = f?.monsters.find(x => x.id === m.id)?.n || 0, inn = g && m.groups.includes(g.id);
+          return { words: n ? `${n} in the fight` : inn ? `In ${g.name}` : "In the campaign", all: !f && (!g || inn) };
         },
+        srdAdd(name, has, cls = "") { return this.btn("srd-add", has.all ? `${ic("check", "ic-s")}Added` : "Add", has.all ? "mon-has" : cls, name, has.all ? `${name} is added` : `Add ${name}`); },
+        srdRow(e, m, what = "srd-pick") {
+          const on = what === "srd-pick" && this.add.pick === e.name, has = this.srdHas(m);
+          return `<div class="camp-row mon-pickrow ${on ? "on" : ""}" data-name="${escapeHtml(e.name)}"><button type="button" class="mon-look-at" data-camp="${what}" data-id="${escapeHtml(e.name)}"${what === "srd-pick" ? ` aria-pressed="${on}"` : ` title="See what it can do"`}>${this.face({ name: e.name, pic: Monsters.fromSrdPic(e.name) })}<span class="camp-words"><strong>${escapeHtml(e.name)}</strong><small>Challenge ${Monsters.crText(e.cr)}, ${e.hp} HP${has.words ? `. <span class="mon-in">${escapeHtml(has.words)}</span>` : ""}</small></span></button>${this.srdAdd(e.name, has)}</div>`;
+        },
+        srdRows() {
+          const have = Monsters.fromRules();
+          return this.found().map(e => this.srdRow(e, have.get(e.name))).join("") || `<p class="camp-none">None fit. Try fewer letters, or every kind.</p>`;
+        },
+        srdLine(name) { return this.el("srd-list")?.querySelector(`.mon-pickrow[data-name="${CSS.escape(name)}"]`); },
+        // As it is, into the campaign, the open group and the fight. One the campaign has already isn't made again
+        addSrd(name) {
+          const e = Srd.get(name), { f, g } = this.joins(), had = e && Monsters.fromRules().get(name);
+          if (!e) return;
+          const m = had || Monsters.add({ ...Monsters.fromSrd(e), own: false }, g ? [g.id] : []);
+          if (!m) { this.full(); return; }
+          const again = had && this.srdHas(had).all;
+          if (g && !m.groups.includes(g.id)) { m.groups.push(g.id); Monsters.changed(); }
+          const no = f ? this.joinFight(m, f) : "", n = f?.monsters.find(x => x.id === m.id)?.n || 0;
+          const into = [g ? g.name : "", n ? `${f.name}${n > 1 ? `, ${n} of them` : ""}` : ""].filter(Boolean).join(" and in ") || "the campaign";
+          CampaignPage.say(`${name} is in ${into}${again ? " already" : ""}.${no ? ` ${no}` : ""}`);
+          // Added from the results of a find field: it moves up to the campaign's own, and the word stays
+          const view = CampaignPage.view;
+          if (view !== "mon-add") {
+            this.reveal(view, [m.id]);
+            CampaignPage.render();
+            CampaignPage.el("camp-sheet").querySelector(`[data-camp="${view === "fight" ? "fight-add" : "mon-open"}"][data-id="${CSS.escape(m.id)}"]`)?.focus({ preventScroll: true });
+            return;
+          }
+          this.seen(m);
+          // Only this row and the card are drawn again: the list stays where it is
+          const at = document.activeElement?.dataset?.camp === "srd-add" ? document.activeElement.closest("#srd-list, #srd-one") : null, line = this.srdLine(name);
+          if (line) line.outerHTML = this.srdRow(e, m);
+          if (this.add.pick === name) { const keep = this.el("srd-one").querySelector('[data-camp="srd-add"]'); if (keep) keep.outerHTML = this.srdAdd(name, this.srdHas(m), "btn-primary"); }
+          (at?.id === "srd-one" ? at : this.srdLine(name))?.querySelector('[data-camp="srd-add"]')?.focus({ preventScroll: true });
+        },
+        seen(m) { for (const k in this.fresh) this.fresh[k] = [...this.fresh[k].filter(id => id !== m.id), m.id]; },
+        // The card goes, and the list is where it was
+        closeCard() {
+          const name = this.add.pick;
+          if (!name || CampaignPage.view !== "mon-add") return false;
+          this.add.pick = ""; this.add.all = false;
+          this.markPick();
+          this.el("srd-one").innerHTML = this.srdCard();
+          const sheet = CampaignPage.el("camp-sheet"), box = this.el("srd-list").getBoundingClientRect(), top = sheet.getBoundingClientRect().top;
+          if (box.top < top) sheet.scrollTop += box.top - top - 12;
+          (this.srdLine(name)?.querySelector(".mon-look-at") || this.el("srd-find")).focus({ preventScroll: true });
+          return true;
+        },
+        markPick() { for (const x of this.el("srd-list").querySelectorAll(".mon-pickrow")) { const on = x.dataset.name === this.add.pick; x.classList.toggle("on", on); x.querySelector(".mon-look-at").setAttribute("aria-pressed", String(on)); } },
         srdCard() {
           const e = Srd.get(this.add.pick);
           if (!e) return `<div class="slip"><p class="camp-none">Tap a monster to see what it can do.</p></div>`;
@@ -12935,11 +13072,11 @@
               ${m.powers.slice(0, 4).map(p => line(p.name, first(p.text))).join("")}
               ${m.attacks.length > 6 || m.powers.length > 4 ? `<p class="camp-mut">And ${CampaignPage.count(Math.max(0, m.attacks.length - 6) + Math.max(0, m.powers.length - 4), "more thing")}.</p>` : ""}`;
           return `<div class="slip mon-card"><div class="camp-who">${this.face(m, "big")}<div class="camp-words"><h2>${escapeHtml(e.name)}</h2><span class="camp-mut">${escapeHtml(Monsters.kindLine(m))}. Challenge ${Monsters.crText(m.cr)}, ${Monsters.n(Monsters.xp(m))} XP</span></div></div>
+            <div class="btn-row mon-keep">${this.srdAdd(e.name, this.srdHas(Monsters.fromRules().get(e.name)), "btn-primary")}${this.btn("srd-copy", "Change a Copy")}<button type="button" class="tutor-x" data-camp="srd-close" title="Close" aria-label="Close ${escapeHtml(e.name)}">${ic("x", "ic-s")}</button></div>
             <p class="mon-stats"><span>Armor Class <b>${m.ac}</b></span><span>Hit Points <b>${m.hp}</b></span><span>Speed <b>${escapeHtml(m.speed)}</b></span></p>
             ${this.abilities(m)}
             ${body}
             <button type="button" class="link-btn" data-camp="srd-all" aria-expanded="${this.add.all}">${this.add.all ? "Show Less" : "Read all of it"}</button>
-            <div class="btn-row mon-keep">${this.btn("srd-copy", "Change a Copy", "btn-primary")}${this.btn("srd-asis", "Add as It Is")}</div>
             <p class="camp-mut">Change a Copy: rename it, make it stronger, or turn it into a boss.</p></div>`;
         },
         abilities: (m) => `<dl class="mon-ab">${Monsters.AB.map((n, i) => `<div><dt>${n}</dt><dd>${m.ab[i]}</dd></div>`).join("")}</dl>`,
@@ -13018,6 +13155,7 @@
         /* ---------- A fight ---------- */
         fightHtml() {
           const f = this.fight, maps = Campaign.own();
+          this.reveal("fight");
           return `<div class="camp-top"><h1 id="camp-title" tabindex="-1">Prepare a Fight</h1>${this.btn("back", "Done", "btn-primary")}</div>
             <p class="camp-mut">Pick who is in it. Placing them on a map comes later, in one go.</p>
             <div class="camp-two mon-two mon-pick"><section>
@@ -13030,23 +13168,25 @@
               <label class="toggle-row"><span>Hidden from Players until I show them</span><input type="checkbox" id="fight-hidden" ${f.hidden ? "checked" : ""} /></label>
               <div class="mon-links">${this.btn("fight-place", "Place", "", f.id, `Place ${f.name}`)}<button type="button" class="link-btn" data-camp="fight-delete">Delete This Fight</button></div></section>
             <section><h2>Add from the Campaign</h2>
-              <input type="search" class="text-input mon-find" id="fight-find" maxlength="60" autocomplete="off" placeholder="Find a monster" aria-label="Find a monster" value="${escapeHtml(this.fightQ)}" />
+              <input type="search" class="text-input mon-find" id="fight-find" maxlength="60" autocomplete="off" placeholder="Find yours, or any of ${Srd.COUNT}" aria-label="Find yours, or any of ${Srd.COUNT}" value="${escapeHtml(this.fightQ)}" />
               ${this.groupChips("fight-group", this.fightGroup)}
-              <div class="slip camp-list" id="fight-from">${this.fromRows()}</div>
+              <div class="mon-found" id="fight-from">${this.fromRows()}</div>
               <button type="button" class="link-btn mon-look" data-camp="fight-look">Not in the campaign yet? Look in all ${Srd.COUNT}</button></section></div>`;
         },
         memberRows(f) {
           return Monsters.members(f).map(({ m, n }) => `<div class="camp-row">${this.face(m)}<div class="camp-words"><strong>${escapeHtml(m.name)}</strong><small>${this.line(m)}</small></div>
-            <span class="mon-step">${this.btn("fight-less", "−", "", m.id, `One ${m.name} less`)}<b aria-label="How many">${n}</b>${this.btn("fight-more", "+", "", m.id, `One more ${m.name}`)}</span></div>`).join("") || `<p class="camp-none">Nobody yet. Add them from the campaign.</p>`;
+            <span class="mon-step">${this.btn("fight-less", "−", "", m.id, `One ${m.name} less`)}<b aria-label="How many">${n}</b>${this.btn("fight-more", "+", "", m.id, `One more ${m.name}`)}</span></div>`).join("") || `<p class="camp-none">Nobody yet. Add them from the list, or find one of the free rules there.</p>`;
         },
         fightSum(f) {
           const n = Monsters.head(f), xp = Monsters.fightXp(f), heroes = Campaign.party().filter(p => p.maps.length).length;
           return n ? `<strong>${CampaignPage.count(n, "monster")}, ${Monsters.n(xp)} XP</strong><span class="camp-mut">${heroes ? `${Monsters.n(Math.floor(xp / heroes))} XP for ${heroes === 1 ? "one hero" : `each of ${heroes} heroes`}` : ""}</span>` : "";
         },
-        fromRows() { return Monsters.list(this.fightQ, this.fightGroup).map(m => `<div class="camp-row mon-row">${this.face(m)}<div class="camp-words"><strong>${escapeHtml(m.name)}</strong><small>${this.line(m)}</small></div>${this.btn("fight-add", "Add", "", m.id, `Add ${m.name}`)}</div>`).join("") || `<p class="camp-none">${Monsters.all.length ? "None of your monsters fit." : "Your campaign has no monsters yet."}</p>`; },
+        fromRows() { return this.results(this.fightQ, this.fightGroup, "", (m) => `<div class="camp-row mon-row">${this.face(m)}<div class="camp-words"><strong>${escapeHtml(m.name)}</strong><small>${this.line(m)}</small></div>${this.btn("fight-add", "Add", "", m.id, `Add ${m.name}`)}</div>`); },
         count(id, by) {
           const f = this.fight, x = f.monsters.find(x => x.id === id);
-          if (!x && by > 0) { if (f.monsters.length >= Monsters.MAX.kinds) return; f.monsters.push({ id, n: 1 }); }
+          const no = by > 0 ? this.fightFull(f, x) : "";
+          if (no) { CampaignPage.say(no); return; }
+          if (!x && by > 0) f.monsters.push({ id, n: 1 });
           else if (x) { x.n = Math.min(Monsters.MAX.each, x.n + by); if (x.n < 1) f.monsters = f.monsters.filter(y => y !== x); }
           Monsters.changed();
           this.again();
@@ -13081,8 +13221,18 @@
         async doIt(what, id) {
           const m = CampaignPage.view === "mon-edit" ? this.mon : null, f = CampaignPage.view === "fight" ? this.fight : null, ask = (o) => Campaign.ask(o);
           switch (what) {
-            case "mon-add": Object.assign(this.add, { fight: "", all: false }); CampaignPage.show("mon-add"); break;
-            case "mon-open": this.open(id); break;
+            case "mon-add": Object.assign(this.add, { fight: "", pick: "", all: false, next: CampaignPage.view === "next" }); CampaignPage.show("mon-add"); break;
+            case "mon-open": this.add.fight = ""; this.open(id); break;
+            case "show-all": if (f) this.fightQ = this.fightGroup = ""; else this.q = this.group = ""; CampaignPage.render(); this.el(f ? "fight-find" : "mon-find").focus({ preventScroll: true }); break;
+            case "srd-look": case "srd-see": {
+              Object.assign(this.add, { q: f ? this.fightQ : this.q, kind: "", cr: "", pick: "", all: false, fight: f ? f.id : "", next: false });
+              CampaignPage.show("mon-add");
+              if (what === "srd-look") { this.srdLine(id)?.scrollIntoView({ block: "nearest" }); await this.doIt("srd-pick", id); }
+              break;
+            }
+            case "group-place": { const g = Monsters.groupOf(id); if (g) await Placing.start({ group: g }); break; }
+            case "group-fight": { const g = Monsters.groupOf(id); if (g) this.newFight(g.name, Monsters.list("", g.id).slice(0, Monsters.MAX.kinds).map(m => ({ id: m.id, n: 1 }))); break; }
+            case "group-fill": { const g = this.into(); if (g) MonsterWindow.members(g); break; }
             case "mon-place": { const x = Monsters.by(id); if (x) await Placing.start({ monster: x }); break; }
             case "mon-group": this.group = id; this.again(); break;
             case "group-new": this.askGroup(null, (g) => { this.group = g.id; this.again(); }); break;
@@ -13092,27 +13242,33 @@
               if (g && await ask({ title: "Delete This Group?", label: `"${g.name}" goes. Its monsters stay in the campaign.`, confirmText: "Delete Group" })) { Monsters.removeGroup(g.id); this.group = ""; this.again(); }
               break;
             }
-            case "set-in": { const s = MonsterSetManager.getSet(id); if (s) { const x = Monsters.bringIn(s); CampaignPage.show("fight", x.id); CampaignPage.say(`"${x.name}" is a fight now. Your set stays as it is.`); } break; }
+            case "set-in": { const s = MonsterSetManager.getSet(id); if (s) { const had = new Set(Monsters.all.map(m => m.id)), x = Monsters.bringIn(s); for (const m of Monsters.all) if (!had.has(m.id)) this.seen(m); CampaignPage.show("fight", x.id); CampaignPage.say(`"${x.name}" is a fight now. Your set stays as it is.`); } break; }
             // The free rules
             case "srd-pick": {
               this.add.pick = id; this.add.all = false;
-              for (const b of this.el("srd-list").querySelectorAll(".mon-pickrow")) { const on = b.dataset.id === id; b.classList.toggle("on", on); b.setAttribute("aria-pressed", String(on)); }
-              this.el("srd-one").innerHTML = this.srdCard();
-              if (this.el("srd-one").getBoundingClientRect().top > window.innerHeight * 0.6 || window.innerWidth <= 1000) this.el("srd-one").scrollIntoView({ block: "start" });
+              this.markPick();
+              const one = this.el("srd-one"), sheet = CampaignPage.el("camp-sheet").getBoundingClientRect().top;
+              one.innerHTML = this.srdCard();
+              const top = one.getBoundingClientRect().top;
+              if (top < sheet || top > window.innerHeight * 0.6 || window.innerWidth <= 1000) one.scrollIntoView({ block: "start" });
               break;
             }
+            case "srd-close": this.closeCard(); break;
+            case "srd-add": this.addSrd(id); break;
             case "srd-all": this.add.all = !this.add.all; this.el("srd-one").innerHTML = this.srdCard(); this.el("srd-one").querySelector('[data-camp="srd-all"]').focus({ preventScroll: true }); break;
-            case "srd-asis": case "srd-copy": {
-              const e = Srd.get(this.add.pick), copy = what === "srd-copy";
-              if (!e) break;
-              const x = Monsters.add({ ...Monsters.fromSrd(e), own: copy }, this.group && this.group !== "boss" ? [this.group] : []);
+            case "srd-copy": case "mon-new": {
+              const e = what === "srd-copy" && Srd.get(this.add.pick), { g } = this.joins();
+              if (what === "srd-copy" && !e) break;
+              const to = this.joins().f, x = Monsters.add(e ? { ...Monsters.fromSrd(e), own: true } : Monsters.blank(), g ? [g.id] : []);
               if (!x) return this.full();
-              this.joinFight(x);
-              if (copy) this.open(x.id);
-              else { CampaignPage.show(this.add.fight ? "fight" : "monsters", this.add.fight || null); CampaignPage.say(`${x.name} is in the campaign.`); }
+              const no = this.joinFight(x, to);
+              this.add.fight = to ? to.id : "";
+              this.seen(x);
+              this.open(x.id);
+              if (!e) this.el("mon-name")?.select();
+              if (no) CampaignPage.say(no);
               break;
             }
-            case "mon-new": { const x = Monsters.add(Monsters.blank(), this.group && this.group !== "boss" ? [this.group] : []); if (!x) return this.full(); this.joinFight(x); this.open(x.id); this.el("mon-name")?.select(); break; }
             // One monster
             case "mon-boss": m.boss = id === "yes"; m.own = true; Monsters.changed(); this.again(); break;
             case "mon-about": MonsterWindow.about(m); break;
@@ -13132,21 +13288,47 @@
               break;
             }
             // Fights
-            case "fight-new": { const x = Monsters.push("fights", { id: Monsters.newId("fight"), name: this.freeFight(), monsters: [], map: Campaign.current.rec.next.maps[0] || "", note: "", hidden: true }); this.fightQ = ""; this.fightGroup = ""; CampaignPage.show("fight", x.id); break; }
+            case "fight-new": this.newFight(this.freeFight()); break;
             case "fight-open": this.fightQ = ""; CampaignPage.show("fight", id); break;
             case "fight-group": this.fightGroup = id; this.again(); break;
             case "fight-add": case "fight-more": this.count(id, 1); break;
             case "fight-less": this.count(id, -1); break;
-            case "fight-look": Object.assign(this.add, { fight: f.id, all: false }); CampaignPage.show("mon-add"); break;
+            case "fight-look": Object.assign(this.add, { fight: f.id, pick: "", all: false, next: false }); CampaignPage.show("mon-add"); break;
             case "fight-place": { const x = Monsters.fight(id); if (!x || !Monsters.head(x)) { CampaignPage.say("Nobody is in this fight yet."); break; } await Placing.start({ fight: x }); break; }
-            case "fight-delete": if (await ask({ title: "Delete This Fight?", label: `"${f.name}" goes. Its monsters stay in the campaign, and on the map if you placed them.`, confirmText: "Delete Fight" })) { Monsters.x.fights = Monsters.fights.filter(x => x !== f); Monsters.changed(); CampaignPage.show("monsters"); } break;
+            case "fight-delete": await this.deleteFight(f || Monsters.fight(id)); break;
           }
         },
-        joinFight(m) { const f = Monsters.fight(this.add.fight); if (f && f.monsters.length < Monsters.MAX.kinds) { f.monsters.push({ id: m.id, n: 1 }); Monsters.changed(); } },
+        // From its own page, and from its row on Monsters and Next Session
+        async deleteFight(f) {
+          if (!f || !await Campaign.ask({ title: "Delete This Fight?", label: `"${f.name}" goes. Its monsters stay in the campaign, and on the map if you placed them.`, confirmText: "Delete Fight" })) return;
+          Monsters.x.fights = Monsters.fights.filter(x => x !== f);
+          Monsters.changed();
+          if (CampaignPage.view === "fight") CampaignPage.show("monsters"); else this.again();
+          CampaignPage.say(`"${f.name}" is deleted.`);
+        },
+        // Why one more can't join a fight, or ""
+        fightFull(f, x) {
+          return x ? (x.n >= Monsters.MAX.each ? `${Monsters.MAX.each} of one kind is as many as a fight can hold.` : "") : f.monsters.length >= Monsters.MAX.kinds ? `${Monsters.MAX.kinds} kinds of monsters is as many as a fight can hold.` : "";
+        },
+        // One of them, or one more, into the fight the page was opened from
+        joinFight(m, f = this.joins().f) {
+          const x = f?.monsters.find(x => x.id === m.id), no = f ? this.fightFull(f, x) : "";
+          if (!f || no) return no;
+          if (x) x.n++; else f.monsters.push({ id: m.id, n: 1 });
+          Monsters.changed();
+          return "";
+        },
+        newFight(name, monsters = []) {
+          if (Monsters.fights.length >= Monsters.MAX.fights) { CampaignPage.say(`${Monsters.MAX.fights} fights is as many as a campaign can hold.`); return; }
+          const x = Monsters.push("fights", { id: Monsters.newId("fight"), name, monsters, map: Campaign.current.rec.next.maps[0] || "", note: "", hidden: true });
+          this.fightQ = ""; this.fightGroup = "";
+          CampaignPage.show("fight", x.id);
+        },
         freeFight() { let n = 1; while (Monsters.fights.some(f => f.name === `Fight ${n}`)) n++; return `Fight ${n}`; },
         // Back from one of these pages: to the fight it was opened from, else to the list
         back(view) {
           if (view === "monsters") { CampaignPage.close(); return; }
+          if (view === "mon-add" && this.add.next) { this.add.next = false; CampaignPage.show("next"); return; }
           const f = ["mon-add", "mon-edit"].includes(view) && this.add.fight && Monsters.fight(this.add.fight) ? this.add.fight : "";
           this.add.fight = "";
           CampaignPage.show(f ? "fight" : "monsters", f || null);
@@ -13210,6 +13392,7 @@
           window.addEventListener("keydown", (e) => {
             if (!this.on || document.querySelector("#prompt-modal.visible")) return;
             if (e.key === "Escape") { e.preventDefault(); e.stopImmediatePropagation(); this.close(); }
+            else if (e.key === "Enter" && e.target.type === "search") e.preventDefault();      // it finds, it doesn't keep
             else if (e.key === "Tab") {
               const all = [...el.querySelectorAll("button, input, select, textarea")].filter(x => x.offsetParent && !x.disabled), at = all.indexOf(document.activeElement);
               if (at === -1 || (e.shiftKey ? at === 0 : at === all.length - 1)) { e.preventDefault(); all[e.shiftKey ? all.length - 1 : 0].focus(); }
@@ -13237,7 +13420,7 @@
         },
         draw(html) { document.getElementById("mon-win-body").innerHTML = html; },
         // Everything in the window, as text: has anything changed?
-        state() { return JSON.stringify([...this.root.querySelectorAll(".modal-body input, .modal-body select, .modal-body textarea")].map(x => [x.id, x.type === "checkbox" ? x.checked : x.value]).concat([this.on.extra?.() ?? ""])); },
+        state() { return JSON.stringify([...this.root.querySelectorAll(".modal-body input:not([type=search]), .modal-body select, .modal-body textarea")].map(x => [x.id, x.type === "checkbox" ? x.checked : x.value]).concat([this.on.extra?.() ?? ""])); },
         async close() {
           if (!this.on || this._asking) return;
           if (this.state() !== this.on.first) {
@@ -13420,6 +13603,24 @@
           this.open({ title: "Notes for Me", html: `<p class="camp-mut">Only you can read this.</p><label class="mon-field"><span class="sr-only">Notes for Me</span><textarea class="camp-text" id="mw-notes" rows="8" maxlength="20000" placeholder="What it wants, how it fights, its secret">${escapeHtml(m.notes)}</textarea></label>`,
             keep: () => { m.notes = Monsters.text(this.val("notes"), 20000).trim(); }, then: () => { const own = m.own; this.done(m); m.own = own; } });
         },
+        // Who is in a group: all of the campaign's, with a tick for those in it
+        members(g) {
+          const list = Monsters.list();
+          this.open({
+            title: `Monsters in ${g.name}`,
+            html: `<p class="camp-mut">Tick the ones that belong to this group. A monster can be in several.</p>
+              ${list.length > 8 ? `<input type="search" class="text-input mon-find" id="mw-find" maxlength="60" autocomplete="off" placeholder="Find a monster" aria-label="Find a monster" />` : ""}
+              <div class="slip camp-list">${list.map(m => `<label class="camp-row mon-tick"><input type="checkbox" id="mw-in-${m.id}" ${m.groups.includes(g.id) ? "checked" : ""} />${MonsterPage.face(m)}<span class="camp-words"><strong>${escapeHtml(m.name)}</strong><small>${MonsterPage.line(m)}</small></span></label>`).join("")}<p class="camp-none" id="mw-none" hidden>None of your monsters fit.</p></div>`,
+            input: (t) => {
+              if (t.id !== "mw-find") return;
+              const fit = new Set(Monsters.list(t.value).map(m => m.id));
+              for (const m of list) this.f(`in-${m.id}`).closest("label").hidden = !fit.has(m.id);
+              this.f("none").hidden = fit.size > 0;
+            },
+            keep: () => { for (const m of list) { const on = this.f(`in-${m.id}`).checked; if (on !== m.groups.includes(g.id)) m.groups = on ? [...m.groups, g.id] : m.groups.filter(x => x !== g.id); } },
+            then: () => { Monsters.changed(); MonsterPage.again(); }
+          });
+        },
         about(m) {
           const cap = (s) => s[0].toUpperCase() + s.slice(1);
           this.open({
@@ -13443,10 +13644,11 @@
         }
       };
 
-      /* Placing: a monster or a fight goes onto the map, one tap for each. The map only slides, zooms and takes the tap
+      /* Placing: a monster goes onto the map with a tap for each, a fight or a group all at once with one. The map only slides, zooms and takes the tap
          meanwhile (the listeners that also pick the party's spot, in bindCanvasEvents). */
       const Placing = {
-        on: null,          // { title, items: [{ m, n, ids }], cur, hidden, sceneId, fight, all: ids in order, last }
+        // items: [{ name, token, n, ids }]; many: a fight or a group, which goes onto the map all at once unless One at a Time is on
+        on: null,          // { title, note, items, many, cur, hidden, sceneId, id, last }; nobody in items: still choosing
         ghost: null,
         q: "", chip: "fights",
         el: (id) => document.getElementById(id),
@@ -13462,6 +13664,12 @@
             if (!b || !this.on) return;
             const { place, id } = b.dataset;
             if (place === "chip") { this.chip = id; this.render(); }
+            else if (place === "less" || place === "more") this.count(Number(id), place === "more" ? 1 : -1);
+            else if (place === "group") { const g = Monsters.groupOf(id); if (g) this.start({ group: g }); }
+            else if (place === "rules") {
+              const e = Srd.get(id), m = e && (Monsters.fromRules().get(id) || Monsters.add({ ...Monsters.fromSrd(e), own: false }));
+              if (m) this.start({ monster: m }); else if (e) UI.showToast(`That’s ${Monsters.MAX.monsters} monsters, as many as a campaign can hold.`);
+            }
             else if (place === "item") { this.on.cur = Number(id); this.render(); Renderer.requestRender(); }
             else if (place === "monster") { const m = Monsters.by(id); if (m) this.start({ monster: m }); }
             else if (place === "fight") { const f = Monsters.fight(id); if (f) this.start({ fight: f }); }
@@ -13469,11 +13677,26 @@
           page.addEventListener("input", (e) => {
             if (e.target.id === "place-find") { this.q = e.target.value; this.el("place-from").innerHTML = this.fromRows(); }
             else if (e.target.id === "place-hidden" && this.on) this.on.hidden = e.target.checked;
+            else if (e.target.id === "place-single") { try { localStorage.setItem("arcanetable_place_single_v1", e.target.checked ? "1" : "0"); } catch (_) {} this._single = e.target.checked; this.ghost = null; this.render(); Renderer.requestRender(); }
           });
         },
-        async start({ monster = null, fight = null }) {
-          const who = fight ? Monsters.members(fight) : [{ m: monster, n: monster.boss ? 1 : Infinity }];
-          if (!who.length) { CampaignPage.say("Nobody is in this fight yet."); return; }
+        _single: null,       // One at a Time, kept in this browser
+        get single() { if (this._single === null) { this._single = false; try { this._single = localStorage.getItem("arcanetable_place_single_v1") === "1"; } catch (_) {} } return this._single; },
+        get quick() { return Boolean(this.on?.many) && !this.single; },
+        // For this placing only: the fight or group stays as it is
+        count(i, by) {
+          const it = this.on.items[i];
+          if (!it) return;
+          it.n = Math.max(this.there(it), 0, Math.min(Monsters.MAX.each, it.n + by));
+          this.ghost = null;
+          this.render();
+          Renderer.requestRender();
+        },
+        // monster, fight or group; none of them: the page with everything to choose from, at chip
+        async start({ monster = null, fight = null, group = null, chip = "" }) {
+          const many = fight || group, one = many || monster;
+          const who = fight ? Monsters.members(fight) : group ? Monsters.list("", group.id).map(m => ({ m, n: 1 })) : monster ? [{ m: monster, n: monster.boss ? 1 : Infinity }] : [];
+          if (many && !who.length) { CampaignPage.say(`Nobody is in this ${fight ? "fight" : "group"} yet.`); return; }
           const hidden = fight ? fight.hidden : this.on ? this.on.hidden : true;
           // The numbers as they are now: later changes in the campaign don't touch who is placed
           const items = who.map(({ m, n }) => ({ name: Monsters.short(m.name), token: Monsters.token(m), n, ids: [] }));
@@ -13485,8 +13708,9 @@
           UI.go("home");
           WaitingRoom.cancelChoose();
           WaitingRoom.settleMapInput();
-          this.on = { title: fight ? fight.name : monster.name, note: fight ? fight.note : "", items, cur: 0, hidden, sceneId: SceneManager.activeSceneId, id: (fight || monster).id, last: null };
-          this.chip = fight ? "fights" : this.chip === "fights" ? "" : this.chip;
+          this.on = { title: one ? one.name : "Place", note: fight ? fight.note : "", items, many: Boolean(many), cur: 0, hidden, sceneId: SceneManager.activeSceneId, id: one ? one.id : "", last: null };
+          this.chip = fight ? "fights" : group ? "groups" : !one ? chip : ["fights", "groups"].includes(this.chip) ? "" : this.chip;
+          if (!one) this.q = "";
           this.ghost = null;
           UI.setInspectorCollapsed(false);
           this.el("viewport").classList.add("party-spot-mode");
@@ -13499,7 +13723,9 @@
         left(it) { return it.n - this.there(it); },
         item() {
           const o = this.on;
-          if (!o) return null;
+          if (!o || !o.items.length) return null;
+          // All at once: the biggest is the one that shows where
+          if (this.quick) return o.items.filter(it => this.left(it) > 0).sort((a, b) => b.token.size - a.token.size)[0] || null;
           if (!(this.left(o.items[o.cur]) > 0)) { const i = o.items.findIndex(it => this.left(it) > 0); if (i === -1) return null; o.cur = i; }
           return o.items[o.cur];
         },
@@ -13543,8 +13769,9 @@
         },
         tap(wx, wy) {
           const it = this.item();
-          if (!it) return;
+          if (!it) { if (this.quick) UI.showToast("Set how many first."); return; }
           if (!Coords.isInsideMap(wx, wy)) return;
+          if (this.quick) { this.ghost = null; this.placeRest({ x: wx, y: wy }); return; }
           const p = this.spot(it, wx, wy);
           if (!this.free(p, this.half(it))) { UI.showToast("Someone stands there. Tap a free spot."); return; }
           this.ghost = null;
@@ -13588,8 +13815,9 @@
           }
           return true;
         },
-        placeRest() {
-          const o = this.on, c = Coords.screenToWorld(Viewport.width / 2, Viewport.height * (UI.isPhone() ? 0.27 : 0.5)), from = o.last || c, ways = new Map(), put = [];
+        // from: where the map was tapped
+        placeRest(tap = null) {
+          const o = this.on, c = Coords.screenToWorld(Viewport.width / 2, Viewport.height * (UI.isPhone() ? 0.27 : 0.5)), from = tap || o.last || c, ways = new Map(), put = [];
           // The big ones first: they need the room
           for (const it of [...o.items].filter(it => Number.isFinite(it.n)).sort((a, b) => b.token.size - a.token.size)) {
             const size = it.token.size;
@@ -13615,7 +13843,7 @@
           UI.renderInspector();
           UI.updateTokenQuickBar();
           if (UI.isPhone()) UI.setInspectorCollapsed(true);
-          if (ids.length) UI.showToast(`${ids.length === 1 ? `${TokenManager.getById(ids[0]).name} is` : `${ids.length} monsters are`} on the map${hidden ? `. Players don’t see ${ids.length === 1 ? "it until you show it" : "them until you show them"}` : ""}`);
+          if (ids.length) UI.showToast(`${ids.length === 1 ? `${TokenManager.getById(ids[0]).name} is` : `${ids.length} monsters are`} on the map${hidden ? `. Players don’t see ${ids.length === 1 ? "it" : "them"} yet` : ""}`);
         },
         // Something else was opened: just put away
         drop() {
@@ -13636,15 +13864,17 @@
         draw(ctx) {
           const it = this.ghost && this.on && State.viewMode === "dm" ? this.item() : null;
           if (!it) return;
-          const g = this.ghost, z = 1 / State.camera.zoom, ok = this.free(g, this.half(it)), name = this.nameOf(it);
+          const g = this.ghost, z = 1 / State.camera.zoom, all = this.quick ? this.rest() : 1, ok = all > 1 || this.free(g, this.half(it)), name = all > 1 ? `${all} monsters` : this.nameOf(it);
+          // All at once: about the room they take together
+          const wide = all > 1 ? State.grid.cellSize * Math.sqrt(this.on.items.reduce((n, x) => n + this.left(x) * x.token.size ** 2, 0) / Math.PI) : 0, reach = Math.max(this.half(it) * 0.94 + 2 * z, wide);
           ctx.save();
           ctx.globalAlpha = ok ? 0.75 : 0.3;
           Renderer.drawSingleToken({ ...it.token, id: "", name, statuses: [], hidden: false }, g.x, g.y, { ghost: true, alpha: ok ? 0.7 : 0.3 });
           ctx.globalAlpha = 1;
           ctx.strokeStyle = ok ? "#f0dca0" : "#ff8a78"; ctx.lineWidth = 3 * z; ctx.setLineDash([8 * z, 5 * z]);
-          ctx.beginPath(); ctx.arc(g.x, g.y, this.half(it) * 0.94 + 2 * z, 0, Math.PI * 2); ctx.stroke();
+          ctx.beginPath(); ctx.arc(g.x, g.y, reach, 0, Math.PI * 2); ctx.stroke();
           ctx.setLineDash([]);
-          const px = 15 * z, y = g.y + this.half(it) + 6 * z;
+          const px = 15 * z, y = g.y + Math.max(this.half(it), wide) + 6 * z;
           ctx.font = `600 ${px}px "Barlow Semi Condensed", "Arial Narrow", Arial, sans-serif`;
           const w = ctx.measureText(name).width + 14 * z;
           ctx.fillStyle = "rgba(20, 12, 6, 0.85)"; ctx.beginPath(); ctx.roundRect(g.x - w / 2, y, w, 23 * z, 4 * z); ctx.fill();
@@ -13658,24 +13888,60 @@
         },
         fromRows() {
           const o = this.on, w = this.q.trim().toLowerCase();
-          const fights = this.chip === "fights" || (w && !this.chip) ? Monsters.fights.filter(f => (!w || f.name.toLowerCase().includes(w)) && Monsters.head(f)) : [];
-          const list = this.chip === "fights" && !w ? [] : Monsters.list(this.q, this.chip === "fights" ? "" : this.chip);
-          return fights.map(f => this.row(Monsters.members(f)[0].m, "fight", f.id, f.name, Monsters.summary(f), o.id === f.id)).join("")
-            + list.map(m => this.row(m, "monster", m.id, m.name, `${m.boss ? "Boss. " : ""}Challenge ${Monsters.crText(m.cr)}, ${m.hp} HP`, o.id === m.id)).join("") || `<p class="camp-none">None fit.</p>`;
+          const part = (k) => this.chip === k || (w && !this.chip), both = ["fights", "groups"].includes(this.chip);
+          const fights = part("fights") ? Monsters.fights.filter(f => (!w || f.name.toLowerCase().includes(w)) && Monsters.head(f)) : [];
+          const groups = part("groups") ? Monsters.groups.filter(g => (!w || g.name.toLowerCase().includes(w)) && Monsters.list("", g.id).length) : [];
+          const list = both && !w ? [] : Monsters.list(this.q, both ? "" : this.chip);
+          const have = Monsters.fromRules(), rules = w && this.chip !== "boss" ? MonsterPage.srdFind(w).filter(e => !list.includes(have.get(e.name))) : [], first = rules.slice(0, MonsterPage.FIRST);
+          const own = fights.map(f => this.row(Monsters.members(f)[0].m, "fight", f.id, f.name, Monsters.summary(f), o.id === f.id)).join("")
+            + groups.map(g => this.row(Monsters.list("", g.id)[0], "group", g.id, g.name, this.groupLine(g), o.id === g.id)).join("")
+            + list.map(m => this.row(m, "monster", m.id, m.name, `${m.boss ? "Boss. " : ""}Challenge ${Monsters.crText(m.cr)}, ${m.hp} HP`, o.id === m.id)).join("");
+          return own + (first.length ? `<p class="camp-none"><strong>From the Free Rules</strong>${rules.length > first.length ? `. The first ${first.length} of ${rules.length}: type more letters for fewer.` : ""}</p>${first.map(e => this.row({ name: e.name, pic: Monsters.fromSrdPic(e.name) }, "rules", e.name, e.name, `Challenge ${Monsters.crText(e.cr)}, ${e.hp} HP`, false)).join("")}` : "")
+            || `<p class="camp-none">${w ? "None fit." : this.chip === "fights" ? "No fights yet." : this.chip === "groups" ? "No groups with monsters yet." : "No monsters here yet."}</p>`;
+        },
+        groupLine: (g) => Monsters.summary({ monsters: Monsters.list("", g.id).map(m => ({ id: m.id, n: 1 })) }),
+
+        /* ---------- On the page Add a Hero or Monster ---------- */
+        LONG: 5,
+        addHtml() {
+          if (!Campaign.current || State.viewMode !== "dm" || !CharForge.dmRoute || Tutorial.practising()) return "";
+          const fights = Monsters.fights.filter(f => Monsters.head(f)), groups = Monsters.groups.filter(g => Monsters.list("", g.id).length);
+          const line = (what, id, name, sub, m) => `<div class="token-row">${MonsterPage.face(m)}<span class="party-name"><strong>${escapeHtml(name)}</strong><small>${escapeHtml(sub)}</small></span><button type="button" class="btn" data-yours="${what}" data-id="${escapeHtml(id)}" aria-label="Place ${escapeHtml(name)}">Place</button></div>`;
+          const part = (title, what, list, row) => (list.length ? `<h3>${title}</h3><div class="slip token-list">${list.slice(0, this.LONG).map(row).join("")}</div>${list.length > this.LONG ? `<button type="button" class="link-btn" data-yours="all" data-id="${what}">See All ${list.length} ${title}</button>` : ""}` : "");
+          return `<div class="card plain party-pick" id="campaign-pick" data-pg="add"><h2>Your Campaign</h2>${Monsters.all.length
+            ? `${part("Fights", "fights", fights, f => line("fight", f.id, f.name, Monsters.summary(f), Monsters.members(f)[0].m))}${part("Groups", "groups", groups, g => line("group", g.id, g.name, this.groupLine(g), Monsters.list("", g.id)[0]))}<button type="button" class="btn" data-yours="all" data-id="">Pick a Monster</button>`
+            : `<p class="phase-note">It has no monsters yet.</p><button type="button" class="btn" data-yours="add">Add a Monster</button>`}</div>`;
+        },
+        bindAdd() {
+          document.getElementById("campaign-pick")?.addEventListener("click", (e) => {
+            const b = e.target.closest("[data-yours]");
+            if (!b) return;
+            const { yours, id } = b.dataset;
+            if (yours === "add") { CampaignPage.show("monsters"); MonsterPage.doIt("mon-add"); }
+            else if (yours === "all") this.start({ chip: id });
+            else if (yours === "fight") { const f = Monsters.fight(id); if (f) this.start({ fight: f }); }
+            else { const g = Monsters.groupOf(id); if (g) this.start({ group: g }); }
+          });
         },
         render() {
           const o = this.on, page = this.el("place-page");
           if (!o || !page) return;
-          const chips = [["fights", "Fights"], ...Monsters.groups.map(g => [g.id, g.name]), ["boss", "Bosses"], ["", "All"]], had = this.el("place-find") === document.activeElement;
+          const quick = this.quick, all = this.rest(), chips = [["fights", "Fights"], ...(Monsters.groups.length ? [["groups", "Groups"]] : []), ...Monsters.groups.map(g => [g.id, g.name]), ["boss", "Bosses"], ["", "All"]], had = this.el("place-find") === document.activeElement;
           const it = this.item(), a = document.activeElement, key = page.contains(a) && a.dataset.place ? `[data-place="${a.dataset.place}"][data-id="${CSS.escape(a.dataset.id)}"]` : "";
-          const say = it ? `Tap the map to place ${this.nameOf(it)}` : "";
+          const say = !it ? (o.many ? "Set how many first" : "") : quick && all > 1 ? `Tap the map to place all ${all}` : `Tap the map to place ${this.nameOf(it)}`;
+          page.classList.toggle("picking", !o.items.length);
           page.innerHTML = `<div class="place-choose"><input type="search" class="text-input" id="place-find" maxlength="60" autocomplete="off" placeholder="Find a monster or a fight" aria-label="Find a monster or a fight" value="${escapeHtml(this.q)}" />
               <div class="chip-wrap" role="group" aria-label="What to place">${chips.map(([v, n]) => `<button type="button" class="status-chip ${this.chip === v ? "active" : ""}" data-place="chip" data-id="${escapeHtml(v)}" aria-pressed="${this.chip === v}">${escapeHtml(n)}</button>`).join("")}</div>
               <div class="slip place-from" id="place-from">${this.fromRows()}</div></div>
-            <h2 class="page-h2">Left to Place</h2>
-            <div class="slip">${o.items.map((x, i) => { const done = this.there(x), many = Number.isFinite(x.n); return this.row({ name: x.name, pic: Monsters.cleanPic(x.token.avatarDataUrl) }, "item", i, x.name, "", i === o.cur && Boolean(it), `<strong class="place-n">${many ? (this.left(x) > 0 ? `${this.left(x)} of ${x.n}` : "All there") : done ? `${done} placed` : "As many as you like"}</strong>`); }).join("")}</div>
+            ${o.items.length ? `<h2 class="page-h2">Left to Place</h2>
+            <div class="slip">${o.items.map((x, i) => {
+              const done = this.there(x), many = Number.isFinite(x.n), who = { name: x.name, pic: Monsters.cleanPic(x.token.avatarDataUrl) };
+              if (quick) return `<div class="token-row place-row place-count">${MonsterPage.face(who)}<span class="camp-words"><strong>${escapeHtml(x.name)}</strong>${done ? `<small>${done} on the map</small>` : ""}</span><span class="mon-step"><button type="button" class="btn" data-place="less" data-id="${i}" aria-label="One ${escapeHtml(x.name)} less">−</button><b aria-label="How many">${x.n}</b><button type="button" class="btn" data-place="more" data-id="${i}" aria-label="One more ${escapeHtml(x.name)}">+</button></span></div>`;
+              return this.row(who, "item", i, x.name, "", i === o.cur && Boolean(it), `<strong class="place-n">${many ? (this.left(x) > 0 ? `${this.left(x)} of ${x.n}` : "All there") : done ? `${done} placed` : "As many as you like"}</strong>`);
+            }).join("")}</div>
             ${o.note ? `<p class="phase-note">${escapeHtml(o.note)}</p>` : ""}
-            <label class="toggle-row"><span>Hidden from Players until I show them</span><input type="checkbox" id="place-hidden" ${o.hidden ? "checked" : ""} /></label>`;
+            <label class="toggle-row"><span>Hidden from Players until I show them</span><input type="checkbox" id="place-hidden" ${o.hidden ? "checked" : ""} /></label>
+            ${o.many ? `<label class="toggle-row"><span>One at a Time</span><input type="checkbox" id="place-single" ${this.single ? "checked" : ""} /></label>` : ""}` : ""}`;
           const tip = this.el("place-tip");
           tip.textContent = say; tip.hidden = !say;
           this.el("page-desc").textContent = say; this.el("page-desc").hidden = !say || !UI.isPhone();
@@ -28004,18 +28270,18 @@
               { id: "campaign-file", title: "Back up a campaign, or move it to another device", also: "Save Campaign", more: "campaign file export download backup copy laptop computer transfer older newer",
                 text: () => (Campaign.current ? "**Save Campaign** puts the whole campaign in one file. On the other device, open it under Your Campaigns, with Open a File. If both have changed, nothing is lost: you can keep both." : "Press **Campaign**, open yours, then press Save Campaign. On the other device, open the file in the same place."),
                 show: () => (Campaign.current ? ["save", "#btn-menu-save-campaign"] : ["here", "#btn-rail-campaign"]) },
-              { id: "monsters", title: "Keep the monsters of a campaign", also: "Monsters|Find a monster|New Group|Rename Group|Delete Group|Bosses|Bring In|Read all of it|Add as It Is|Every kind|Every Challenge|Take It Out of the Campaign", more: "bestiary list collection group challenge srd free rules stat block library enemies",
-                text: () => (Campaign.current ? `**Monsters** holds the ones you want to use in this campaign, in groups if you like. **Add a Monster** has all ${Srd.COUNT} of the free rules, found by name, kind or Challenge.` : `A campaign has a page for its monsters, with all ${Srd.COUNT} of the free rules to choose from. Press **Campaign** to make one, or open one.`),
+              { id: "monsters", title: "Keep the monsters of a campaign", also: "Monsters|Find yours, or any of 322|From the Free Rules|See All|Show All|New Group|Rename Group|Delete Group|Bosses|Bring In|Choose Monsters|Add|Added|Done|Read all of it|Every kind|Every Challenge|Take It Out of the Campaign", more: "bestiary list collection group challenge srd free rules stat block library enemies",
+                text: () => (Campaign.current ? `**Monsters** holds the ones you want to use in this campaign, in groups if you like. **Add a Monster** has all ${Srd.COUNT} of the free rules: press Add beside each one you want, then Done. With a group open they join it, and Choose Monsters there picks from the ones you have. The find field looks through yours and the free rules.` : `A campaign has a page for its monsters, with all ${Srd.COUNT} of the free rules to choose from. Press **Campaign** to make one, or open one.`),
                 show: this.camp('[data-camp="mon-add"]') },
               { id: "own-monster", title: "Make my own monster or a boss", also: "Boss|Monster|Start from Nothing|Change a Copy|Change Picture|Choose a Picture|Add an Attack|Add a Power|Notes for Me|Write Notes for Me|More: saves, senses, resistances, languages|Size, Kind and Groups|Keep It", more: "build create homebrew custom edit stat block villain legendary actions resistance lair attack power armor challenge stronger",
                 text: () => (Campaign.current ? "Press **Add a Monster**, then Change a Copy of one from the rules, or Start from Nothing. Its page has its numbers, attacks and powers. Press Boss there for legendary actions. Tap one in the list to change it later." : "You make them in a campaign: press **Campaign** to open one, or make one. Its Monsters page lets you change a copy or start from nothing."),
                 show: this.camp('[data-camp="mon-add"]') },
-              { id: "ready-fight", title: "Prepare a fight ahead of time", also: "Prepare a Fight|Fights Ready|For which map?|To remember in this fight|Delete This Fight|Add from the Campaign", more: "encounter battle ambush plan group xp experience ready set up before session",
-                text: () => (Campaign.current ? "**Prepare a Fight** puts a few monsters together, with how many of each and what to remember. It counts the XP. In play you put all of them on the map in one go." : "You prepare fights in a campaign: press **Campaign** to open one, or make one."),
+              { id: "ready-fight", title: "Prepare a fight ahead of time", also: "Prepare a Fight|Fights Ready|For which map?|To remember in this fight|Delete This Fight|Delete|Add from the Campaign|Prepare a Fight with", more: "encounter battle ambush plan group xp experience ready set up before session",
+                text: () => (Campaign.current ? "**Prepare a Fight** puts a few monsters together, with how many of each and what to remember. In a group, it starts with everyone in that group. It counts the XP. In play you put all of them on the map in one go. Delete, beside Place, takes a fight away; its monsters stay." : "You prepare fights in a campaign: press **Campaign** to open one, or make one."),
                 show: this.camp('[data-camp="fight-new"]') },
-              { id: "place", title: "Put my monsters on the map", also: "Place|Place the Rest|Left to Place|Stop|Stop placing|Find a monster or a fight|Hidden from Players until I show them|Fights", more: "add token deploy spawn drop encounter fight tap several at once",
-                text: () => (!Campaign.current ? "In a campaign you place whole fights with a few taps: press **Campaign** to open one, or make one. Without one, use the list on Add a Hero or Monster." : Monsters.all.length ? "Press **Place** beside a monster or a fight, then tap the map for each one. Place the Rest puts the others beside the last. Players don’t see them until you show them." : "First bring some in with **Add a Monster**. Each one then has a button that puts it on the map."),
-                show: this.camp('[data-camp="fight-place"]', '[data-camp="mon-place"]', '[data-camp="mon-add"]') },
+              { id: "place", title: "Put my monsters on the map", also: "Place|Place the Rest|Left to Place|One at a Time|Your Campaign|Groups|Pick a Monster|See All|Stop|Stop placing|Find a monster or a fight|Hidden from Players until I show them|Fights", more: "add token deploy spawn drop encounter fight tap several at once",
+                text: () => (!Campaign.current ? "In a campaign you place whole fights with a few taps: press **Campaign** to open one, or make one. Without one, use the list on Add a Hero or Monster." : Monsters.all.length ? "Press **Place** beside a fight or a group, here under Your Campaign or on the campaign’s Monsters page, and tap the map once: all of them stand there. Change how many before you tap. One at a Time places each with its own tap, and so does a single monster. Players don’t see them until you show them." : "First bring some in with **Add a Monster**. Each one then has a button that puts it on the map."),
+                show: () => (Campaign.current ? ["add", "#campaign-pick [data-yours]"] : ["here", "#btn-rail-campaign"]) },
               { id: "monster-play", title: "Use a monster’s attacks and powers", also: "Attacks|All Its Numbers|New Day|Use One|Use one|Give one back|I Used It|Roll for It|It’s Back|Skip|Armor Class to|Legendary Actions|Legendary Resistance", more: "legendary action resistance recharge breath weapon multiattack armor numbers stat block boss half reminder turn counter",
                 text: () => (this.picked() && MonsterPlay.has(this.picked()) ? "**Attacks** and **All Its Numbers** open here, on its page. Powers it can use only sometimes have a counter: tap to use one. Its page reminds you when its turn starts, or when it is down to some hit points. You roll and deal the damage yourself." : "Tap a monster on the map first. One from the free rules or from your campaign has its attacks, powers and counters on its page."),
                 show: () => (this.picked() && MonsterPlay.has(this.picked()) ? ["token", '[data-mon="attacks"]'] : ["home", ".token-row", "[data-foot='add']"]) },
@@ -28102,7 +28368,8 @@
                 show: () => ["add", '#party-pick [data-party]', "#btn-add-player"] },
               { id: "party", title: "Take the party to another map", also: "Copy the Party|Paste What You Copied", more: "heroes move paste group travel", text: () => (State.tokens.some(t => t.type === "player") ? "**Copy the Party** copies every hero. Open the other map, come back to this page and paste them." : "Add your heroes first. A button here then copies all of them, to paste on another map."), show: () => ["add", "#btn-copy-party", "#btn-add-player"] },
               { id: "bestiary", title: "Pick a monster from the list", also: "Pick from Monsters|Close the Monster List|Find a monster|How many to add|Add to the Map|Keep in this set|Keep in a Set", more: "bestiary creature stat enemy goblin dragon search", text: "On **Add a Hero or Monster**, open the list of monsters, find one, choose how many and add them.", show: () => ["add", "#btn-toggle-bestiary"] },
-              { id: "sets", title: "Keep monsters for another day", also: "Monster Sets|Close Monster Sets|New Set|Rename Set|Delete Set|From a Picture|Save to a File|Open a File|Keep in a Monster Set|Keep as a Monster Set|Name, like Goblin Ambush", more: "group encounter library prepare reuse collection", text: "Monster sets, on **Add a Hero or Monster**, keep monsters in this browser for any map. You can also save a set to a file.", show: () => ["add", "#btn-toggle-msets"] },
+              { id: "sets", title: "Keep monsters for another day", also: "Monster Sets|Close Monster Sets|New Set|Rename Set|Delete Set|From a Picture|Save to a File|Open a File|Keep in a Monster Set|Keep as a Monster Set|Name, like Goblin Ambush", more: "group encounter library prepare reuse collection", text: () => (Campaign.current && !MonsterSetManager.getAll().length ? "In a campaign, groups and fights are your monster sets. Make them on its Monsters page; then press **Place** or **Pick a Monster** under Your Campaign, on Add a Hero or Monster." : `Monster sets, on **Add a Hero or Monster**, keep monsters in this browser for any map. You can also save a set to a file.${Campaign.current ? " Your campaign’s own groups and fights are there too, under Your Campaign." : ""}`),
+                show: () => ["add", ...(Campaign.current && !MonsterSetManager.getAll().length ? ["#campaign-pick [data-yours]"] : ["#btn-toggle-msets"])] },
               { id: "edit-wall", title: "Move, change or delete a wall", also: "Move or Delete a Wall|Pick a Wall|Change it to|How thick|Delete It", more: "edit remove erase drag fix mistake", text: "Under **Move or Delete a Wall**, press **Pick a Wall**, then tap one on the map. Drag its ends or its middle; its settings show on this page.", show: () => ["walls", "#btn-obs-select"] },
               { id: "find-walls", title: "Find the walls for me", also: "Find the Walls for Me|Find Walls|Drawn Lines|Black Rock|How dark a wall is|Replace the walls that are here", more: "automatic auto trace detect scan", text: "Under **Find the Walls for Me**, press **Find Walls**. It looks for them in the map's picture, so check what it found. You can undo it.", show: () => ["walls", "#btn-auto-trace-walls"] },
               { id: "thick", title: "Make walls thicker or thinner", also: "How Thick They Are|Reset", more: "thickness width size line door window", text: "Under **How Thick They Are**, drag the line for **Walls**, **Doors** or **Windows**.", show: () => ["walls", "#rng-wall-thick"] },
@@ -28903,7 +29170,7 @@
           if (!foot) return;
           const inFight = sel && InitiativeTracker.entries.some(e => e.tokenId === sel.id);
           const undo = `<button type="button" class="btn" data-foot="undo">Undo</button>`, done = `<button type="button" class="btn btn-primary" data-foot="done">Done</button>`;
-          const html = page === "place" ? `${Placing.on && Placing.rest() ? `<button type="button" class="btn btn-primary" data-foot="rest">Place the Rest</button>` : ""}<button type="button" class="btn" data-foot="stop">Stop</button>`
+          const html = page === "place" ? `${Placing.on && !Placing.quick && Placing.rest() ? `<button type="button" class="btn btn-primary" data-foot="rest">Place the Rest</button>` : ""}<button type="button" class="btn" data-foot="stop">Stop</button>`
             : page === "home" ? `<button type="button" class="btn btn-primary" data-foot="add">Add a Hero or Monster</button>`
             : page === "token" && sel ? `<button type="button" class="btn" id="btn-tok-toggle-hidden" title="${sel.hidden ? "Let Players see it" : "Players won't see it"}">${sel.hidden ? "Show to Players" : "Hide from Players"}</button><button type="button" class="btn" data-foot="fight">${inFight ? "In the Fight" : "Add to the Fight"}</button>`
             : ["walls", "ground", "notes", "furniture", "light"].includes(page) ? undo + done
@@ -31062,11 +31329,13 @@
                 </div>
               </div>
             `;
+            const yours = hasTokSelection ? "" : Placing.addHtml();
             const rosterCardHtml = `
               ${hasTokSelection ? "" : homeHtml}
               ${hasTokSelection ? "" : PartyPick.html()}
               <div class="card plain" data-pg="add">
                 <button type="button" class="btn btn-primary" id="btn-add-player">New Hero</button>
+                ${yours ? `</div>${yours}<div class="card plain" data-pg="add">` : ""}
                 <button type="button" class="btn" id="btn-add-monster">New Monster</button>
                 <button type="button" class="btn" id="btn-add-custom-portrait" title="A PNG, JPG or WebP picture becomes a monster">Start from a Picture</button>
                 ${players.length > 0 ? `<button type="button" class="btn" id="btn-copy-party" title="Copy every hero, to paste them on another map">Copy the Party</button>` : ""}
@@ -31096,7 +31365,7 @@
                   <div class="token-list" id="bestiary-results" style="max-height:380px;"></div>
                 ` : ""}
               </div>
-              <div class="card plain" data-pg="add">
+              <div class="card plain" data-pg="${Campaign.current && !MonsterSetManager.getAll().length ? "none" : "add"}">
                 ${(() => {
                   const savedSets = MonsterSetManager.getAll();
                   const selIdSet = new Set(SelectionManager.getIds("tokens"));
@@ -31252,6 +31521,7 @@
 
             // Roster & Spawn listeners
             PartyPick.bind();
+            Placing.bindAdd();
             document.getElementById("btn-add-player").addEventListener("click", () => { this.section = "home"; TokenManager.spawnNearCenter("player"); });
             document.getElementById("btn-add-monster").addEventListener("click", () => { this.section = "home"; TokenManager.spawnNearCenter("monster"); });
             document.getElementById("btn-add-custom-portrait").addEventListener("click", () => {

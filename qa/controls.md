@@ -240,13 +240,16 @@ As before, and X Snap to Squares. On a computer each key shows beside its name. 
 | What | Where | Id |
 |---|---|---|
 | Monsters | A tab of the campaign's page, between Next Session and Maps. Prepared fights also show on Next Session, once their map is picked | |
-| Find a monster, the groups, New Group, Rename Group, Delete Group | Monsters | |
+| Find yours, or any of 322 (also in a fight): yours, Show All, From the Free Rules with Add, See All, Start from Nothing | Monsters, Prepare a Fight | |
+| The groups, New Group, Choose Monsters (who is in the open group), Place, Prepare a Fight (one of each), Rename Group, Delete Group | Monsters | |
+| Your Campaign: Place for fights and groups, See All, Pick a Monster, Add a Monster | Add a Hero or Monster, with a campaign open | |
 | Place, on a monster or a fight | Monsters, Next Session, and the fight's own page: goes to the map | |
+| Delete, on a fight (a bin where there is little room) | Monsters and Next Session, before Place; asks first | |
 | Prepare a Fight, Bring In (a monster set) | Monsters | |
-| Add a Monster: Find one of 322, kind, Challenge, Read all of it, Change a Copy, Add as It Is, Start from Nothing | Monsters, Add a Monster | |
+| Add a Monster: Find one of 322, kind, Challenge, Add on each row and on the card (was Add as It Is), Change a Copy, Close, Read all of it, Start from Nothing, Done | Monsters, Add a Monster | |
 | A monster's name, numbers, Monster or Boss, Change (size, kind, groups), Change Picture, attacks, powers, More, Notes for Me, Take It Out of the Campaign | Tap a monster in the list | |
 | Attack, Power, Legendary Actions, More, Notes for Me, Size Kind and Groups | Windows over that page, one at a time | |
 | A fight's name, who is in it, map, what to remember, hidden at first, Delete This Fight | Prepare a Fight, or tap a fight | |
-| Stop placing; Find a monster or a fight; Left to Place; Hidden from Players until I show them; Place the Rest, Stop | The page on the right while placing. Campaign is lit in the tool bar | `btn-place-close`, `place-page`, `place-tip` |
+| Stop placing; Find a monster or a fight; Left to Place; how many of each (− and +); Hidden from Players until I show them; One at a Time, and then Place the Rest; Stop | The page on the right while placing. Campaign is lit in the tool bar | `btn-place-close`, `place-page`, `place-tip` |
 | Reminder at some hit points, Legendary Actions, Legendary Resistance, uses of a day, Roll for It, Attacks, All Its Numbers, New Day | The page of a placed monster, under its hit points | |
 | Pick from 335 Monsters | Add a Hero or Monster, as before; it was 67 | `btn-toggle-bestiary` |
